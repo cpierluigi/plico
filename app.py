@@ -1,4 +1,4 @@
-"""Anonimizzatore personale (versione del prof, fuori dal corso).
+"""Plico - Editor PDF (versione del prof, fuori dal corso).
 
 Tutto su questo PC, senza mandare nulla su internet:
   /               -> anonimizzare documenti (PDF anche scansionati, Word, testo) o un testo incollato
@@ -133,11 +133,8 @@ class Gestore(BaseHTTPRequestHandler):
         pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
                   "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/sblocca": "sblocca.html", "/immagini": "immagini.html",
                   "/modifica": "modifica.html", "/moduli": "moduli.html"}
-        if url.path == "/favicon.ico":
-            return self._invia(200, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
-                               '<rect width="32" height="32" rx="7" fill="#11263d"/>'
-                               '<path d="M6 26L14 6H18L26 26H21L19 21H13L11 26Z M15 17H17L16 13Z" '
-                               'fill="#48dfc7" fill-rule="evenodd"/></svg>', "image/svg+xml")
+        if url.path in ("/favicon.ico", "/logo.png"):
+            return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
         if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
@@ -502,7 +499,8 @@ def _registro_se_senza_finestra():
             except Exception:
                 pass
         return
-    cartella = Path(os.environ.get("LOCALAPPDATA", QUI)) / "Anonimizzatore_personale"
+    import cartella_dati
+    cartella = cartella_dati.cartella()
     cartella.mkdir(parents=True, exist_ok=True)
     reg = cartella / "registro.txt"
     if reg.exists() and reg.stat().st_size > 1_000_000:      # non lo lascio crescere all'infinito
@@ -513,8 +511,19 @@ def _registro_se_senza_finestra():
     sys.stdout = sys.stderr = f
 
 
+def _bat_spostati(qui=QUI):
+    """Dalla 1.12 questi file stanno in «strumenti»: dopo un aggiornamento toglie le copie rimaste fuori."""
+    for nome in ("AVVIA_CON_FINESTRA", "AGGIORNA", "CREA_ZIP", "DISINSTALLA", "SCARICA_E_INSTALLA"):
+        if (qui / "strumenti" / f"{nome}.bat").is_file():
+            try:
+                (qui / f"{nome}.bat").unlink(missing_ok=True)
+            except OSError:
+                pass                                                # in uso: si riprova la prossima volta
+
+
 def main():
     _registro_se_senza_finestra()
+    _bat_spostati()
     url = f"http://127.0.0.1:{PORTA}"
     try:
         server = Server(("127.0.0.1", PORTA), Gestore)
@@ -531,7 +540,7 @@ def main():
     else:
         threading.Thread(target=carica_modello, daemon=True).start()
     threading.Thread(target=collegamento.crea, daemon=True).start()
-    print(f"\n  Anonimizzatore personale {VERSIONE}: {url}\n"
+    print(f"\n  Plico - Editor PDF {VERSIONE}: {url}\n"
           f"  Il modello si carica (circa 30-60 secondi).\n  Per chiudere: pulsante «Chiudi il programma» nella pagina.\n")
     if os.environ.get("ANONIMIZZATORE_NO_BROWSER") != "1":
         webbrowser.open(url)

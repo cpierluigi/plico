@@ -113,12 +113,12 @@
     annulla.onclick=()=>d.close();
     vuota.onclick=()=>{
       if (window.open(destinazione,"_blank")) d.close();
-      else errore.textContent="Consenti l’apertura di nuove schede per Anonimizzatore.";
+      else errore.textContent="Consenti l’apertura di nuove schede per Plico.";
     };
     continua.onclick=async()=>{
       const f=disponibili[Number(elenco.value)];
       const scheda=window.open("about:blank","_blank");
-      if (!scheda) { errore.textContent="Consenti l’apertura di nuove schede per Anonimizzatore."; return; }
+      if (!scheda) { errore.textContent="Consenti l’apertura di nuove schede per Plico."; return; }
       scheda.document.title="Preparo il PDF";
       scheda.document.body.textContent="Preparo il PDF per "+nomi.get(destinazione)+"…";
       d.oncancel=e=>e.preventDefault();

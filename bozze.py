@@ -2,7 +2,7 @@
 
 Finche' ci sono modifiche non salvate, la pagina manda qui il suo stato ogni pochi secondi. Serve a riprendere
 il lavoro se si chiude la scheda, il programma o il PC. Regole:
-  - i file stanno in %LOCALAPPDATA%\\Anonimizzatore_personale\\bozze (li toglie anche la disinstallazione);
+  - i file stanno nella cartella dei dati (vedi cartella_dati.py), in bozze (li toglie anche la disinstallazione);
   - sono cifrati con la protezione di Windows (DPAPI): li legge solo lo stesso utente sullo stesso PC;
   - spariscono quando il PDF viene salvato, quando si eliminano o dopo GIORNI giorni;
   - si puo' spegnere: in quel caso non si scrive niente e le copie esistenti vengono cancellate.
@@ -15,12 +15,14 @@ import threading
 import time
 from pathlib import Path
 
+import cartella_dati
+
 GIORNI = 7
 _blocco = threading.RLock()
 
 
 def _cartella():
-    return Path(os.environ.get("LOCALAPPDATA") or Path(__file__).resolve().parent) / "Anonimizzatore_personale" / "bozze"
+    return cartella_dati.cartella() / "bozze"
 
 
 def _spento():

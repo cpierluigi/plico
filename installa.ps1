@@ -1,4 +1,4 @@
-# Installa (o aggiorna) l'Anonimizzatore scaricandolo da GitHub.
+# Installa (o aggiorna) Plico scaricandolo da GitHub.
 # Uso, in PowerShell:
 #   irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps1 | iex
 # Cartella: %USERPROFILE%\Anonimizzatore (oppure quella in $env:ANONIMIZZATORE_CARTELLA).
@@ -19,7 +19,7 @@ $dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else 
 $tmp  = Join-Path $env:TEMP ('anonimizzatore_' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
-    Write-Host "Scarico l'ultima versione dell'Anonimizzatore..."
+    Write-Host "Scarico l'ultima versione di Plico..."
     $zip = Join-Path $tmp 'programma.zip'
     Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
     # ZipFile invece di Expand-Archive: funziona in tutte le versioni di PowerShell
@@ -31,7 +31,7 @@ try {
     $aggiorna = Test-Path (Join-Path $dest 'app.py')
     # mai dentro una cartella che c'e' gia' e contiene altro: potrebbero essere file tuoi
     if (-not $aggiorna -and (Test-Path $dest) -and (Get-ChildItem -LiteralPath $dest -Force | Select-Object -First 1)) {
-        throw "La cartella $dest esiste gia' e non contiene l'Anonimizzatore: scegli un'altra cartella (variabile ANONIMIZZATORE_CARTELLA) oppure svuotala."
+        throw "La cartella $dest esiste gia' e non contiene Plico: scegli un'altra cartella (variabile ANONIMIZZATORE_CARTELLA) oppure svuotala."
     }
     if ($aggiorna) {
         # copia di TUTTO quello che verra' sostituito (file e cartelle), in una cartella col nome sempre nuovo
@@ -60,11 +60,13 @@ try {
 if ($env:ANONIMIZZATORE_NON_AVVIARE) { return }
 # collegamento sul Desktop e primo avvio (la prima volta installa Python, le librerie e il modello)
 $ws = New-Object -ComObject WScript.Shell
-$lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Anonimizzatore.lnk'))
+$lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Plico - Editor PDF.lnk'))
 $lnk.TargetPath = Join-Path $dest 'AVVIA.bat'
 $lnk.WorkingDirectory = $dest
 $lnk.IconLocation = (Join-Path $dest 'icona.ico') + ',0'
 $lnk.WindowStyle = 7
 $lnk.Save()
-Write-Host "Avvio il programma (icona 'Anonimizzatore' sul Desktop)..."
+$vecchia = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Anonimizzatore.lnk'
+if ((Test-Path -LiteralPath $vecchia) -and $ws.CreateShortcut($vecchia).TargetPath -eq $lnk.TargetPath) { Remove-Item -LiteralPath $vecchia -Force }
+Write-Host "Avvio il programma (icona 'Plico - Editor PDF' sul Desktop)..."
 Start-Process -FilePath (Join-Path $dest 'AVVIA.bat') -WorkingDirectory $dest

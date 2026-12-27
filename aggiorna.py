@@ -33,10 +33,11 @@ from pathlib import Path
 QUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(QUI))
 import aggiornamenti  # noqa: E402
+import cartella_dati  # noqa: E402
 
 PORTA = int(os.environ.get("ANONIMIZZATORE_PORTA", 8771))
 BASE = f"http://127.0.0.1:{PORTA}"
-DATI = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "Anonimizzatore_personale"
+DATI = cartella_dati.cartella()
 FILE_STATO = DATI / "aggiornamento.json"
 FILE_BLOCCO = DATI / "aggiornamento.lock"
 SENZA_FINESTRA = 0x08000000

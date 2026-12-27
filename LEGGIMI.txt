@@ -1,14 +1,15 @@
-ANONIMIZZATORE PERSONALE (copia del prof, fuori dal corso)
+PLICO - EDITOR PDF (copia del prof, fuori dal corso)
 
 Doppio clic su AVVIA.bat. Si apre il browser su http://127.0.0.1:8771
 (la prima volta su un PC nuovo parte da solo INSTALLA.bat: serve internet una volta).
-Al primo avvio compare l'icona «Anonimizzatore» (lo scudo) sul Desktop e nel menu Start: da li' in poi
+Al primo avvio compare l'icona «Plico - Editor PDF» (il procione) sul Desktop e nel menu Start: da li' in poi
 basta quella, senza entrare in questa cartella. Se la cancelli non torna da sola: la rimetti dal logo, in «Informazioni».
 Il programma lavora senza finestre aperte. Per spegnerlo: pulsante «⏻ Chiudi il programma»
 in alto a destra in ogni pagina. Il logo in alto a sinistra apre il menu con informazioni, novita',
 guida e aggiornamenti. Se lo riapri mentre e' acceso, si apre solo il browser.
-Se qualcosa non va: AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
-(che finiscono comunque anche in %LOCALAPPDATA%\Anonimizzatore_personale\registro.txt).
+Se qualcosa non va: nella cartella «strumenti», AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
+(che finiscono comunque anche in %LOCALAPPDATA%\Anonimizzatore_personale\registro.txt;
+con il Python del Microsoft Store tutto questo sta invece in Anonimizzatore_dati, nella cartella utente).
 
 STRUMENTI, tutto su questo PC, nessun file va su internet:
 
@@ -56,7 +57,7 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - «Aggiorna tutto» le installa: il programma si chiude, salva una copia dei file che
      cambiano (_vecchio_<data>), si riapre e controlla di funzionare. Se qualcosa va storto
      rimette la versione di prima. Liste, lingue e modello restano;
-   - AGGIORNA.bat fa la stessa cosa dalla finestra nera;
+   - strumenti\AGGIORNA.bat fa la stessa cosa dalla finestra nera;
    - PyMuPDF e' tenuta alla 2.3, l'ultima provata a fondo. Le 2.x hanno un difetto che fa
      scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).
      Le versioni nuove vanno provate prima di usarle.
@@ -170,7 +171,7 @@ CALCOLI NEI MODULI
    I totali partono vuoti e li calcola il lettore PDF, se ha JavaScript attivo. Per un documento
    definitivo spunta «Fissa importi e risultati nel PDF»: i valori restano scritti e bloccati.
 
-SPOSTARE IL PROGRAMMA: CREA_ZIP.bat
+SPOSTARE IL PROGRAMMA: strumenti\CREA_ZIP.bat
    Crea sul Desktop uno zip con il minimo indispensabile:
    1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);
    2 = con modello (circa 2,7 GB, funziona anche senza internet).
@@ -186,6 +187,7 @@ SUL NAS
    Il programma gira sul PC che lo avvia (non sul NAS) e risponde solo a quel PC.
 
 CARTELLE
+   strumenti\      quello che serve di rado: avvio con la finestra, aggiornamento, zip, disinstallazione
    modello\        il modello di OpenAI Privacy Filter (2,7 GB)
    privacy-filter\ il codice open source del filtro
    tessdata\       lettore di riserva delle scansioni: italiano e inglese

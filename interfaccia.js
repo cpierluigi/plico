@@ -5,7 +5,7 @@ const lock=icon('M7 10V7a5 5 0 0 1 10 0v3 M5 10h14v11H5z M12 14v3',16);
 const arrow=icon('M4 12h16m-6-6 6 6-6 6',17);
 const h=$('header h1');
 const versione=h.querySelector('small');
-h.innerHTML='<svg width="32" height="34" viewBox="0 0 32 34"><path fill="#48dfc7" d="M2 5 16 0l14 5v10Q30 27 16 34 2 27 2 15Z"/><path d="M8 23 14 9h4l6 14h-5l-3-8-3 8z" fill="#122337"/><path d="M16 21 19 24 16 27 13 24Z" fill="#122337"/></svg>Anonimizzatore';
+h.innerHTML='<img src="/logo.png" width="34" height="34" alt="">Plico - Editor PDF';
 if(versione)h.append(versione);
 const page = location.pathname.slice(1) || 'home';
 document.body.classList.add(page==='unisci'?'pagine':page);

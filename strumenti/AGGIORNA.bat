@@ -1,13 +1,18 @@
 @echo off
 chcp 65001 >nul
 rem pushd funziona anche se la cartella e' sul NAS (\\NAS\cartella)
-pushd "%~dp0"
+pushd "%~dp0.."
 rem dal NAS Windows stampa un avviso sui "percorsi UNC": e' innocuo, pushd lo risolve. Pulisco lo schermo.
 cls
 rem L'ambiente Python sta su QUESTO PC (piu' veloce, anche se il programma e' sul NAS)
-if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
+rem Con il Python del Microsoft Store sta in Anonimizzatore_dati, nella cartella dell'utente (vedi INSTALLA.bat)
+if not defined ANON_DATI (
+  set "ANON_DATI=%LOCALAPPDATA%\Anonimizzatore_personale"
+  if not exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
+)
+if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
-title Aggiornamenti Anonimizzatore personale
+title Aggiornamenti Plico - Editor PDF
 if not exist "%PY%" (echo  Su questo PC manca l'installazione: lancia prima AVVIA.bat. & pause & popd & exit /b 1)
 rem una riga sola: cosi' questo file si puo' sostituire mentre lavora
 "%PY%" -B aggiorna.py & pause & popd & exit /b

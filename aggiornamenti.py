@@ -156,7 +156,7 @@ def _file_programma(tree):
 def programma():
     locale = versione_locale()
     from versione import VERSIONE
-    r = dict(programma=True, nome="Anonimizzatore", numero=VERSIONE, numero_ultima=None, installata=locale and locale[:8],
+    r = dict(programma=True, nome="Plico - Editor PDF", numero=VERSIONE, numero_ultima=None, installata=locale and locale[:8],
              ultima=None, stato="errore", nota="GitHub non raggiungibile. Riprova più tardi.",
              novita=[], diversi=[], sha=None, proposto=False, possibile=False)
     try:

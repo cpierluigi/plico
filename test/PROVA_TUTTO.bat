@@ -2,8 +2,9 @@
 chcp 65001 >nul
 pushd "%~dp0.."
 cls
+if not defined ANON_VENV if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "ANON_VENV=%USERPROFILE%\Anonimizzatore_dati\venv"
 if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
-title Prova tutto l'Anonimizzatore
+title Prova tutto Plico
 echo.
 echo  Provo tutto il programma con documenti inventati: circa un minuto.
 echo.

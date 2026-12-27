@@ -1,8 +1,8 @@
 @echo off
 chcp 65001 >nul
-title Anonimizzatore - installazione
+title Plico - installazione
 echo.
-echo  Scarico e installo (o aggiorno) l'Anonimizzatore da GitHub.
+echo  Scarico e installo (o aggiorno) Plico da GitHub.
 echo  Va nella cartella %USERPROFILE%\Anonimizzatore; le tue liste e il modello restano.
 echo  La prima volta servono internet e 5-15 minuti.
 echo.

@@ -5,9 +5,14 @@ pushd "%~dp0"
 rem dal NAS Windows stampa un avviso sui "percorsi UNC": e' innocuo, pushd lo risolve. Pulisco lo schermo.
 cls
 rem L'ambiente Python sta su QUESTO PC (piu' veloce, anche se il programma e' sul NAS)
-if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
+rem Con il Python del Microsoft Store sta in Anonimizzatore_dati, nella cartella dell'utente (vedi INSTALLA.bat)
+if not defined ANON_DATI (
+  set "ANON_DATI=%LOCALAPPDATA%\Anonimizzatore_personale"
+  if not exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
+)
+if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
-title Anonimizzatore personale: avvio...
+title Plico - Editor PDF: avvio...
 if not exist "%PY%" (
   echo  Su questo PC manca l'installazione: parte INSTALLA.bat ^(una volta sola^).
   call "%~dp0INSTALLA.bat" || (popd & exit /b 1)
@@ -32,8 +37,8 @@ rem lo copio su questo PC (solo la prima volta o se e' cambiato) e lo uso da qui
 set "CARTELLA=%~dp0"
 if "%CARTELLA:~0,2%"=="\\" if exist "modello\config.json" (
   echo  Controllo la copia locale del modello ^(la prima volta la crea: circa 2,8 GB^)...
-  robocopy "modello" "%LOCALAPPDATA%\Anonimizzatore_personale\modello" /E /NFL /NDL /NJH /NJS /NP >nul
-  if exist "%LOCALAPPDATA%\Anonimizzatore_personale\modello\config.json" set "ANONIMIZZATORE_MODELLO=%LOCALAPPDATA%\Anonimizzatore_personale\modello"
+  robocopy "modello" "%ANON_DATI%\modello" /E /NFL /NDL /NJH /NJS /NP >nul
+  if exist "%ANON_DATI%\modello\config.json" set "ANONIMIZZATORE_MODELLO=%ANON_DATI%\modello"
 )
 set "PYW=%ANON_VENV%\Scripts\pythonw.exe"
 if not exist "%PYW%" set "PYW=%PY%"

@@ -15,14 +15,14 @@ QUI = Path(__file__).resolve().parent
 con_modello = len(sys.argv) > 1 and sys.argv[1] == "con_modello"
 desktop = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
 cartella = desktop if desktop.exists() else QUI.parent
-nome = f"Anonimizzatore_{VERSIONE}_{datetime.datetime.now():%Y-%m-%d_%H%M%S}{'_con_modello' if con_modello else ''}.zip"
+nome = f"Plico_{VERSIONE}_{datetime.datetime.now():%Y-%m-%d_%H%M%S}{'_con_modello' if con_modello else ''}.zip"
 destinazione = cartella / nome
-FILE_PRINCIPALI = ["app.py", "versione.py", "passaggio.js", "bozze.py", "bozze.js", "elenco.py", "elenco.js", "interfaccia.js", "schermo.js", "aspetto.js", "password.js", "firma.js", "menu.js", "nascosti.py", "sblocca.py", "sblocca.html", "schermo.py", "collegamento.py", "icona.ico", "interfaccia.css", "documenti.py", "comprimi.py", "gruppo.py", "lettura.py", "diapositive.py", "aggiornamenti.py", "aggiorna.py", "crea_zip.py",
+FILE_PRINCIPALI = ["app.py", "versione.py", "cartella_dati.py", "passaggio.js", "bozze.py", "bozze.js", "elenco.py", "elenco.js", "interfaccia.js", "schermo.js", "aspetto.js", "password.js", "firma.js", "menu.js", "nascosti.py", "sblocca.py", "sblocca.html", "schermo.py", "collegamento.py", "icona.ico", "logo.png", "interfaccia.css", "documenti.py", "comprimi.py", "gruppo.py", "lettura.py", "diapositive.py", "aggiornamenti.py", "aggiorna.py", "crea_zip.py",
                    "regole_privacy.py", "scarica_modello.py", "anonimizza.html", "comprimi.html", "aggiornamenti.html",
                    "unisci.py", "pulisci.py", "immagini.py", "spezza_testo.py", "lingue_ocr.py", "lettore.py", "salva_pdf.py", "modifica.py", "oggetti.py", "paragrafi.py", "fogli.py", "ricercabile.py", "esporta.py", "modifica.html", "moduli.py", "moduli.html", "unisci.html", "pulisci.html", "immagini.html",
-                   "AVVIA.bat", "AVVIA_CON_FINESTRA.bat", "INSTALLA.bat", "AGGIORNA.bat", "CREA_ZIP.bat", "LEGGIMI.txt", "crea_bat.py"]
+                   "AVVIA.bat", "strumenti/AVVIA_CON_FINESTRA.bat", "INSTALLA.bat", "strumenti/AGGIORNA.bat", "strumenti/CREA_ZIP.bat", "LEGGIMI.txt", "crea_bat.py"]
 LEGALI = ["LICENSE", "AVVISI_LEGALI.md", "README.md",          # dalla cartella «pubblico»
-          "installa.ps1", "disinstalla.ps1", "SCARICA_E_INSTALLA.bat", "DISINSTALLA.bat"]
+          "installa.ps1", "disinstalla.ps1", "strumenti/SCARICA_E_INSTALLA.bat", "strumenti/DISINSTALLA.bat"]
 TESSDATA = ["ita.traineddata", "eng.traineddata"]               # le altre lingue si scaricano dalla pagina
 OPF = """LICENSE
 README.md

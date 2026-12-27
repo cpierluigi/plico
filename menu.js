@@ -5,7 +5,7 @@
   const ico = d => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const GITHUB = "https://github.com/cpierluigi/anonimizzatore";
   const h1 = document.querySelector("header h1"), apri = document.createElement("button");
-  apri.type = "button"; apri.id = "logo"; apri.title = "Menu del programma"; apri.setAttribute("aria-haspopup", "dialog"); apri.setAttribute("aria-label", "Anonimizzatore: menu del programma");
+  apri.type = "button"; apri.id = "logo"; apri.title = "Menu del programma"; apri.setAttribute("aria-haspopup", "dialog"); apri.setAttribute("aria-label", "Plico - Editor PDF: menu del programma");
   apri.append(...h1.childNodes); apri.insertAdjacentHTML("beforeend", ico("M6 9l6 6 6-6")); h1.append(apri);
 
   const d = document.createElement("dialog"); d.id = "menuLogo"; d.setAttribute("aria-label", "Menu del programma");
@@ -25,7 +25,7 @@
   function grassetto(s) { return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
   const voci = {
     info: r => `<h2>Informazioni</h2>
-      <div class="ml_testa">${document.querySelector("#logo svg").outerHTML}<div><b>Anonimizzatore</b><span>Versione ${esc(r.versione)}</span></div></div>
+      <div class="ml_testa">${document.querySelector("#logo img").outerHTML}<div><b>Plico - Editor PDF</b><span>Versione ${esc(r.versione)}</span></div></div>
       <p>Strumenti per PDF e Word che lavorano <b>tutto su questo computer</b>: i tuoi documenti non vanno su Internet.</p>
       <dl><dt>Cartella del programma</dt><dd>${esc(r.cartella)}</dd>
         <dt>Licenza</dt><dd>Software libero, AGPL-3.0, senza alcuna garanzia. <a href="${GITHUB}" target="_blank" rel="noopener">Codice e licenza su GitHub</a></dd>
@@ -58,7 +58,7 @@
     try {
       dati ||= await (await fetch("/info", { headers: { "X-Anonimizzatore": "1" } })).json();
       parte.innerHTML = voci[voce](dati); parte.scrollTop = 0;
-    } catch { dati = null; parte.innerHTML = '<h2>Programma chiuso</h2><p>Riaprilo con l’icona «Anonimizzatore» o con AVVIA.bat.</p>'; }
+    } catch { dati = null; parte.innerHTML = '<h2>Programma chiuso</h2><p>Riaprilo con l’icona «Plico - Editor PDF» o con AVVIA.bat.</p>'; }
   }
   apri.onclick = () => { d.showModal(); mostra("info"); };
   d.addEventListener("keydown", e => e.stopPropagation());           // niente scorciatoie della pagina sotto

@@ -32,6 +32,7 @@ def main():
     import browser
     with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_", ignore_cleanup_errors=True) as dati:
         os.environ["LOCALAPPDATA"] = dati
+        os.environ.pop("ANON_DATI", None)
         carica = unittest.defaultTestLoader
         prove = carica.loadTestsFromNames(sys.argv[1:]) if len(sys.argv) > 1 else carica.discover(str(QUI), "test_*.py")
         r = unittest.TextTestRunner(stream=sys.stdout, verbosity=2, resultclass=Esito).run(prove)

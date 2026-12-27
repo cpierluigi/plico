@@ -1,4 +1,4 @@
-# Anonimizzatore
+# Plico - Editor PDF
 
 Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessun documento va su internet):
 
@@ -18,8 +18,8 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 
 ## Installazione veloce (consigliata)
 
-**Con un doppio clic:** scarica [`SCARICA_E_INSTALLA.bat`](https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/SCARICA_E_INSTALLA.bat)
-(tasto destro → «Salva link con nome») e aprilo. Per toglierlo, nella cartella del programma c'è **`DISINSTALLA.bat`**.
+**Con un doppio clic:** scarica [`SCARICA_E_INSTALLA.bat`](https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/strumenti/SCARICA_E_INSTALLA.bat)
+(tasto destro → «Salva link con nome») e aprilo. Per toglierlo, nella cartella `strumenti` del programma c'è **`DISINSTALLA.bat`**.
 
 **Oppure con un comando:** apri **PowerShell** (tasto Start, scrivi «PowerShell», Invio), incolla questo comando e premi Invio:
 
@@ -27,7 +27,7 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps1 | iex
 ```
 
-Il programma va nella cartella `Anonimizzatore` del tuo utente, compare l'icona **Anonimizzatore** (lo scudo) sul Desktop e nel menu Start
+Il programma va nella cartella `Anonimizzatore` del tuo utente, compare l'icona **Plico - Editor PDF** (il procione) sul Desktop e nel menu Start
 e parte da solo. La prima volta installa Python (se manca), le librerie e il modello: serve internet, 5-15 minuti.
 
 **Per aggiornare** clicca il logo in alto, apri *Aggiornamenti* e premi «Aggiorna tutto». Se hai una versione vecchia, senza quel pulsante, rilancia lo stesso comando: i file del programma vengono sostituiti (quelli vecchi restano in
@@ -45,11 +45,12 @@ Python resta installato: se non ti serve più, toglilo da Impostazioni → App. 
 
 ## Installazione a mano
 
-1. Serve Windows 10/11 (se manca Python, `INSTALLA.bat` prova a installarlo da solo).
+1. Serve Windows 10/11. `INSTALLA.bat` usa il Python che c'è già (dalla 3.10, anche quello del Microsoft Store) e, se manca, installa
+   la 3.14. Per la 3.15 controlla da solo se PyTorch e il lettore delle scansioni sono usciti: finché mancano affianca la 3.14.
 2. Scarica questa repository (pulsante verde **Code → Download ZIP**) ed estraila in una cartella.
 3. Doppio clic su **`AVVIA.bat`**: la prima volta parte da solo `INSTALLA.bat`, che installa le librerie e scarica
    il modello (circa 3 GB, serve internet una volta sola).
-4. Si apre il browser su `http://127.0.0.1:8771`. Da qui in poi basta l'icona **Anonimizzatore** (lo scudo) sul Desktop o nel menu Start.
+4. Si apre il browser su `http://127.0.0.1:8771`. Da qui in poi basta l'icona **Plico - Editor PDF** (il procione) sul Desktop o nel menu Start.
 
 Le istruzioni complete sono in [`LEGGIMI.txt`](LEGGIMI.txt).
 

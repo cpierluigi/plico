@@ -2,12 +2,16 @@
 import io
 import json
 import os
+import tempfile
 import time
 import unittest
 import zipfile
+from pathlib import Path
 from unittest import mock
 
 import finti
+
+QUI = Path(__file__).resolve().parent.parent
 
 
 class Icona(unittest.TestCase):
@@ -41,8 +45,47 @@ class Icona(unittest.TestCase):
                 (altra / "AVVIA.bat").unlink()
                 (t / "Anonimizzatore_personale" / "collegamenti.json").unlink()
                 self.assertEqual(collegamento.crea(), ["Desktop", "Programs"])  # l'altra copia non c'e' piu': si sistema
+            # dalla 1.11: l'icona col nome vecchio diventa quella nuova; dove era stata cancellata non torna
+            (t / "Desktop" / collegamento.NOME).replace(t / "Desktop" / collegamento.NOME_VECCHIO)
+            (t / "Programs" / collegamento.NOME).unlink()
+            (t / "Anonimizzatore_personale" / "collegamenti.json").write_text(json.dumps([str(collegamento.QUI)]), encoding="utf-8")
+            with mock.patch.dict(os.environ, {"ANONIMIZZATORE_COLLEGAMENTI": str(t), "LOCALAPPDATA": str(t)}):
+                self.assertEqual(collegamento.crea(), ["Desktop"])
+                self.assertEqual([x.name for x in (t / "Desktop").iterdir()], [collegamento.NOME])
+                self.assertEqual(list((t / "Programs").iterdir()), [])
+                self.assertEqual(collegamento.crea(), [])
             with mock.patch.dict(os.environ, {"ANONIMIZZATORE_NO_BROWSER": "1", "ANONIMIZZATORE_COLLEGAMENTI": "", "LOCALAPPDATA": str(t / "nuova")}):
                 self.assertEqual(collegamento.crea(), [])
+
+
+class Installazione(unittest.TestCase):
+    def test_cartella_dei_dati(self):
+        """Con il Python del Microsoft Store i .bat passano ANON_DATI: tutti i moduli devono usare quella."""
+        import bozze
+        import cartella_dati
+        with mock.patch.dict(os.environ, {"LOCALAPPDATA": r"C:\locale"}):
+            os.environ.pop("ANON_DATI", None)
+            self.assertEqual(cartella_dati.cartella(), Path(r"C:\locale\Anonimizzatore_personale"))
+            os.environ["ANON_DATI"] = r"C:\altra"
+            self.assertEqual(bozze._cartella(), Path(r"C:\altra\bozze"))
+
+    def test_bat_spostati(self):
+        import app
+        with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as t:
+            t = Path(t)
+            (t / "strumenti").mkdir()
+            for x in ("AGGIORNA.bat", "AVVIA.bat", "CREA_ZIP.bat", "strumenti/AGGIORNA.bat"):
+                (t / x).write_text("rem")
+            app._bat_spostati(t)
+            self.assertEqual(sorted(x.name for x in t.iterdir()), ["AVVIA.bat", "CREA_ZIP.bat", "strumenti"])   # CREA_ZIP: la copia nuova non c'e'
+
+    def test_i_bat_sono_quelli_generati(self):
+        """I .bat si scrivono con crea_bat.py: una correzione a mano andrebbe persa. E le etichette dei goto ci sono tutte."""
+        import re
+        testo = (QUI / "INSTALLA.bat").read_text(encoding="utf-8")
+        etichette = set(re.findall(r"(?m)^:(\w+)", testo))
+        self.assertLessEqual(set(re.findall(r"(?:goto|call :) ?(\w+)", testo)), etichette)
+        self.assertIn(testo.split("echo  === Installazione")[1], (QUI / "crea_bat.py").read_text(encoding="utf-8"))
 
 
 class Regole(unittest.TestCase):

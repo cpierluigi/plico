@@ -35,6 +35,7 @@ class Programma:
                     "ANONIMIZZATORE_MODELLO": str(QUI / "nessun_modello"), "PYTHONDONTWRITEBYTECODE": "1", "ANONIMIZZATORE_NO_F11": "1", "ANONIMIZZATORE_USCITA": self.uscita.name}
         if self.dati:
             ambiente["LOCALAPPDATA"] = self.dati.name
+            ambiente.pop("ANON_DATI", None)
         self.p = subprocess.Popen([sys.executable, "-X", "utf8", str(QUI.parent / "app.py")], env=ambiente,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         limite = time.time() + 60

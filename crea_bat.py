@@ -9,25 +9,65 @@ pushd "%~dp0"
 rem dal NAS Windows stampa un avviso sui "percorsi UNC": e' innocuo, pushd lo risolve. Pulisco lo schermo.
 cls
 rem L'ambiente Python sta su QUESTO PC (piu' veloce, anche se il programma e' sul NAS)
-if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
+rem Con il Python del Microsoft Store sta in Anonimizzatore_dati, nella cartella dell'utente (vedi INSTALLA.bat)
+if not defined ANON_DATI (
+  set "ANON_DATI=%LOCALAPPDATA%\Anonimizzatore_personale"
+  if not exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
+)
+if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
 '''
 
 INSTALLA = COMUNE + r'''echo.
-echo  === Installazione Anonimizzatore personale ===
-echo  Serve Python 3.10 o piu' recente e internet, solo questa volta (5-15 minuti).
+echo  === Installazione Plico - Editor PDF ===
+echo  Servono Python (se manca lo installo io) e internet, solo questa volta (5-15 minuti).
 echo  L'ambiente va in: %ANON_VENV%
 echo.
 set "PYBASE="
-python --version >nul 2>nul && set "PYBASE=python"
-if not defined PYBASE if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PYBASE=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
-if not defined PYBASE (
-  echo  Python non trovato: provo a installarlo...
-  winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
-  if exist "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" set "PYBASE=%LOCALAPPDATA%\Programs\Python\Python312\python.exe"
-)
-if not defined PYBASE (echo  Installa Python da python.org spuntando "Add python.exe to PATH" e riprova. & pause & popd & exit /b 1)
-if not exist "%PY%" "%PYBASE%" -m venv "%ANON_VENV%" || goto errore
+set "NORMALE=not"
+call :prova python
+call :cerca
+if defined PYBASE goto python_ok
+rem Il Python del Microsoft Store: Windows sposta di nascosto in un'altra cartella quello che scrive in AppData, e l'ambiente
+rem non si troverebbe piu'. Ambiente e dati vanno allora nella cartella dell'utente.
+set "NORMALE="
+call :prova python
+if defined PYBASE goto store
+rem Dalla 3.15 in poi: si usa appena sono uscite le librerie che servono (PyTorch e il lettore delle scansioni)
+set "PYNUOVO="
+call :nuova python
+call :nuova "%LOCALAPPDATA%\Programs\Python\Python315\python.exe"
+call :nuova "%ProgramFiles%\Python315\python.exe"
+if not defined PYBASE goto senza_python
+"%PYBASE%" -c "import sys; sys.exit('WindowsApps' not in sys.base_prefix)" >nul 2>nul || goto python_ok
+:store
+echo  Uso il Python del Microsoft Store: l'ambiente va nella cartella "Anonimizzatore_dati" dell'utente.
+if /i not "%ANON_VENV%"=="%LOCALAPPDATA%\Anonimizzatore_personale\venv" goto python_ok
+set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
+set "ANON_VENV=%USERPROFILE%\Anonimizzatore_dati\venv"
+set "PY=%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe"
+goto python_ok
+:senza_python
+if defined PYNUOVO echo  Per il tuo Python PyTorch e il lettore delle scansioni non sono ancora usciti: gli affianco la versione 3.14.
+if not defined PYNUOVO echo  Python non trovato: installo la versione 3.14, l'ultima che va bene con tutte le librerie...
+winget install -e --id Python.Python.3.14 --source winget --scope user --silent --accept-package-agreements --accept-source-agreements 2>nul
+set "NORMALE=not"
+call :cerca
+if defined PYBASE goto python_ok
+echo  Lo scarico da python.org ^(circa 30 MB^)...
+rem si installa solo se il file porta la firma di chi fa Python; solo per questo utente, senza toccare il PATH
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:PSModulePath=$PSHOME+'\Modules'; $ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; $f=Join-Path $env:TEMP ('python_'+[guid]::NewGuid().ToString('N')+'.exe'); try { $b='https://www.python.org/ftp/python/'; $v=[regex]::Matches((Invoke-WebRequest $b -UseBasicParsing).Content,'3\.14\.\d+(?=/)') | ForEach-Object { [version]$_.Value } | Sort-Object -Unique -Descending; $ok=$false; foreach ($x in $v) { try { Invoke-WebRequest ($b+$x+'/python-'+$x+'-amd64.exe') -OutFile $f -UseBasicParsing; $ok=$true; break } catch {} }; if (-not $ok) { throw 'file non trovato' }; $s=Get-AuthenticodeSignature -LiteralPath $f; if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'CN=Python Software Foundation') { throw 'firma non valida' }; Write-Host ('  Installo Python '+$x+'...'); $p=Start-Process $f '/quiet InstallAllUsers=0 PrependPath=0 Include_launcher=0 Include_test=0' -Wait -PassThru; if ($p.ExitCode) { throw ('codice '+$p.ExitCode) } } catch { Write-Host ('  Non riuscito: '+$_.Exception.Message); exit 1 } finally { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }"
+call :cerca
+if defined PYBASE goto python_ok
+echo.
+echo  Non sono riuscito a installare Python. Scarica la versione 3.14 da https://www.python.org/downloads/windows/
+echo  installala e riapri questo file.
+pause
+popd
+exit /b 1
+:python_ok
+if not exist "%PY%" "%PYBASE%" -m venv "%ANON_VENV%" || goto errore_ambiente
+if not exist "%PY%" goto errore_ambiente
 rem Se l'ambiente esiste ma e' senza pip (installazione interrotta), lo ripara o lo rifa'
 "%PY%" -m pip --version >nul 2>nul && goto pip_ok
 echo  Ambiente senza pip: lo riparo...
@@ -35,8 +75,8 @@ echo  Ambiente senza pip: lo riparo...
 "%PY%" -m pip --version >nul 2>nul && goto pip_ok
 echo  Riparazione non riuscita: ricreo l'ambiente da zero...
 rmdir /s /q "%ANON_VENV%"
-"%PYBASE%" -m venv "%ANON_VENV%" || goto errore
-"%PY%" -m pip --version >nul 2>nul || goto errore
+"%PYBASE%" -m venv "%ANON_VENV%" || goto errore_ambiente
+"%PY%" -m pip --version >nul 2>nul || goto errore_ambiente
 :pip_ok
 "%PY%" -m pip install --upgrade pip --quiet
 echo  [1/3] PyTorch (il motore dell'IA)...
@@ -61,9 +101,36 @@ echo  Qualcosa e' andato storto: controlla internet e riprova.
 pause
 popd
 exit /b 1
+:errore_ambiente
+echo.
+echo  Non riesco a creare l'ambiente Python in: %ANON_VENV%
+echo  Internet non c'entra. Python usato: %PYBASE%
+echo  Chiudi Plico se e' aperto, controlla lo spazio sul disco e riprova.
+pause
+popd
+exit /b 1
+:cerca
+for %%V in (314 313 312 311 310) do (
+  call :prova "%LOCALAPPDATA%\Programs\Python\Python%%V\python.exe"
+  call :prova "%ProgramFiles%\Python%%V\python.exe"
+)
+exit /b 0
+:nuova
+if defined PYBASE exit /b 0
+"%~1" -c "import sys; sys.exit(sys.version_info < (3, 15))" >nul 2>nul || exit /b 0
+echo  Controllo se ci sono le librerie per il tuo Python...
+set "PYNUOVO=1"
+"%~1" -m pip install --dry-run --ignore-installed --only-binary=:all: torch --index-url https://download.pytorch.org/whl/cpu >nul 2>nul || exit /b 0
+"%~1" -m pip install --dry-run --ignore-installed --only-binary=:all: pymupdf==2.3 python-docx pillow rapidocr==3.10.1 onnxruntime opencv-python-headless >nul 2>nul || exit /b 0
+set "PYBASE=%~1"
+exit /b 0
+:prova
+if defined PYBASE exit /b 0
+"%~1" -c "import sys; sys.exit(not ((3, 10) <= sys.version_info[:2] <= (3, 14) and 'WindowsApps' %NORMALE% in sys.base_prefix))" >nul 2>nul && set "PYBASE=%~1"
+exit /b 0
 '''
 
-AVVIA = COMUNE + r'''title Anonimizzatore personale: avvio...
+AVVIA = COMUNE + r'''title Plico - Editor PDF: avvio...
 if not exist "%PY%" (
   echo  Su questo PC manca l'installazione: parte INSTALLA.bat ^(una volta sola^).
   call "%~dp0INSTALLA.bat" || (popd & exit /b 1)
@@ -88,8 +155,8 @@ rem lo copio su questo PC (solo la prima volta o se e' cambiato) e lo uso da qui
 set "CARTELLA=%~dp0"
 if "%CARTELLA:~0,2%"=="\\" if exist "modello\config.json" (
   echo  Controllo la copia locale del modello ^(la prima volta la crea: circa 2,8 GB^)...
-  robocopy "modello" "%LOCALAPPDATA%\Anonimizzatore_personale\modello" /E /NFL /NDL /NJH /NJS /NP >nul
-  if exist "%LOCALAPPDATA%\Anonimizzatore_personale\modello\config.json" set "ANONIMIZZATORE_MODELLO=%LOCALAPPDATA%\Anonimizzatore_personale\modello"
+  robocopy "modello" "%ANON_DATI%\modello" /E /NFL /NDL /NJH /NJS /NP >nul
+  if exist "%ANON_DATI%\modello\config.json" set "ANONIMIZZATORE_MODELLO=%ANON_DATI%\modello"
 )
 '''
 
@@ -108,7 +175,7 @@ rem una riga sola: cosi' questo file si puo' sostituire durante un aggiornamento
 '''
 AVVIA = AVVIA_SENZA
 
-AGGIORNA = COMUNE + r'''title Aggiornamenti Anonimizzatore personale
+AGGIORNA = COMUNE + r'''title Aggiornamenti Plico - Editor PDF
 if not exist "%PY%" (echo  Su questo PC manca l'installazione: lancia prima AVVIA.bat. & pause & popd & exit /b 1)
 rem una riga sola: cosi' questo file si puo' sostituire mentre lavora
 "%PY%" -B aggiorna.py & pause & popd & exit /b
@@ -125,6 +192,7 @@ echo   2 = CON modello: circa 2,7 GB. Funziona anche su un PC senza internet.
 echo.
 choice /c 12 /n /m "  Scegli 1 o 2: "
 set "PYZ=python"
+if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "PYZ=%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe"
 if exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" set "PYZ=%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe"
 if errorlevel 2 ("%PYZ%" crea_zip.py con_modello) else ("%PYZ%" crea_zip.py)
 pause
@@ -135,8 +203,9 @@ PROVA_TUTTO = r'''@echo off
 chcp 65001 >nul
 pushd "%~dp0.."
 cls
+if not defined ANON_VENV if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "ANON_VENV=%USERPROFILE%\Anonimizzatore_dati\venv"
 if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
-title Prova tutto l'Anonimizzatore
+title Prova tutto Plico
 echo.
 echo  Provo tutto il programma con documenti inventati: circa un minuto.
 echo.
@@ -146,17 +215,18 @@ if not "%1"=="senza_pausa" pause
 popd
 '''
 
-LEGGIMI = """ANONIMIZZATORE PERSONALE (copia del prof, fuori dal corso)
+LEGGIMI = """PLICO - EDITOR PDF (copia del prof, fuori dal corso)
 
 Doppio clic su AVVIA.bat. Si apre il browser su http://127.0.0.1:8771
 (la prima volta su un PC nuovo parte da solo INSTALLA.bat: serve internet una volta).
-Al primo avvio compare l'icona «Anonimizzatore» (lo scudo) sul Desktop e nel menu Start: da li' in poi
+Al primo avvio compare l'icona «Plico - Editor PDF» (il procione) sul Desktop e nel menu Start: da li' in poi
 basta quella, senza entrare in questa cartella. Se la cancelli non torna da sola: la rimetti dal logo, in «Informazioni».
 Il programma lavora senza finestre aperte. Per spegnerlo: pulsante «⏻ Chiudi il programma»
 in alto a destra in ogni pagina. Il logo in alto a sinistra apre il menu con informazioni, novita',
 guida e aggiornamenti. Se lo riapri mentre e' acceso, si apre solo il browser.
-Se qualcosa non va: AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
-(che finiscono comunque anche in %LOCALAPPDATA%\\Anonimizzatore_personale\\registro.txt).
+Se qualcosa non va: nella cartella «strumenti», AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
+(che finiscono comunque anche in %LOCALAPPDATA%\\Anonimizzatore_personale\\registro.txt;
+con il Python del Microsoft Store tutto questo sta invece in Anonimizzatore_dati, nella cartella utente).
 
 STRUMENTI, tutto su questo PC, nessun file va su internet:
 
@@ -204,7 +274,7 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - «Aggiorna tutto» le installa: il programma si chiude, salva una copia dei file che
      cambiano (_vecchio_<data>), si riapre e controlla di funzionare. Se qualcosa va storto
      rimette la versione di prima. Liste, lingue e modello restano;
-   - AGGIORNA.bat fa la stessa cosa dalla finestra nera;
+   - strumenti\\AGGIORNA.bat fa la stessa cosa dalla finestra nera;
    - PyMuPDF e' tenuta alla 2.3, l'ultima provata a fondo. Le 2.x hanno un difetto che fa
      scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).
      Le versioni nuove vanno provate prima di usarle.
@@ -318,7 +388,7 @@ CALCOLI NEI MODULI
    I totali partono vuoti e li calcola il lettore PDF, se ha JavaScript attivo. Per un documento
    definitivo spunta «Fissa importi e risultati nel PDF»: i valori restano scritti e bloccati.
 
-SPOSTARE IL PROGRAMMA: CREA_ZIP.bat
+SPOSTARE IL PROGRAMMA: strumenti\\CREA_ZIP.bat
    Crea sul Desktop uno zip con il minimo indispensabile:
    1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);
    2 = con modello (circa 2,7 GB, funziona anche senza internet).
@@ -334,13 +404,21 @@ SUL NAS
    Il programma gira sul PC che lo avvia (non sul NAS) e risponde solo a quel PC.
 
 CARTELLE
+   strumenti\\      quello che serve di rado: avvio con la finestra, aggiornamento, zip, disinstallazione
    modello\\        il modello di OpenAI Privacy Filter (2,7 GB)
    privacy-filter\\ il codice open source del filtro
    tessdata\\       lettore di riserva delle scansioni: italiano e inglese
 """
 
-for nome, testo in (("INSTALLA.bat", INSTALLA), ("AVVIA.bat", AVVIA), ("AVVIA_CON_FINESTRA.bat", AVVIA_CON_FINESTRA), ("AGGIORNA.bat", AGGIORNA),
-                    ("CREA_ZIP.bat", CREA_ZIP), ("test/PROVA_TUTTO.bat", PROVA_TUTTO), ("LEGGIMI.txt", LEGGIMI)):
+
+def in_strumenti(testo):
+    """I .bat che si usano di rado stanno in «strumenti»: per loro la cartella del programma e' quella sopra."""
+    return (testo.replace('pushd "%~dp0"', 'pushd "%~dp0.."').replace('call "%~dp0INSTALLA.bat"', 'call "%~dp0..\\INSTALLA.bat"')
+            .replace('set "CARTELLA=%~dp0"', 'for %%I in ("%~dp0..") do set "CARTELLA=%%~fI\\"'))
+
+
+for nome, testo in (("INSTALLA.bat", INSTALLA), ("AVVIA.bat", AVVIA), ("strumenti/AVVIA_CON_FINESTRA.bat", in_strumenti(AVVIA_CON_FINESTRA)), ("strumenti/AGGIORNA.bat", in_strumenti(AGGIORNA)),
+                    ("strumenti/CREA_ZIP.bat", in_strumenti(CREA_ZIP)), ("test/PROVA_TUTTO.bat", PROVA_TUTTO), ("LEGGIMI.txt", LEGGIMI)):
     with open(QUI / nome, "w", encoding="utf-8", newline="\r\n") as f:
         f.write(testo)
 print("ok")
