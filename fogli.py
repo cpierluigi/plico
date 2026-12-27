@@ -127,7 +127,7 @@ def altro_pdf(modifica, id_, nome, dati):
     quante = len(altro)
     if quante > modifica.MAX_PAGINE:
         raise ValueError(f"«{nome}» ha {quante} pagine: qui il massimo è {modifica.MAX_PAGINE}. Dividilo prima con «Pagine».")
-    doc.insert_pdf(altro)
+    salva_pdf.copia_pagine(doc, altro)
     return _salva(modifica, id_, doc, quante)
 
 
@@ -252,6 +252,8 @@ def indirizzo(t):
 
 def link_presenti(p):
     """I link gia' nella pagina: x = numero interno, rect, e dove portano (url, vaiA oppure altro, che si puo' solo spostare o togliere)."""
+    if len(_numeri_link(p)) > 3000:          # leggerli richiederebbe minuti: restano nel PDF, ma qui non si cambiano
+        return []
     out = []
     for x in p.get_links():
         r = x["from"]

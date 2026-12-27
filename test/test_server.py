@@ -24,6 +24,24 @@ class Server(unittest.TestCase):
             self.assertIn("errore", json.loads(r[2]))
         self.assertEqual(os.listdir(self.p.uscita.name), [])
 
+    def test_piu_pdf_insieme(self):
+        import shutil
+        import finti
+        x = {"X_Anonimizzatore": "1"}
+        self.assertEqual(self.p.chiedi("/comprimi/cartella", {"dove": "download"})[0], 403)
+        self.assertEqual(self.p.chiedi("/comprimi/gruppo", finti.lettera())[0], 403)
+        manda = lambda nome, dati: json.loads(self.p.chiedi("/comprimi/gruppo", dati, X_Nome=nome, X_Livello="alta", **x)[2])
+        self.assertIn("errore", json.loads(self.p.chiedi("/comprimi/cartella", {"dove": "C:/Windows"}, **x)[2]))
+        c = json.loads(self.p.chiedi("/comprimi/cartella", {"dove": "download"}, **x)[2])
+        try:
+            self.assertEqual([manda("a.pdf", finti.lettera())["nome"] for _ in range(2)], ["a.pdf", "a (2).pdf"])
+            self.assertEqual(manda("..%2F..%2Ffuori.pdf", finti.lettera())["nome"], "fuori.pdf")        # mai fuori dalla cartella
+            self.assertIn("già una password", manda("b.pdf", finti.protetto("abcd"))["errore"])          # niente domanda: gli altri vanno avanti
+            self.assertIn("rovinato", manda("c.pdf", b"non un pdf")["errore"])
+            self.assertEqual(sorted(os.listdir(c["cartella"])), ["a (2).pdf", "a.pdf", "fuori.pdf"])
+        finally:
+            shutil.rmtree(c["cartella"])
+
     def test_schermo_solo_dalla_pagina(self):
         self.assertEqual(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"})[0], 403)
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})

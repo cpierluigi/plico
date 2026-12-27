@@ -202,10 +202,11 @@ def rimetti_livelli(doc, valore):
 
 
 def livelli_spenti(dati):
-    """Ci sono livelli spenti? Su una copia a parte: dopo get_ocgs MuPDF si ricorda quali sono spenti e accendi_livelli non basta."""
+    """Ci sono livelli spenti?"""
     import pymupdf
+    import salva_pdf
     with pymupdf.open(stream=dati, filetype="pdf") as doc:
-        return any(not g["on"] for g in (doc.get_ocgs() or {}).values())
+        return any(not acceso for _, _, acceso in salva_pdf.livelli_del_pdf(doc))
 
 
 def togli_fuori_pagina(pagina):

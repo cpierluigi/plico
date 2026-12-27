@@ -26,6 +26,7 @@ Sono i 12 caratteri standard dei PDF: si vedono uguali su ogni computer e telefo
 MuPDF sa disegnare solo Helv/TiRo/Cour: per gli altri scrivo io il /DA e le risorse /DR; i campi nuovi
 sono vuoti, quindi l'aspetto lo disegna il lettore PDF quando si scrive.
 """
+from bisect import bisect_left, bisect_right
 import base64
 import json
 import math
@@ -343,28 +344,36 @@ def _celle_tabella(oriz, vert):
     xs = sorted({round(v[0], 0) for v in vert})
     ys = sorted({round(o[2], 0) for o in oriz})
 
+    if len(xs) * len(ys) > 200_000:          # un disegno tecnico, non una tabella da compilare: ci vorrebbero minuti
+        return []
+
+    # le linee di ogni posizione, cercate una volta sola
+    def vicine(linee, posizione, dove):
+        linee = sorted(linee, key=posizione)
+        return {p: linee[bisect_left(linee, p - 1.5, key=posizione):bisect_right(linee, p + 1.5, key=posizione)] for p in dove}
+    colonne, file = vicine(vert, lambda v: v[0], xs), vicine(oriz, lambda o: o[2], ys)
+
     def ha_oriz(y, x0, x1):
-        return any(abs(o[2] - y) <= 1.5 and o[0] <= x0 + 2 and o[1] >= x1 - 2 for o in oriz)
+        return any(o[0] <= x0 + 2 and o[1] >= x1 - 2 for o in file[y])
 
-    def ha_vert(x, y0, y1):
-        return any(abs(v[0] - x) <= 1.5 and v[1] <= y0 + 2 and v[2] >= y1 - 2 for v in vert)
-
-    celle = []
+    celle, attese = [], sorted(((v[1], v[2], x) for x, linee in colonne.items() for v in linee), reverse=True)
+    arriva = dict.fromkeys(xs, -1e9)         # fin dove arriva, in ogni colonna, una linea che parte da y0 o da sopra
     for i, y0 in enumerate(ys):
+        while attese and attese[-1][0] <= y0 + 2:
+            _, fine, x = attese.pop()
+            arriva[x] = max(arriva[x], fine + 2)
         for y1 in ys[i + 1:]:
             if y1 - y0 < 9:
                 continue
+            piene = [x for x in xs if arriva[x] >= y1]
+            if len(piene) < 2:
+                break                        # piu' in basso ce ne sono ancora meno
             trovata = False
-            for j, x0 in enumerate(xs):
-                if not ha_vert(x0, y0, y1):
-                    continue
-                for x1 in xs[j + 1:]:
-                    if x1 - x0 < 12 or not ha_vert(x1, y0, y1):
-                        continue
-                    if ha_oriz(y0, x0, x1) and ha_oriz(y1, x0, x1):
-                        celle.append([x0, y0, x1, y1])
-                        trovata = True
-                    break                    # la cella piu' stretta che parte da x0
+            for j, x0 in enumerate(piene):
+                x1 = next((x for x in piene[j + 1:] if x - x0 >= 12), None)      # la cella piu' stretta che parte da x0
+                if x1 is not None and ha_oriz(y0, x0, x1) and ha_oriz(y1, x0, x1):
+                    celle.append([x0, y0, x1, y1])
+                    trovata = True
             if trovata:
                 break                        # la riga piu' bassa che chiude le celle
     return celle

@@ -31,6 +31,7 @@ sys.path.insert(0, str(QUI))
 import documenti  # noqa: E402
 import lingue_ocr  # noqa: E402
 import comprimi  # noqa: E402
+import gruppo  # noqa: E402
 import aggiornamenti  # noqa: E402
 import aggiorna  # noqa: E402
 import unisci  # noqa: E402
@@ -203,6 +204,14 @@ class Gestore(BaseHTTPRequestHandler):
                 return self._json(200, lingue_ocr.scarica((self._leggi_json(64 * 1024) or {}).get("codice", "")))
             if self.path == "/comprimi/pdf":
                 return self._comprimi()
+            if self.path == "/comprimi/cartella":                # piu' PDF insieme: una cartella nuova, poi un file alla volta
+                r = self._leggi_json(1000) or {}
+                return self._json(200, gruppo.nuova(r.get("dove"))) if self._dalla_pagina() else self._json(403, {"errore": "Richiesta non valida."})
+            if self.path == "/comprimi/gruppo":
+                dati = self._leggi_o_errore()
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                return self._json(200, gruppo.uno(self._nome(), dati, self.headers.get("X-Livello", "alta"), unquote(self.headers.get("X-Password", ""))))
             if self.path == "/aggiornamenti/avvia":
                 return self._aggiorna()
             if self.path == "/chiudi":
@@ -256,6 +265,15 @@ class Gestore(BaseHTTPRequestHandler):
                 return self._file(dati, base + ".pdf", "application/pdf", info)
             if self.path.startswith("/bozze/"):
                 return self._bozze()
+            if self.path == "/modifica/nuovo":
+                r = self._leggi_json(400 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe immagini insieme: dividile in due PDF.")
+                if "immagini" in r:
+                    dati, info = immagini.a_pdf([base64.b64decode(x) for x in r["immagini"] or []], r.get("pagina", "a4"))
+                else:
+                    dati, info = immagini.bianco(r.get("formato", "a4"), bool(r.get("orizzontale")), r.get("pagine", 1))
+                return self._file(dati, "nuovo.pdf", "application/pdf", info)
             if self.path == "/modifica/carica":
                 return self._json(200, modifica.carica(self._nome(), self._leggi_o_errore(), self._id_richiesto()))
             if self.path in ("/modifica/sfondo", "/modifica/figura"):
@@ -295,13 +313,18 @@ class Gestore(BaseHTTPRequestHandler):
                     raise ValueError("Il documento è troppo lungo: dividilo prima con «Pagine».")
                 dati, info = modifica.rendi_ricercabile(r.get("id", ""), r.get("letto"))
                 return self._file(dati, str(r.get("nome") or "documento.pdf"), "application/pdf", info)
+            if self.path == "/modifica/confronta":
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("Troppe immagini in una volta sola: salva il PDF, poi riaprilo.")
+                return self._json(200, modifica.confronta(r.get("id", ""), r))
             if self.path == "/modifica/crea":
                 r = self._leggi_json(80 * 1024 * 1024)
                 if r is None:
                     raise ValueError("Troppe immagini in una volta sola: salva, poi riapri il PDF e aggiungi le altre.")
                 dati, info = modifica.crea(r.get("id", ""), r)
                 base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
-                return self._file(dati, base + ("_protetto.pdf" if r.get("protezione") else "_modificato.pdf"), "application/pdf", info)
+                return self._file(dati, base + ("_protetto.pdf" if r.get("protezione") else ".pdf" if r.get("nuovo") else "_modificato.pdf"), "application/pdf", info)
             if self.path == "/modifica/estrai":
                 r = self._leggi_json(80 * 1024 * 1024)
                 if r is None:
@@ -446,8 +469,8 @@ class Gestore(BaseHTTPRequestHandler):
         if dati is None:
             return self._json(413, {"errore": "File troppo grande (massimo 300 MB)."})
         nome = unquote(self.headers.get("X-Nome", "documento.pdf"))
-        pdf, info = comprimi.comprimi(dati, self.headers.get("X-Livello", "alta"))
-        nuovo_nome = nome.rsplit(".", 1)[0] + ("" if info["originale"] else "_compresso") + ".pdf"
+        pdf, info = gruppo.prepara(dati, self.headers.get("X-Livello", "alta"), unquote(self.headers.get("X-Password", "")))
+        nuovo_nome = nome.rsplit(".", 1)[0] + ("" if info["originale"] else "_compresso") + ("_protetto" if info["protetto"] else "") + ".pdf"
         self._invia(200, pdf, "application/pdf", {
             "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nuovo_nome)}",
             "X-Nome-File": quote(nuovo_nome),

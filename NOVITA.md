@@ -1,5 +1,11 @@
 # Novità dell’Anonimizzatore
 
+- **Versione 1.11**: in Modifica, da «Altro», c'è la **Lettura comoda**: solo testo, immagini e tabelle in una colonna, con le lettere grandi quanto vuoi e la carta bianca, seppia o scura.
+- **PDF nuovo**: in Modifica parti da una pagina bianca (A4, A3, A5, lettera) o da una o più immagini, anche trascinandole sulla pagina.
+- **Esporta** ora fa anche **PowerPoint** (una diapositiva per pagina, con testi, tabelle e immagini da ritoccare), **immagini** JPG o PNG e **pagina web**. I menu «Esporta» e «Altro» sono più ordinati.
+- **Confronta prima e dopo**: trascini una linea sulla pagina e vedi che cosa è cambiato rispetto al PDF di partenza.
+- In Comprimi puoi scegliere tanti PDF insieme: le copie vanno in una cartella nuova, e se un file non va gli altri si fanno lo stesso.
+- Sempre in Comprimi puoi mettere una password alle copie, anche senza comprimere.
 - **Versione 1.10**: in Modifica, quando un paragrafo si allunga quello che c'è sotto scende da solo (testi, immagini, disegni, link e campi), e risale se lo accorci. Si può spegnere con una spunta a destra.
 - Le scansioni lette si vedono con il testo in risalto: trascini sulle parole per copiarle, cercarle nel PDF o cercarle su Google. Il pulsante ora si chiama «Leggi il testo».
 - I link che ci sono già nel PDF si cambiano, si spostano e si tolgono: tasto destro sulla scritta.

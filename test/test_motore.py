@@ -414,6 +414,17 @@ class Strumenti(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(fuori)) as z:
             self.assertEqual(len(z.namelist()), 2)
 
+    def test_pdf_bianco(self):
+        import immagini
+        import pymupdf
+        dati, info = immagini.bianco("a5", True, 3)
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            self.assertEqual([(round(p.rect.width), round(p.rect.height), p.get_text()) for p in d], [(595, 420, "")] * 3)
+        self.assertEqual(info["pagine"], 3)
+        for n in (0, 301, "x", None):
+            with self.assertRaises(ValueError):
+                immagini.bianco(pagine=n)
+
     def test_file_sbagliati(self):
         import modifica
         import moduli
@@ -755,6 +766,186 @@ class Modifica(unittest.TestCase):
         self.assertGreater(info["caricato"], time.time() - 5)
         with self.assertRaises(salva_pdf.Scaduto):
             self.m._apri("0" * 12)
+
+
+class Esporta(unittest.TestCase):
+    """PowerPoint, pagina web e immagini, con le modifiche fatte in «Modifica»."""
+
+    def setUp(self):
+        import modifica
+        import pymupdf
+        d = pymupdf.open()
+        for n in (1, 2):
+            p = d.new_page(width=600, height=400)
+            p.insert_text((60, 60), f"Titolo {n} <prova> & altro", fontsize=24, fontname="hebo", color=(1, 0, 0))
+            for i, t in enumerate(("Una riga lunga abbastanza da sembrare un vero paragrafo di testo", "che continua anche nella riga sotto.")):
+                p.insert_text((60, 110 + 14 * i), t, fontsize=11)
+            for x in (60, 200, 340):
+                p.draw_line((x, 200), (x, 260))
+            for y in (200, 230, 260):
+                p.draw_line((60, y), (340, y))
+            for i, t in enumerate(("Voce", "Prezzo", "Pane", "3,50")):
+                p.insert_text((70 + 140 * (i % 2), 220 + 30 * (i // 2)), t, fontsize=11)
+            p.insert_image(pymupdf.Rect(400, 200, 520, 300), stream=finti.foto())
+        self.id = modifica.carica("listino.pdf", d.tobytes())["id"]
+
+    def fai(self, **altro):
+        import esporta
+        return esporta.da_modifica(self.id, {"nome": "listino.pdf", "oggetti": [], **altro})
+
+    def test_powerpoint(self):
+        from xml.etree import ElementTree as X
+        dati, info, fine, _ = self.fai(formato="pptx")
+        self.assertEqual((info["pagine"], info["tabelle"], fine), (2, 2, ".pptx"))
+        a, p = "{http://schemas.openxmlformats.org/drawingml/2006/main}", "{http://schemas.openxmlformats.org/presentationml/2006/main}"
+        with zipfile.ZipFile(io.BytesIO(dati)) as z:
+            nomi = set(z.namelist())
+            for n in nomi:
+                if n.endswith((".xml", ".rels")):
+                    X.fromstring(z.read(n))
+            for n in (1, 2):
+                s = X.fromstring(z.read(f"ppt/slides/slide{n}.xml"))
+                testi = [x.text for x in s.iter(a + "t")]
+                self.assertIn(f"Titolo {n} <prova> & altro", testi)
+                self.assertIn("Una riga lunga abbastanza da sembrare un vero paragrafo di testo che continua anche nella riga sotto.", testi)
+                self.assertEqual([["".join(t.text for t in c.iter(a + "t")) for c in r.iter(a + "tc")] for r in s.iter(a + "tr")], [["Voce", "Prezzo"], ["Pane", "3,50"]])
+                self.assertEqual(len(list(s.iter(p + "pic"))), 1)
+                posto = next(x for x in s.iter(p + "pic")).find(f".//{a}off")
+                self.assertLess(abs(int(posto.get("x")) / 12700 - 400), 25)
+                legami = X.fromstring(z.read(f"ppt/slides/_rels/slide{n}.xml.rels"))
+                for r in legami:
+                    self.assertIn("ppt/" + r.get("Target")[3:], nomi)
+            misura = X.fromstring(z.read("ppt/presentation.xml")).find(p + "sldSz")
+            self.assertEqual((misura.get("cx"), misura.get("cy")), ("7620000", "5080000"))
+
+    def test_pagina_web(self):
+        dati, _, fine, tipo = self.fai(formato="web")
+        t = dati.decode()
+        self.assertEqual((fine, tipo), (".html", "text/html; charset=utf-8"))
+        for pezzo in ("<!DOCTYPE html>", "<title>listino</title>", "&lt;prova&gt; &amp; altro", "<td>", "data:image/"):
+            self.assertIn(pezzo, t)
+        for vietato in ("<script", "http://", "https://", "<prova>"):
+            self.assertNotIn(vietato, t)
+
+    def test_immagini(self):
+        dati, info, fine, _ = self.fai(formato="immagini", foto={"tipo": "png", "qualita": "schermo"})
+        self.assertEqual(fine, "_immagini.zip")
+        with zipfile.ZipFile(io.BytesIO(dati)) as z:
+            self.assertEqual(z.namelist(), ["listino_pagina_1.png", "listino_pagina_2.png"])
+        dati, info, fine, tipo = self.fai(formato="immagini", foto={"tipo": "jpg", "sola": 1}, ordine=[1, 0])
+        self.assertEqual((fine, tipo, dati[:2]), ("_pagina_2.jpg", "image/jpeg", b"\xff\xd8"))
+
+    def test_formato_sbagliato(self):
+        with self.assertRaises(ValueError):
+            self.fai(formato="exe")
+
+
+class LetturaEConfronto(unittest.TestCase):
+    def test_lettura_comoda(self):
+        import pymupdf
+        import lettura
+        doc = pymupdf.open()
+        p = doc.new_page(width=595, height=842)
+        p.insert_text((72, 90), "Capitolo primo", fontsize=20)
+        for k, t in enumerate(("Un <b>testo</b> & dei segni che non sono comandi,", "che continua sulla riga dopo.")):
+            p.insert_text((72, 140 + 15 * k), t, fontsize=12)
+        p.insert_image(pymupdf.Rect(72, 200, 272, 330), stream=finti.foto())
+        testo, _ = lettura.html(doc)
+        self.assertIn("<h2>Capitolo primo</h2>", testo)
+        self.assertIn("Un &lt;b&gt;testo&lt;/b&gt; &amp; dei segni", testo)
+        self.assertEqual(testo.count('src="data:image/'), 1)
+        self.assertEqual(lettura._unisci(["<p>La squadra ha ela-</p>", "<p>borato il piano,</p>", "<p>e lo segue.</p>", "<p>Poi basta.</p>"]),
+                         ["<p>La squadra ha elaborato il piano, e lo segue.</p>", "<p>Poi basta.</p>"])
+        self.assertIn("<table>", lettura.html(pymupdf.open(stream=finti.tabella(), filetype="pdf"))[0])
+        vuoto = pymupdf.open()
+        vuoto.new_page()
+        with self.assertRaisesRegex(ValueError, "non c'è testo"):
+            lettura.html(vuoto)
+
+    def test_confronto(self):
+        import modifica
+        d = modifica.carica("lettera.pdf", finti.lettera())
+        riga = d["pagine"][0]["righe"][1]
+        r = {"oggetti": [{"tipo": "riga", "indice": 1, "pagina": 0, "testo": "Importo totale 777 euro", "rect": riga["rect"]}], "base": 3}
+        a = modifica.confronta(d["id"], {**r, "posto": 0})
+        self.assertNotEqual(a["prima"], a["dopo"])
+        b = modifica.confronta(d["id"], {**r, "posto": 1})
+        self.assertEqual(b["prima"], b["dopo"])                       # le altre pagine sono identiche
+        self.assertIsNone(modifica.confronta(d["id"], {**r, "base": 1, "posto": 1})["prima"])      # pagina aggiunta
+
+
+class PdfRovinati(unittest.TestCase):
+    """Difetti visti nei PDF veri, rifatti con file inventati."""
+    def rotto(self):
+        """Un oggetto che nessuno usa e' scritto male, e un altro non c'e'."""
+        import pymupdf
+        with pymupdf.open(stream=finti.lettera(), filetype="pdf") as d:
+            x = d.get_new_xref()
+            d.update_object(x, "<</Inventato 1>>")
+            return d.tobytes(garbage=0).replace(b"<</Inventato 1>>", b"<</Inventato >>>")
+
+    def test_oggetti_scritti_male(self):
+        import pulisci
+        import sblocca
+        dati = self.rotto()
+        self.assertIn("preventivo", finti.testo(pulisci.pulisci("a.pdf", dati)[0]))
+        self.assertIn("preventivo", finti.testo(sblocca.togli("a.pdf", dati, "")))
+
+    def test_livelli_spenti_riconosciuti(self):
+        """Senza /ON nel file, PyMuPDF li diceva accesi: Anonimizza non avvisava del testo nascosto."""
+        import pymupdf
+        import nascosti
+        for come in ("/OFF[%d 0 R]", "/BaseState/OFF", "/BaseState/OFF/ON[%d 0 R]"):
+            with pymupdf.open(stream=finti.lettera(), filetype="pdf") as d:
+                x = d.add_ocg("Inventato")
+                d.xref_set_key(d.pdf_catalog(), "OCProperties", f"<</OCGs[{x} 0 R]/D<<{come % x if '%' in come else come}>>>>")
+                self.assertEqual(nascosti.livelli_spenti(d.tobytes()), "/ON" not in come, come)
+
+    def test_i_livelli_spenti_restano_spenti(self):
+        import pymupdf
+        import modifica
+        import unisci
+        with pymupdf.open(stream=finti.lettera(), filetype="pdf") as d:
+            for acceso, y in ((True, 300), (False, 400)):                # stesso nome: conta l'oggetto
+                d[0].insert_text((72, y), "Livello inventato", fontsize=30, oc=d.add_ocg("Però (uguale)", on=acceso))
+            dati = d.tobytes()
+        vede = lambda pdf, n: [any(x < 128 for x in p.samples) for y in (300, 400) for p in
+                               [pymupdf.open(stream=pdf, filetype="pdf")[n].get_pixmap(clip=(72, y - 30, 400, y + 8), colorspace=pymupdf.csGRAY)]]
+        self.assertEqual(vede(dati, 0), [True, False])
+        a, b = unisci.carica("a.pdf", dati)["id"], unisci.carica("b.pdf", finti.lettera())["id"]
+        nuovo = unisci.crea([{"id": b, "p": 0}, {"id": a, "p": 0}, {"id": a, "p": 0, "rot": 0}])[0]
+        self.assertEqual([vede(nuovo, 1), vede(nuovo, 2)], [[True, False]] * 2)
+        with pymupdf.open(stream=nuovo, filetype="pdf") as d:
+            self.assertEqual({n for _, n, _ in __import__("salva_pdf").livelli_del_pdf(d)}, {"Però (uguale)", "Però (uguale) (2)", "Però (uguale) (3)"})
+        for prima in (finti.lettera(), dati):                            # il documento di partenza puo' averne gia'
+            id_ = modifica.carica("c.pdf", prima)["id"]
+            modifica.pagine_nuove("altro_pdf", id_, "a.pdf", dati)
+            self.assertEqual(vede(modifica.attuale(id_), 3), [True, False])
+        self.assertEqual(vede(modifica.attuale(id_), 0), [True, False])
+
+    def test_commento_con_il_suo_riquadro(self):
+        import pymupdf
+        import pulisci
+        with pymupdf.open(stream=finti.lettera(), filetype="pdf") as d:
+            for y in (200, 300):
+                d[0].add_text_annot((100, y), "Commento inventato").set_popup(pymupdf.Rect(300, y, 400, y + 50))
+            dati = d.tobytes()
+        with pymupdf.open(stream=pulisci.pulisci("a.pdf", dati)[0], filetype="pdf") as d:
+            self.assertEqual(list(d[0].annots()), [])
+
+
+class Gruppo(unittest.TestCase):
+    def test_comprimi_e_proteggi(self):
+        import pymupdf
+        import gruppo
+        with self.assertRaisesRegex(ValueError, "password"):
+            gruppo.prepara(finti.lettera(), "nessuno")
+        dati, info = gruppo.prepara(finti.lettera(), "nessuno", "Perché€1")
+        self.assertTrue(info["protetto"])
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            self.assertTrue(d.needs_pass and d.authenticate("Perché€1"))
+            self.assertIn("preventivo", d[0].get_text())
+        self.assertFalse(gruppo.prepara(finti.lettera(), "alta")[1]["protetto"])
 
 
 class Moduli(unittest.TestCase):

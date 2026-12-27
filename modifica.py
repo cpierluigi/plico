@@ -14,7 +14,9 @@ Oggetti (coordinate in punti, origine in alto a sinistra, pagina gia' raddrizzat
 """
 import base64
 import binascii
+import hashlib
 import io
+import json
 import math
 import os
 import re
@@ -44,7 +46,7 @@ file_caricati = {}       # id -> {"nome", "pdf", "caricato"}
 BASE = {"helv": ("helv", "hebo", "heit", "hebi"), "tiro": ("tiro", "tibo", "tiit", "tibi"), "cour": ("cour", "cobo", "coit", "cobi")}
 PREFERITI = ("Arial", "Calibri", "Cambria", "Times New Roman", "Verdana", "Georgia", "Tahoma", "Trebuchet MS", "Courier New", "Comic Sans MS", "Segoe UI")
 # caratteri lineari molto usati: il PDF spesso li segna come «con le grazie», e al loro posto metterei Times
-LINEARI = re.compile("sans|grotes|gothic|raleway|kanit|roboto(?!serif|slab)|lato$|montserrat|poppins|^inter|nunito|oswald|titillium|ubuntu|rubik|quicksand|barlow"
+LINEARI = re.compile("sans(?!erif)|helvet|arial|univers|frutiger|futura|myriad|verdana|calibri|grotes|gothic|raleway|kanit|roboto(?!serif|slab)|lato$|montserrat|poppins|^inter|nunito|oswald|titillium|ubuntu|rubik|quicksand|barlow"
                      "|futura|avenir|myriad|frutiger|univers|segoe|calibri|verdana|tahoma|trebuchet|aptos|lexend|manrope|outfit|jost|mulish|karla|cabin|heebo")
 DI_SERIE = ("helvetica", "times", "timesroman", "courier", "symbol", "zapfdingbats")      # li ha ogni lettore PDF
 SIMILI = {"liberationsans": "Arial", "arimo": "Arial", "liberationserif": "Times New Roman", "tinos": "Times New Roman", "times": "Times New Roman",
@@ -843,6 +845,29 @@ def crea(id_, r):
         doc, info = _costruisci(id_, r)
     dati = salva_pdf.salva(doc)
     return (fogli.proteggi(dati, chiuso) if chiuso else dati), info
+
+
+@_serializza_pdf
+def confronta(id_, r):
+    """Una pagina com'era e com'e' adesso. posto = la sua posizione di adesso; prima e' None se la pagina e' stata aggiunta."""
+    import pymupdf
+    doc = _apri(id_)
+    ordine = _ordine(r, len(doc))
+    k = min(len(ordine) - 1, max(0, int(_num(r.get("posto"), 0, 1e6, 0))))
+    chiave = hashlib.sha256(json.dumps({x: v for x, v in r.items() if x != "posto"}, sort_keys=True).encode()).hexdigest()
+    f = file_caricati[id_]
+    if f.get("confronto", ("",))[0] != chiave:                # passando da una pagina all'altra non si rifa' tutto il PDF
+        f["confronto"] = (chiave, _costruisci(id_, r)[0].tobytes())
+    prima, viene = ordine[k], r.get("viene") or {}
+    while str(prima) in viene:                                # girata: quella di partenza e' un'altra
+        prima = int(viene[str(prima)])
+
+    def foto(d, n):
+        p = _pagina(d, n)
+        z = min(3, 1100 / max(p.rect.width, 1))
+        return base64.b64encode(p.get_pixmap(matrix=pymupdf.Matrix(z, z)).tobytes("jpeg", jpg_quality=88)).decode()
+    with pymupdf.open(stream=f["confronto"][1], filetype="pdf") as nuovo:
+        return {"dopo": foto(nuovo, k), "prima": foto(doc, prima) if 0 <= prima < int(_num(r.get("base"), 1, 1e6, len(doc))) else None}
 
 
 @_serializza_pdf

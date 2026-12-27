@@ -26,7 +26,10 @@ def togli(nome, dati, password):
         pagine = len(doc)
         if not pagine:
             raise ValueError(f"«{nome}» non contiene pagine.")
-        fuori = doc.tobytes(garbage=0, encryption=pymupdf.PDF_ENCRYPT_NONE)
+        try:
+            fuori = doc.tobytes(garbage=0, encryption=pymupdf.PDF_ENCRYPT_NONE)
+        except Exception:                                     # un oggetto scritto male che nessuno usa: lo lascio fuori
+            fuori = doc.tobytes(garbage=1, encryption=pymupdf.PDF_ENCRYPT_NONE)
         with pymupdf.open(stream=fuori, filetype="pdf") as copia:
             if copia.needs_pass or len(copia) != pagine or copia[0].get_text() != doc[0].get_text():
                 raise ValueError("Non sono riuscito a fare una copia senza password uguale all'originale.")

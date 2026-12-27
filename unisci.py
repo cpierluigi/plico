@@ -74,7 +74,8 @@ def _aperti(sequenza):
 
 
 def _aggiungi(uscita, sorgente, p, rot):
-    uscita.insert_pdf(sorgente, from_page=p, to_page=p)
+    import salva_pdf
+    salva_pdf.copia_pagine(uscita, sorgente, from_page=p, to_page=p)
     if rot:
         pagina = uscita[-1]
         pagina.set_rotation((pagina.rotation + int(rot)) % 360)

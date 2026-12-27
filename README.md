@@ -5,12 +5,12 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - 🕵️ **Anonimizza** PDF (anche scansionati), Word e testi: trova nomi, indirizzi, email, telefoni, codici fiscali,
   IBAN… con un modello di intelligenza artificiale open source ([OpenAI Privacy Filter](https://github.com/openai/privacy-filter))
   e un filtro a regole; tu controlli l'elenco e scegli pseudonimi, segnaposto o riquadri neri.
-- 🗜️ **Comprimi** PDF (immagini in JPEG 2000).
+- 🗜️ **Comprimi** PDF, anche tanti insieme (immagini in JPEG 2000), e mettici una password.
 - 📑 **Pagine**: unisci, dividi, riordina, ruota, togli pagine di PDF e foto.
 - 🧹 **Dati nascosti**: togli autore, commenti, revisioni, allegati e script da PDF e Word.
 - 🖼️ **Immagini**: foto raddrizzate in PDF, PDF in immagini.
 - 🔓 **Sblocca**: salva una copia del PDF senza password e senza blocchi su stampa, copia e modifica. Se il PDF chiede una password per aprirsi, devi conoscerla: il programma non la cerca.
-- ✏️ **Modifica**: riscrive i paragrafi di un PDF andando a capo da solo e facendo scendere quello che c'è sotto, trova e sostituisce le parole, sposta, allinea o elimina qualsiasi oggetto (linee, disegni, immagini, sfondi) con un clic o un riquadro, cerca nel documento, legge le scansioni e mette in risalto il testo, da copiare e cercare, aggiungi testo, logo, firma, disegni a penna, filigrana e numeri di pagina; riordina, aggiungi, gira, estrai e ritaglia le pagine; metti, cambia o togli i link, aggiungi frecce, note e una password; esporta in Word, Excel o testo.
+- ✏️ **Modifica**: riscrive i paragrafi di un PDF andando a capo da solo e facendo scendere quello che c'è sotto, trova e sostituisce le parole, sposta, allinea o elimina qualsiasi oggetto (linee, disegni, immagini, sfondi) con un clic o un riquadro, cerca nel documento, legge le scansioni e mette in risalto il testo, da copiare e cercare, aggiungi testo, logo, firma, disegni a penna, filigrana e numeri di pagina; riordina, aggiungi, gira, estrai e ritaglia le pagine; metti, cambia o togli i link, aggiungi frecce, note e una password; esporta in Word, Excel, PowerPoint, immagini, pagina web o testo; oppure parti da una pagina bianca o da immagini. Con la lettura comoda leggi il testo grande quanto vuoi, e con il confronto vedi ogni pagina prima e dopo.
 - 📝 **Moduli**: trasforma un PDF in un modulo compilabile, con formati, calcoli automatici e firme.
 - 🎓 **Da elenco**: un Excel o un CSV e un PDF, e ottieni un documento compilato per ogni riga (attestati, autorizzazioni).
 - 💾 **Salvataggio automatico** in Modifica e Moduli: il lavoro non salvato si riprende, da una copia cifrata che resta sul PC.
@@ -65,4 +65,11 @@ Il programma è fornito **senza alcuna garanzia**. Leggi [`AVVISI_LEGALI.md`](AV
 ## Per chi modifica il programma
 
 `test\PROVA_TUTTO.bat` prova in circa un minuto il motore, il server e le pagine (con Chrome o Edge) usando documenti inventati.
-Non prova il modello di intelligenza artificiale e l'OCR. Il numero di versione è in `versione.py`.
+Per provarlo anche con circa 700 PDF veri di fonti pubbliche, da tenere fuori dal progetto:
+
+```
+python test\pdf_veri_scarica.py CARTELLA
+python test\pdf_veri.py CARTELLA
+```
+
+Restano segnalati pochi file rovinati apposta e tre enormi, troppo lenti. Nessuna di queste prove tocca il modello di intelligenza artificiale e l'OCR. Il numero di versione è in `versione.py`.

@@ -83,19 +83,19 @@ if(grande){
 }
 for(const z of all('#zona, #zona-foto, #zona-pdf')){
  if(page!=='home'){
-   const foto=z.id==='zona-foto', multi=foto||['pagine','pulisci','sblocca'].includes(sezione);
+   const foto=z.id==='zona-foto', multi=foto||['pagine','pulisci','sblocca','comprimi'].includes(sezione);
    const desc=z.querySelector('.piccolo')?.textContent || '';
-   const titolo=foto?'Trascina qui le foto':sezione==='pagine'?'Trascina qui PDF o immagini':page==='pulisci'?'Trascina qui i documenti':page==='sblocca'?'Trascina qui i PDF protetti':'Trascina qui un PDF';
+   const titolo=foto?'Trascina qui le foto':sezione==='pagine'?'Trascina qui PDF o immagini':page==='pulisci'?'Trascina qui i documenti':page==='sblocca'?'Trascina qui i PDF protetti':page==='comprimi'?'Trascina qui uno o più PDF':'Trascina qui un PDF';
    const simbolo=grande?art:icon('M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',26);
    z.innerHTML=simbolo+'<div><strong>'+titolo+'</strong><span></span></div><div class="pick">'+folder+(multi?'Scegli file':'Scegli PDF')+'</div>';
-   z.querySelector('span').textContent=({moduli:'PDF fino a 60 pagine',modifica:'PDF fino a 300 pagine',pulisci:'PDF e Word (.docx) · Anche più file insieme',sblocca:'Anche più file insieme',comprimi:'Fino a 300 MB',pagine:'PDF, JPG e PNG · Anche più file insieme'})[sezione]||(foto?'JPG e PNG · Anche più foto insieme':desc);
+   z.querySelector('span').textContent=({moduli:'PDF fino a 60 pagine',modifica:'PDF fino a 300 pagine',pulisci:'PDF e Word (.docx) · Anche più file insieme',sblocca:'Anche più file insieme',comprimi:'Fino a 300 MB l’uno',pagine:'PDF, JPG e PNG · Anche più file insieme'})[sezione]||(foto?'JPG e PNG · Anche più foto insieme':desc);
  }
  z.setAttribute('role','button');z.tabIndex=0;
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();z.click()}});
 }
 if(page==='comprimi'){
- const titoli=['Senza perdita','Qualità alta','Equilibrata','Massima'];
- const note=['Immagini originali, riduzione minima','250 dpi · Per la stampa','150 dpi · Per lo schermo','110 dpi · Per file più leggeri'];
+ const titoli=['Senza perdita','Qualità alta','Equilibrata','Massima','Non comprimere'];
+ const note=['Immagini originali, riduzione minima','250 dpi · Per la stampa','150 dpi · Per lo schermo','110 dpi · Per file più leggeri','Metti solo la password'];
  all('label.liv').forEach((l,i)=>{
    l.title=l.textContent.trim();
    const input=l.querySelector('input');
@@ -103,7 +103,8 @@ if(page==='comprimi'){
    l.insertAdjacentHTML('beforeend','<div><b>'+titoli[i]+'</b><small>'+note[i]+'</small></div>');
  });
  $('.card h2').textContent='Qualità del documento';
- all('.card h2')[1].textContent='Scegli il PDF';
+ all('.card h2')[1].firstChild.textContent='Password ';
+ all('.card h2')[2].textContent='Scegli i PDF';
 }
 if(page==='immagini'){
  const cards=all('main>.card');

@@ -10,31 +10,60 @@ A4 = (595.28, 841.89)
 
 
 def da_pdf(nome, dati, qualita="buona", formato="jpg"):
-    import pymupdf
-    dpi = QUALITA.get(qualita, 200)
-    formato = "png" if formato == "png" else "jpg"
     import salva_pdf
     doc = salva_pdf.apri(dati, nome)
-    if len(doc) > 500:
+    try:
+        return da_documento(doc, nome.rsplit(".", 1)[0], qualita, formato)
+    finally:
+        doc.close()
+
+
+def da_documento(doc, base, qualita="buona", formato="jpg", sola=None):
+    """Le pagine di un PDF aperto; sola = il posto dell'unica pagina che serve."""
+    dpi = QUALITA.get(qualita, 200)
+    formato = "png" if formato == "png" else "jpg"
+    if sola is None and len(doc) > 500:
         raise ValueError("Il PDF ha più di 500 pagine: dividilo prima con 📑 Pagine.")
-    base = nome.rsplit(".", 1)[0]
     cifre = len(str(len(doc)))
 
     def immagine(p):
         pix = p.get_pixmap(dpi=dpi, alpha=False)
         return pix.tobytes("png") if formato == "png" else pix.tobytes("jpg", jpg_quality=90)
 
-    if len(doc) == 1:
-        dati_out, nome_out, mime = immagine(doc[0]), f"{base}.{formato}", "image/png" if formato == "png" else "image/jpeg"
+    if len(doc) == 1 or sola is not None:
+        n = 0 if len(doc) == 1 else min(len(doc) - 1, max(0, sola))
+        dati_out, nome_out, mime = immagine(doc[n]), f"{base}{f'_pagina_{n + 1:0{cifre}d}' if len(doc) > 1 else ''}.{formato}", "image/png" if formato == "png" else "image/jpeg"
     else:
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:      # jpg/png sono gia' compressi
             for n, p in enumerate(doc, 1):
                 z.writestr(f"{base}_pagina_{n:0{cifre}d}.{formato}", immagine(p))
         dati_out, nome_out, mime = buf.getvalue(), f"{base}_immagini.zip", "application/zip"
-    info = {"pagine": len(doc), "dpi": dpi, "dimensione": len(dati_out)}
+    return dati_out, nome_out, mime, {"pagine": len(doc), "dpi": dpi, "dimensione": len(dati_out)}
+
+
+FOGLI = {"a4": A4, "a3": (841.89, 1190.55), "a5": (419.53, 595.28), "lettera": (612, 792)}
+
+
+def bianco(formato="a4", orizzontale=False, pagine=1):
+    """Un PDF nuovo con [pagine] fogli bianchi."""
+    import pymupdf
+    import salva_pdf
+    try:
+        n = int(pagine)
+    except (TypeError, ValueError):
+        n = 0
+    if not 1 <= n <= 300:
+        raise ValueError("Scegli da 1 a 300 pagine.")
+    w, h = FOGLI.get(formato, A4)
+    if orizzontale:
+        w, h = h, w
+    doc = pymupdf.open()
+    for _ in range(n):
+        doc.new_page(width=w, height=h)
+    dati = salva_pdf.salva(doc)
     doc.close()
-    return dati_out, nome_out, mime, info
+    return dati, {"pagine": n, "dimensione": len(dati)}
 
 
 def a_pdf(immagini, pagina="a4"):

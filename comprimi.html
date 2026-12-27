@@ -22,6 +22,12 @@
   .ok { background: #D9F5E8; border-radius: 10px; padding: 12px 14px; margin: 8px 0; font-size: 1.05rem; }
   .barra { height: 22px; border-radius: 8px; background: var(--teal); }
   .barre div { margin: 6px 0; }
+  .riga { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:8px 0; }
+  .riga :is(input,select) { font:inherit; padding:9px 11px; border:1px solid #9aa4bd; border-radius:8px; }
+  #elenco { list-style:none; margin:10px 0 0; padding:0; }
+  #elenco li { display:flex; gap:12px; justify-content:space-between; padding:8px 2px; border-bottom:1px solid #e3e7f0; overflow-wrap:anywhere; }
+  #elenco li span:last-child { flex:none; max-width:55%; text-align:right; } #elenco .no { color:#a51d35; }
+  #apriCartella { font:600 1rem "Segoe UI",sans-serif; padding:9px 16px; border:0; border-radius:8px; background:#007d74; color:#fff; cursor:pointer; }
   /* Barra degli strumenti: resta su una riga, anche con lo zoom. */
   header { display:flex; flex-wrap:nowrap; align-items:center; gap:clamp(8px,1vw,20px);
     padding:10px clamp(10px,1.3vw,26px); background:var(--navy); color:#fff; white-space:nowrap; }
@@ -133,13 +139,22 @@ document.getElementById("spegni").onclick = async () => {
     <label class="liv"><input type="radio" name="liv" value="alta" checked> <b>Qualità alta</b> (consigliata) — immagini oltre 300 dpi portate a 250, JPEG 2000 di alta qualità. Differenza invisibile anche in stampa.</label>
     <label class="liv"><input type="radio" name="liv" value="equilibrata"> <b>Equilibrata</b> — 150 dpi, JPEG 2000. Ottima a schermo, buona in stampa.</label>
     <label class="liv"><input type="radio" name="liv" value="massima"> <b>Massima</b> — 110 dpi, JPEG 2000 più leggero. Per mandare per email file enormi.</label>
+    <label class="liv"><input type="radio" name="liv" value="nessuno"> <b>Non comprimere</b> — metti solo la password qui sotto.</label>
     <p class="piccolo">Il testo resta sempre testo: rimane nitido e si può copiare. Le immagini sono ricompresse in JPEG 2000, che a parità di qualità pesa circa la metà del JPEG; schermate e schemi ricevono più qualità delle foto, così le scritte piccole restano leggibili.</p>
   </div>
   <div class="card">
-    <h2>2 · Scegli il PDF</h2>
-    <div id="zona"><b>📂 Trascina qui un PDF oppure clicca per sceglierlo</b><br><span class="piccolo">fino a 300 MB · resta su questo PC</span></div>
-    <input type="file" id="file" accept=".pdf" hidden>
-    <div id="msg"></div>
+    <h2>2 · Vuoi anche una password? <span class="piccolo">(facoltativa)</span></h2>
+    <div class="riga"><input type="password" id="password" maxlength="32" autocomplete="new-password" aria-label="Password" placeholder="Da 4 a 32 caratteri">
+      <label><input type="checkbox" id="vedi"> Mostra</label></div>
+    <p class="piccolo">Chi apre la copia dovrà scriverla. Segnala da qualche parte: se la dimentichi non si può recuperare.</p>
+  </div>
+  <div class="card">
+    <h2>3 · Scegli i PDF</h2>
+    <div id="zona"><b>📂 Trascina qui uno o più PDF oppure clicca per sceglierli</b><br><span class="piccolo">fino a 300 MB l'uno · restano su questo PC</span></div>
+    <input type="file" id="file" accept=".pdf" multiple hidden>
+    <div class="riga piccolo"><label for="dove">Più PDF insieme vanno in una cartella nuova in</label>
+      <select id="dove"><option value="download">Download</option><option value="desktop">Desktop</option><option value="documenti">Documenti</option></select></div>
+    <div id="msg" aria-live="polite"></div><ul id="elenco"></ul>
   </div>
 </main>
 <script>
@@ -149,8 +164,50 @@ const mb = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB
 $("zona").onclick = () => $("file").click();
 $("zona").ondragover = e => { e.preventDefault(); $("zona").classList.add("sopra"); };
 $("zona").ondragleave = () => $("zona").classList.remove("sopra");
-$("zona").ondrop = e => { e.preventDefault(); $("zona").classList.remove("sopra"); if (e.dataTransfer.files[0]) comprimi(e.dataTransfer.files[0]); };
-$("file").onchange = e => { if (e.target.files[0]) comprimi(e.target.files[0]); e.target.value = ""; };
+$("zona").ondrop = e => { e.preventDefault(); $("zona").classList.remove("sopra"); scelti(e.dataTransfer.files); };
+$("file").onchange = e => { scelti(e.target.files); e.target.value = ""; };
+$("vedi").onchange = e => { $("password").type = e.target.checked ? "text" : "password"; };
+
+let alLavoro = false;
+async function scelti(lista) {
+  const file = [...lista], p = $("password").value, livello = document.querySelector("input[name=liv]:checked").value;
+  if (!file.length || alLavoro) return;
+  $("elenco").innerHTML = "";
+  if (p && p.length < 4) { $("msg").innerHTML = '<div class="errore">La password deve avere almeno 4 caratteri.</div>'; $("password").focus(); return; }
+  if (!p && livello === "nessuno") { $("msg").innerHTML = '<div class="errore">Scegli quanto comprimere, oppure scrivi una password.</div>'; return; }
+  alLavoro = true;
+  try { await (file.length === 1 ? comprimi(file[0]) : insieme(file, livello, p)); } finally { alLavoro = false; }
+}
+
+// Tanti PDF: uno alla volta, in una cartella nuova. Se uno non va, gli altri si fanno lo stesso.
+async function insieme(file, livello, password) {
+  window.passaggioPDF?.reset();
+  const manda = async (url, corpo, testa = {}) => {
+    const r = await (await fetch(url, { method: "POST", headers: { "X-Anonimizzatore": "1", ...testa }, body: corpo })).json();
+    if (r.errore) throw new Error(r.errore);
+    return r;
+  };
+  let prima = 0, dopo = 0, fatti = 0, cartella;
+  try {
+    cartella = await manda("/comprimi/cartella", JSON.stringify({ dove: $("dove").value }));
+  } catch (e) { $("msg").innerHTML = `<div class="errore">${esc(e.message)}</div>`; return; }
+  for (const [n, f] of file.entries()) {
+    $("msg").innerHTML = `<div class="avviso">⏳ ${n + 1} di ${file.length}: <b>${esc(f.name)}</b>…</div>`;
+    let esito;
+    try {
+      if (!f.name.toLowerCase().endsWith(".pdf")) throw new Error("non è un PDF");
+      if (f.size > 300 * 1048576) throw new Error("troppo grande (massimo 300 MB)");
+      const r = await manda("/comprimi/gruppo", f, { "X-Nome": encodeURIComponent(f.name), "X-Livello": livello, "X-Password": encodeURIComponent(password) });
+      fatti++; prima += r.prima; dopo += r.dopo;
+      esito = `<span>✅ ${mb(r.prima)} → ${mb(r.dopo)}</span>`;
+    } catch (e) { esito = `<span class="no">❌ ${esc(e.message)}</span>`; }
+    $("elenco").insertAdjacentHTML("beforeend", `<li><span>${esc(f.name)}</span>${esito}</li>`);
+  }
+  const quanti = fatti === 1 ? "1 PDF pronto" : `${fatti} PDF pronti`;
+  $("msg").innerHTML = `<div class="${fatti === file.length ? "ok" : "avviso"}">${fatti ? "✅" : "❌"} <b>${quanti}</b> su ${file.length}, nella cartella <b>${esc(cartella.nome)}</b>.` +
+    (fatti ? ` Da ${mb(prima)} a <b>${mb(dopo)}</b>.${password ? " Si aprono con la password che hai scritto." : ""}<br><br><button type="button" id="apriCartella">Apri la cartella</button>` : "") + "</div>";
+  if (fatti) $("apriCartella").onclick = () => manda("/moduli/elenco/apri", "{}").catch(e => alert(e.message));
+}
 
 async function comprimi(file) {
   window.passaggioPDF?.reset();
@@ -159,7 +216,7 @@ async function comprimi(file) {
   const livello = document.querySelector("input[name=liv]:checked").value;
   $("msg").innerHTML = `<div class="avviso">⏳ Comprimo <b>${esc(file.name)}</b> (${mb(file.size)})… per file grandi può volerci qualche minuto.</div>`;
   try {
-    const risp = await fetch("/comprimi/pdf", { method: "POST", headers: { "Content-Type": "application/pdf", "X-Nome": encodeURIComponent(file.name), "X-Livello": livello }, body: file });
+    const risp = await fetch("/comprimi/pdf", { method: "POST", headers: { "Content-Type": "application/pdf", "X-Nome": encodeURIComponent(file.name), "X-Livello": livello, "X-Password": encodeURIComponent($("password").value) }, body: file });
     if ((risp.headers.get("Content-Type") || "").startsWith("application/json")) {
       const r = await risp.json(); $("msg").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; return;
     }
@@ -169,6 +226,9 @@ async function comprimi(file) {
         a.href = URL.createObjectURL(risultatoPDF); a.download = nome; a.click();
         window.passaggioPDF?.risultato(risultatoPDF, nome);
     const risparmio = Math.round((1 - info.dopo / info.prima) * 100);
+    if (info.protetto && info.originale) {
+      $("msg").innerHTML = `<div class="ok">✅ <b>${esc(nome)}</b> nella cartella Download: si apre con la password che hai scritto.</div>`; return;
+    }
     $("msg").innerHTML = info.originale
       ? `<div class="avviso">Questo PDF è già compresso al massimo per il livello scelto: ti ho restituito l'originale (<b>${esc(nome)}</b>). Prova un livello più forte, se ti serve più piccolo.</div>`
       : `<div class="ok">✅ <b>${esc(nome)}</b> nella cartella Download.<br>Da <b>${mb(info.prima)}</b> a <b>${mb(info.dopo)}</b>: <b>−${risparmio}%</b> · ${info.pagine} pagine, ${info.immagini} immagini · ${info.secondi} s</div>

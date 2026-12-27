@@ -160,6 +160,90 @@ class Pagine(unittest.TestCase):
         s.clic("#annulla")
         self.assertEqual(s.js("modifiche().length"), 0)
 
+    def test_menu_esporta(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("doc&&doc.pagine.length===3")
+        s.js("window.usciti=[];scarica=(b,n)=>usciti.push([n,b.size>1000])")
+        apre = "(()=>{const f=()=>JSON.stringify(menuE.getBoundingClientRect());btnE.click();const a=f();return new Promise(k=>setTimeout(()=>{const z=f();menuE.hidePopover();k(a===z&&menuE!==null)},150))})()"
+        self.assertTrue(s.js(apre))                                       # il menu nasce al suo posto, senza saltare
+        for formato, nome in (("pptx", "lettera.pptx"), ("web", "lettera.html")):
+            s.clic("#btnEsporta")
+            s.clic(f"#menuEsporta [data-formato={formato}]")
+            s.aspetta(f"usciti.some(x=>x[0]==='{nome}'&&x[1])&&!salvataggio")
+        s.clic("#btnEsporta")
+        s.clic("#menuEsporta [data-formato=immagini]")
+        s.js("$('fo_quali').value='questa'")
+        s.clic("#dlgFoto [type=submit]")
+        s.aspetta("usciti.some(x=>x[0]==='lettera_pagina_1.jpg'&&x[1])")
+
+    def test_pdf_nuovo(self):
+        s = self.apri("/modifica")
+        s.clic("#nuovoBianco")
+        s.js("$('nu_formato').value='a5';$('nu_verso').value='si';$('nu_pagine').value='2';$('nu_nome').value='Volantino'")
+        s.clic("#nu_crea")
+        s.aspetta("doc&&doc.pagine.length===2")
+        self.assertEqual(s.js("[doc.nome,Math.round(doc.pagine[0].w),Math.round(doc.pagine[0].h),daSalvare()]"), ["Volantino.pdf", 595, 420, False])
+        self.assertEqual(s.js("creaPDF().then(r=>r.nome)"), "Volantino.pdf")
+        for nome, tipo in (("uno.png", "PNG"), ("due.jpg", "JPEG")):
+            (self.dir / nome).write_bytes(finti.foto(formato=tipo))
+        s.clic("#nuovo-pdf")
+        s.js("$('nu_da').value='immagini';$('nu_da').onchange()")
+        self.assertTrue(s.js("$('nu_crea').disabled"))
+        s.file("#fileNuovo", [self.dir / "uno.png", self.dir / "due.jpg"])
+        s.aspetta("!$('nu_crea').disabled")
+        s.clic("#nu_crea")
+        s.aspetta("doc.nome==='Documento.pdf'&&doc.nuovo")
+        self.assertEqual(s.js("[doc.pagine.length,daSalvare()]"), [2, True])          # le immagini non sono ancora salvate da nessuna parte
+        s.js("filigrana={tipo:'testo',testo:'BOZZA',angolo:45,opacita:25,grandezza:70,colore:'#cc0000',pagine:'tutte'}")
+        self.assertEqual(s.js("creaPDF().then(r=>r.nome)"), "Documento.pdf")
+
+    def test_lettura_comoda_e_confronto(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("doc&&doc.pagine.length===3")
+        s.clic("#btnAltro")
+        s.clic("#btnConfronta")
+        self.assertIn("Non hai ancora cambiato", s.js("$('esito').innerText"))
+        self.cambia_riga(s, "Importo totale", "Importo totale 777 euro")
+        s.clic("#btnAltro")
+        s.clic("#btnLettura")
+        s.aspetta("$('dlgLettura').open&&$('le_testo').innerText.includes('777 euro')")
+        prima = s.js("getComputedStyle($('le_testo')).fontSize")
+        s.clic("#le_piu")
+        self.assertGreater(s.js("parseFloat(getComputedStyle($('le_testo')).fontSize)"), float(prima[:-2]))
+        s.js("$('le_carta').value='scura';$('le_carta').onchange({target:$('le_carta')})")
+        self.assertEqual(s.js("getComputedStyle($('le_testo')).backgroundColor"), "rgb(22, 25, 31)")
+        s.clic("#dlgLettura [data-esci]")
+        s.clic("#btnAltro")
+        s.clic("#btnConfronta")
+        s.aspetta("$('co_nuova').naturalWidth>500&&$('co_vecchia').naturalWidth>500")
+        self.assertEqual(s.js("$('co_dove').textContent"), "Pagina 1 · cambiata 1 di 1")
+        s.clic("#dlgConfronta [data-esci]")
+        s.js("paginaBianca(0)")                                          # una pagina nuova non ha un prima
+        s.aspetta("doc.pagine.length===4&&ordine.length===4")
+        s.js("$('btnConfronta').onclick()")
+        s.aspetta("$('co_dove').textContent.endsWith('di 2')&&/Trascina|nuova/.test($('co_nota').textContent)")
+        s.js("$('co_prima').onclick()")
+        s.aspetta("$('co_nota').textContent.includes('Trascina')")
+        s.clic("#co_dopo")
+        s.aspetta("$('co_nota').textContent.includes('nuova')")
+
+    def test_comprimi_piu_pdf(self):
+        s = self.apri("/comprimi")
+        s.js("$('password').value='abcd'")
+        (self.dir / "rotto.pdf").write_bytes(b"non un pdf")
+        s.file("#file", [self.dir / x for x in ("lettera.pdf", "chiuso.pdf", "rotto.pdf", "modulo.pdf")])
+        s.aspetta("document.querySelector('#apriCartella')")
+        self.assertIn("2 PDF pronti su 4", s.js("$('msg').innerText"))
+        self.assertEqual(s.js("document.querySelectorAll('#elenco .no').length"), 2)
+        self.assertFalse(s.js("!!document.querySelector('#dlgPassword')"))
+        s.js("document.querySelector('[value=nessuno]').click()")
+        s.file("#file", self.dir / "lettera.pdf")
+        import pymupdf
+        with pymupdf.open(stream=s.scaricato("lettera_protetto.pdf"), filetype="pdf") as d:
+            self.assertTrue(d.needs_pass and d.authenticate("abcd"))
+
     def test_programma_riavviato_con_la_scheda_aperta(self):
         s = self.apri("/modifica")
         s.file("#file", self.dir / "lettera.pdf")

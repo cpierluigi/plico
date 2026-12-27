@@ -152,7 +152,7 @@ class Scheda:
 
     def file(self, selettore, percorso):
         nodo = self.fai("DOM.querySelector", nodeId=self.fai("DOM.getDocument")["root"]["nodeId"], selector=selettore)["nodeId"]
-        self.fai("DOM.setFileInputFiles", nodeId=nodo, files=[str(percorso)])
+        self.fai("DOM.setFileInputFiles", nodeId=nodo, files=[str(p) for p in (percorso if isinstance(percorso, list) else [percorso])])
 
     def clic(self, selettore):
         """Clic vero del mouse in mezzo all'elemento."""

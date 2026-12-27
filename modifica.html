@@ -216,7 +216,8 @@
   @keyframes leggoLente {from{background-position:0 100%}to{background-position:0 0}}
   @media(prefers-reduced-motion:reduce){.lente.entra,.pagina.leggo::after{animation:none}}
   #menuAltro { margin:0; padding:8px; border:1px solid #cfd5e4; border-radius:12px; background:#fff; color:#243452; box-shadow:0 10px 34px #1b1f4a33; width:min(760px,calc(100vw - 16px)); box-sizing:border-box; overflow:auto; }
-  #menuAltro:popover-open { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:4px 8px; }
+  #menuAltro:popover-open { display:block; columns:3 210px; column-gap:8px; }
+  #menuAltro section { break-inside:avoid; padding-bottom:6px; }
   #menuAltro h3 { margin:6px 10px 4px; font-size:.78rem; letter-spacing:.02em; color:#55607a; }
   #menuAltro button { display:flex; width:100%; gap:11px; align-items:center; text-align:left; background:none; color:inherit; border:0; border-radius:7px; padding:7px 10px; }
   #menuAltro button:is(:hover,:focus-visible,.attivo) { background:#e5f6f2; }
@@ -267,13 +268,38 @@
   #barra .gruppo + .gruppo { border-left:1px solid #d6dbe9; padding-left:10px; }
   .giu { width:14px; height:14px; margin-left:-3px; }
   #strumenti #btnEsporta[aria-expanded=true] { background:#dff5f0; border-color:#007d74; color:#00695e; }
-  #menuEsporta { margin:0; padding:6px; border:1px solid #cfd5e4; border-radius:10px; background:#fff; color:#243452; box-shadow:0 10px 34px #1b1f4a33; width:310px; }
+  dialog.intera { width:100vw; height:100dvh; max-width:none; max-height:none; border:0; padding:0; margin:0; background:#e9edf5; color:#243452; }
+  dialog.intera[open] { display:flex; flex-direction:column; }
+  .intera .testa { display:flex; align-items:center; gap:8px; padding:8px 14px; background:#fff; border-bottom:1px solid #cfd5e4; }
+  .intera .testa b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .intera .spazio { flex:1; }
+  .intera .testa :is(button,select) { font:600 .95rem "Segoe UI",sans-serif; padding:8px 13px; border-radius:8px; border:1px solid #cfd5e4; background:#fff; color:#243452; cursor:pointer; white-space:nowrap; }
+  .intera .testa .primario { background:#007d74; border-color:#007d74; color:#fff; }
+  #le_testo { flex:1; overflow:auto; padding:28px max(20px,calc(50vw - 21em)) 60px; font:var(--lettere,20px)/1.65 Georgia,"Times New Roman",serif; background:#fff; color:#1c2230; outline-offset:-4px; }
+  #dlgLettura[data-carta=seppia] #le_testo { background:#f6ecd7; color:#43331d; }
+  #dlgLettura[data-carta=scura] #le_testo { background:#16191f; color:#d9dce3; }
+  #le_testo :is(h2,h3) { font-family:"Segoe UI",sans-serif; line-height:1.3; margin:1.4em 0 .5em; }
+  #le_testo p { margin:0 0 .8em; overflow-wrap:anywhere; } #le_testo img { max-width:100%; height:auto; background:#fff; display:block; margin:1em auto; }
+  #le_testo table { border-collapse:collapse; display:block; overflow-x:auto; margin:1em 0; font-size:.85em; } #le_testo td { border:1px solid #8a93a8; padding:.35em .6em; vertical-align:top; } #le_testo td p { margin:0; }
+  #co_fogli { flex:1; overflow:auto; padding:18px; }
+  #co_quadro { position:relative; width:min(100%,900px); margin:auto; background:#fff; box-shadow:0 3px 18px #1b1f4a33; }
+  #co_quadro img { display:block; width:100%; } #co_vecchia { position:absolute; inset:0; height:100%; object-fit:contain; background:#fff; clip-path:inset(0 calc(100% - var(--linea,50%)) 0 0); }
+  #co_quadro i { position:absolute; top:0; bottom:0; left:var(--linea,50%); width:3px; margin-left:-1px; background:#007d74; }
+  #co_quadro span { position:absolute; top:10px; background:#007d74; color:#fff; font:600 .8rem "Segoe UI",sans-serif; border-radius:6px; padding:3px 9px; } .et_p { left:10px; } .et_d { right:10px; }
+  #co_linea { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; }
+  #co_linea:focus-visible { opacity:.15; }
+  #co_quadro.nuova :is(i,.et_p,#co_vecchia,#co_linea) { display:none; }
+  #menuEsporta { margin:0; padding:8px; border:1px solid #cfd5e4; border-radius:12px; background:#fff; color:#243452; box-shadow:0 10px 34px #1b1f4a33; width:min(620px,calc(100vw - 16px)); box-sizing:border-box; overflow:auto; }
+  #menuEsporta:popover-open { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:4px 8px; }
+  #menuEsporta h3 { margin:6px 10px 4px; font-size:.78rem; letter-spacing:.02em; color:#55607a; }
   #menuEsporta button { display:flex; width:100%; gap:12px; align-items:center; text-align:left; background:none; border-radius:7px; padding:9px 10px; }
-  #menuEsporta button:is(:hover,:focus-visible) { background:#eeedff; }
+  #menuEsporta button:is(:hover,:focus-visible) { background:#e5f6f2; }
   #menuEsporta .ico { width:26px; height:26px; color:#1f5fbf; stroke-width:1.6; }
   #menuEsporta [data-formato=xlsx] .ico { color:#167a48; }
+  #menuEsporta [data-formato=pptx] .ico { color:#c2451e; }
+  #menuEsporta :is([data-formato=immagini],[data-formato=web],[data-formato=txt]) .ico { color:#007d74; }
   #menuEsporta small { display:block; font-weight:400; color:#55607a; line-height:1.3; margin-top:1px; }
-  #menuEsporta p { margin:4px 10px 5px; font-size:.78rem; color:#55607a; }
+  #menuEsporta p { grid-column:1/-1; border-top:1px solid #e3e7f0; padding-top:9px; margin:4px 10px 5px; font-size:.78rem; color:#55607a; }
   #menuDestro { position:fixed; inset:auto; margin:0; padding:5px; min-width:230px; max-height:94vh; overflow:auto; border:1px solid #cfd5e4; border-radius:10px; background:#fff; color:#243452; box-shadow:0 10px 34px #1b1f4a33; }
   #menuDestro button { display:flex; width:100%; align-items:center; gap:10px; text-align:left; background:none; border:0; border-radius:6px; margin:0; padding:6px 9px; font:500 .86rem "Segoe UI",sans-serif; color:inherit; }
   #menuDestro button:is(:hover,:focus-visible):enabled { background:#eeedff; outline:0; }
@@ -324,6 +350,10 @@
   .finestra label { display:block; font-weight:600; font-size:.9rem; margin:12px 0 3px; }
   .finestra label.spunta { font-weight:400; }
   .finestra input:is([type=text],[type=password]) { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; }
+  .finestra select { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; background:#fff; color:inherit; }
+  .finestra input[type=number] { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; }
+  #nuovo { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; margin:16px 0 4px; color:#59607a; }
+  #nuovo button { min-height:44px; padding:0 18px; border:1px solid #cbd4e4; border-radius:9px; background:#fff; color:#243452; font:600 .95rem "Segoe UI",sans-serif; cursor:pointer; }
   .finestra .fine { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
   .finestra [type=submit] { background:#007d74; color:#fff; border:1px solid #007d74; }
   .finestra .fine [type=button] { background:#f1f3fa; color:#243452; border:1px solid #cbd4e4; }
@@ -390,10 +420,11 @@ document.getElementById("spegni").onclick = async () => {
     <div id="zona"><b>📂 Trascina qui un PDF, oppure clicca</b><br>
       <span class="piccolo">il file originale non viene toccato · resta tutto su questo PC</span></div>
     <input type="file" id="file" accept=".pdf" hidden>
+    <div id="nuovo"><span>Oppure crea un PDF nuovo:</span><button id="nuovoBianco" type="button">Da pagina bianca</button><button id="nuovoImmagini" type="button">Da immagini</button></div>
     <div id="esito"></div>
   </div>
 
-  <div id="info-pdf" hidden><button id="altro-pdf">Apri altro PDF</button></div>
+  <div id="info-pdf" hidden><button id="nuovo-pdf" title="Crea un PDF nuovo, da pagina bianca o da immagini">PDF nuovo</button><button id="altro-pdf">Apri altro PDF</button></div>
 
   <div id="barra">
     <div class="gruppo">
@@ -425,7 +456,7 @@ document.getElementById("spegni").onclick = async () => {
     <span id="guida"></span>
     <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
     <button id="vediPDF" title="Verifica"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="et">Verifica</span></button>
-    <button id="btnEsporta" title="Esporta in Word, in Excel o come testo" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-3M13 3l5 5v1M13 3v5h5M11 13h10M18 10l3 3-3 3"/></svg><span class="et">Esporta</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+    <button id="btnEsporta" title="Esporta in Word, Excel, PowerPoint, immagini, pagina web o testo" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-3M13 3l5 5v1M13 3v5h5M11 13h10M18 10l3 3-3 3"/></svg><span class="et">Esporta</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
     <button id="crea" title="Salva PDF"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span class="et">Salva PDF</span></button>
   </div>
 
@@ -436,7 +467,7 @@ document.getElementById("spegni").onclick = async () => {
       <button role="menuitem" data-modo="linea"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5"/></svg><span><b>Linea</b><small>Dritta con Maiusc</small></span></button>
       <button role="menuitem" data-modo="riquadro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg><span><b>Riquadro</b><small>Vuoto o colorato</small></span></button>
       <button role="menuitem" data-modo="ellisse"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg><span><b>Ellisse</b><small>Per cerchiare</small></span></button>
-      <button role="menuitem" data-modo="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3.200-3.200a4.500 4.500 0 0 0-6.400-6.400L12 5.600M14 10a4.500 4.500 0 0 0-6.400 0l-3.200 3.200a4.500 4.500 0 0 0 6.400 6.400L12 18.400"/></svg><span><b>Link</b><small>A un sito o a una pagina. Cambia anche quelli che ci sono</small></span></button>
+      <button role="menuitem" data-modo="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3.200-3.200a4.500 4.500 0 0 0-6.400-6.400L12 5.600M14 10a4.500 4.500 0 0 0-6.400 0l-3.200 3.200a4.500 4.500 0 0 0 6.400 6.400L12 18.400"/></svg><span><b>Link</b><small>A un sito o a una pagina</small></span></button>
     </section>
     <section><h3>Pagine</h3>
       <button role="menuitem" id="al_gira"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.5 10A7.5 7.5 0 1 0 19.5 14"/></svg><span><b>Gira la pagina</b><small>Di un quarto, verso destra</small></span></button>
@@ -445,20 +476,45 @@ document.getElementById("spegni").onclick = async () => {
       <button role="menuitem" id="al_bianca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM12.5 11v6M9.500 14h6"/></svg><span><b>Pagina bianca</b><small>Dopo quella che vedi</small></span></button>
       <button role="menuitem" id="al_pdf"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h7l4 4v10H9zM5 8v13h10"/></svg><span><b>Pagine di un altro PDF</b><small>Aggiunte dopo questa</small></span></button>
     </section>
+    <section><h3>Leggi e controlla</h3>
+      <button role="menuitem" id="btnLettura"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.500 3 4.500v13.500c4 0 7 .500 9 2 2-1.500 5-2 9-2V4.500c-4 0-7 .500-9 2zM12 6.500V20"/></svg><span><b>Lettura comoda</b><small>Solo testo e immagini, in grande</small></span></button>
+      <button role="menuitem" id="btnConfronta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4 6h5v12H4zM15 6h5v12h-5z"/></svg><span><b>Confronta prima e dopo</b><small>Che cosa è cambiato, pagina per pagina</small></span></button>
+    </section>
     <section><h3>Tutto il documento</h3>
       <button role="menuitem" id="btnNumeri"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h17M3 15h17"/></svg><span><b>Numeri di pagina</b><small>«Pagina 1 di 10»</small></span></button>
       <button role="menuitem" id="btnFiligrana"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6.5 6.6 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/></svg><span><b>Filigrana</b><small>Scritta o logo sfumato</small></span></button>
-      <button role="menuitem" id="btnProteggi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg><span><b>Password</b><small>Salva un PDF che si apre solo con la password</small></span></button>
-      <button role="menuitem" id="btnProprieta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.5"/></svg><span><b>Titolo e autore</b><small>Le proprietà del file, con le parole chiave</small></span></button>
+      <button role="menuitem" id="btnProteggi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg><span><b>Password</b><small>Salva una copia protetta</small></span></button>
+      <button role="menuitem" id="btnProprieta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.5"/></svg><span><b>Titolo e autore</b><small>Le proprietà del file</small></span></button>
     </section>
   </div>
 
   <div id="menuEsporta" popover role="menu" aria-label="Esporta">
-    <button role="menuitem" data-formato="docx"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.5 12l1.3 5 2.2-4 2.2 4 1.3-5"/></svg><span><b>Word</b><small>Testo da riscrivere, con impaginazione, immagini e tabelle</small></span></button>
-    <button role="menuitem" data-formato="xlsx"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 10v10"/></svg><span><b>Excel</b><small>Le tabelle diventano celle, i numeri restano numeri</small></span></button>
-    <button role="menuitem" data-formato="txt"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.500 12h7M8.500 15h7M8.500 18h4"/></svg><span><b>Testo semplice</b><small>Solo le parole (.txt), senza grafica</small></span></button>
-    <p>Esporta il PDF con le modifiche fatte fin qui.</p>
+    <section><h3>Da modificare</h3>
+      <button role="menuitem" data-formato="docx"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.500 12l1.300 5 2.200-4 2.200 4 1.300-5"/></svg><span><b>Word</b><small>Testo da riscrivere, con immagini e tabelle</small></span></button>
+      <button role="menuitem" data-formato="xlsx"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16M15 10v10"/></svg><span><b>Excel</b><small>Le tabelle diventano celle e numeri</small></span></button>
+      <button role="menuitem" data-formato="pptx"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M12 16v4M8 20h8M10 13V7.500h2.500a1.750 1.750 0 0 1 0 3.500H10"/></svg><span><b>PowerPoint</b><small>Una diapositiva per pagina, da ritoccare</small></span></button>
+    </section>
+    <section><h3>Da guardare o condividere</h3>
+      <button role="menuitem" data-formato="immagini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.500" cy="9.500" r="1.500"/><path d="m21 16-5-5-9 9"/></svg><span><b>Immagini…</b><small>JPG o PNG, tutte le pagine o solo questa</small></span></button>
+      <button role="menuitem" data-formato="web"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.500 6 3.500 9s-.500 6-3.500 9c-3-3-3.500-6-3.500-9s.500-6 3.500-9z"/></svg><span><b>Pagina web</b><small>Un file che si legge bene anche sul telefono</small></span></button>
+      <button role="menuitem" data-formato="txt"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M8.500 12h7M8.500 15h7M8.500 18h4"/></svg><span><b>Testo semplice</b><small>Solo le parole, senza grafica</small></span></button>
+    </section>
+    <p>Dentro ci sono anche le modifiche fatte fin qui. Il PDF resta com’è.</p>
   </div>
+
+  <dialog id="dlgLettura" class="intera" aria-label="Lettura comoda">
+    <div class="testa"><b id="le_nome"></b><span class="spazio"></span>
+      <button type="button" id="le_meno" aria-label="Lettere più piccole">A−</button><button type="button" id="le_piu" aria-label="Lettere più grandi">A+</button>
+      <select id="le_carta" aria-label="Colore della carta"><option value="bianca">Carta bianca</option><option value="seppia">Carta seppia</option><option value="scura">Carta scura</option></select>
+      <button type="button" class="primario" data-esci>Torna al foglio</button></div>
+    <article id="le_testo" tabindex="0"></article>
+  </dialog>
+  <dialog id="dlgConfronta" class="intera" aria-label="Confronta prima e dopo">
+    <div class="testa"><button type="button" id="co_prima" aria-label="Pagina cambiata precedente">‹</button><b id="co_dove" aria-live="polite"></b><button type="button" id="co_dopo" aria-label="Pagina cambiata successiva">›</button>
+      <span class="spazio"></span><span id="co_nota" class="piccolo"></span><button type="button" class="primario" data-esci>Torna al foglio</button></div>
+    <div id="co_fogli"><div id="co_quadro"><img id="co_nuova" alt="La pagina adesso"><img id="co_vecchia" alt="La pagina di partenza"><i></i><span class="et_p">Prima</span><span class="et_d">Dopo</span>
+      <input type="range" id="co_linea" min="0" max="100" value="50" aria-label="Quanto si vede della pagina di partenza"></div></div>
+  </dialog>
 
   <dialog id="dlgEstrai" class="finestra" aria-labelledby="es_titolo"><form method="dialog">
     <h2 id="es_titolo">Estrai pagine</h2>
@@ -470,6 +526,32 @@ document.getElementById("spegni").onclick = async () => {
     <div class="fine"><button id="es_no" type="button">Annulla</button><button id="es_si" type="submit">Estrai</button></div>
   </form></dialog>
 
+  <dialog id="dlgFoto" class="finestra" aria-labelledby="fo_titolo"><form method="dialog">
+    <h2 id="fo_titolo">Esporta come immagini</h2>
+    <label for="fo_quali">Pagine</label><select id="fo_quali"><option value="tutte">Tutte, in un file .zip</option><option value="questa">Solo quella che vedi</option></select>
+    <label for="fo_tipo">Formato</label><select id="fo_tipo"><option value="jpg">JPG, più leggero</option><option value="png">PNG, più nitido per scritte e disegni</option></select>
+    <label for="fo_qualita">Qualità</label><select id="fo_qualita"><option value="schermo">Per lo schermo (110 dpi)</option><option value="buona" selected>Buona (200 dpi)</option><option value="stampa">Per la stampa (300 dpi)</option></select>
+    <div class="fine"><button id="fo_no" type="button">Annulla</button><button type="submit">Esporta</button></div>
+  </form></dialog>
+  <dialog id="dlgNuovo" class="finestra" aria-labelledby="nu_titolo"><form method="dialog" autocomplete="off">
+    <h2 id="nu_titolo">PDF nuovo</h2>
+    <label for="nu_da">Parti da</label><select id="nu_da"><option value="bianco">Pagina bianca</option><option value="immagini">Immagini</option></select>
+    <div id="nu_bianco">
+      <label for="nu_formato">Foglio</label><select id="nu_formato"><option value="a4">A4</option><option value="a3">A3</option><option value="a5">A5</option><option value="lettera">Lettera (USA)</option></select>
+      <label for="nu_verso">Verso</label><select id="nu_verso"><option value="">Verticale</option><option value="si">Orizzontale</option></select>
+      <label for="nu_pagine">Quante pagine</label><input type="number" id="nu_pagine" min="1" max="300" value="1">
+    </div>
+    <div id="nu_immagini" hidden>
+      <label for="nu_scegli">Immagini, una per pagina</label><button type="button" id="nu_scegli" class="secondario">Scegli le immagini…</button>
+      <p class="piccolo" id="nu_scelte" aria-live="polite"></p>
+      <label for="nu_pagina">Pagina</label><select id="nu_pagina"><option value="a4">Foglio A4 con margine</option><option value="foto">Grande come l’immagine</option></select>
+      <p class="piccolo">L’ordine si cambia dopo, trascinando le miniature. Per raddrizzare un foglio fotografato usa «Immagini».</p>
+    </div>
+    <label for="nu_nome">Nome</label><input type="text" id="nu_nome" maxlength="120" value="Documento">
+    <p id="nu_errore" class="piccolo" style="color:#a51d35" aria-live="polite"></p>
+    <div class="fine"><button id="nu_no" type="button">Annulla</button><button id="nu_crea" type="submit">Crea</button></div>
+  </form></dialog>
+  <input type="file" id="fileNuovo" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden>
   <dialog id="dlgProteggi" class="finestra" aria-labelledby="pr_titolo"><form method="dialog" autocomplete="off">
     <h2 id="pr_titolo">PDF con password</h2>
     <p class="piccolo">Salva una copia chiusa con una password. Scrivila da qualche parte: se la dimentichi non si può recuperare.</p>
@@ -687,6 +769,7 @@ for(const t of ["dragover","dragleave","drop"])addEventListener(t,e=>{
   const f=[...e.dataTransfer.files],pdf=f.find(x=>/\.pdf$/i.test(x.name));
   if(pdf)carica(pdf);
   else if(doc)aggiungiImmagini(f.filter(x=>x.type.startsWith("image/")),e);
+  else if(f.some(x=>x.type.startsWith("image/")))nuovoPDF("immagini",f.filter(x=>x.type.startsWith("image/")));
   else if(f.length)avviso("errore","Serve un PDF: un Word va prima salvato come PDF.");
 });
 addEventListener("paste",e=>{
@@ -695,13 +778,51 @@ addEventListener("paste",e=>{
   if(f.length){e.preventDefault();aggiungiImmagini(f)}
 });
 function avviso(tipo,testo){const d=document.createElement("div");d.className=tipo;d.innerHTML=testo;$("esito").replaceChildren(d)}
+// ------------------------------------------------------------ PDF nuovo, da pagina bianca o da immagini
+let nuoveImmagini=[];
+function nuovoPDF(da,lista=[]){
+  nuoveImmagini=lista;$("nu_da").value=da;$("nu_errore").textContent="";$("nu_nome").value="Documento";scelteNuovo();
+  $("dlgNuovo").showModal();$(da==="bianco"?"nu_crea":"nu_scegli").focus();
+}
+function scelteNuovo(){
+  const foto=$("nu_da").value==="immagini",n=nuoveImmagini.length;
+  $("nu_immagini").hidden=!foto;$("nu_bianco").hidden=foto;$("nu_crea").disabled=foto&&!n;
+  $("nu_scelte").textContent=!n?"":n===1?nuoveImmagini[0].name:`${n} immagini: ${nuoveImmagini.slice(0,3).map(f=>f.name).join(", ")}${n>3?"…":""}`;
+}
+$("nuovoBianco").onclick=$("nuovo-pdf").onclick=()=>nuovoPDF("bianco");$("nuovoImmagini").onclick=()=>nuovoPDF("immagini");
+$("nu_da").onchange=scelteNuovo;$("nu_no").onclick=()=>$("dlgNuovo").close();$("nu_scegli").onclick=()=>$("fileNuovo").click();
+$("fileNuovo").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length){nuoveImmagini=f;scelteNuovo()}};
+async function perPDF(file){                                // JPG o PNG, dritta come si vede e non piu' grande di quanto serve in stampa
+  let img;try{img=await createImageBitmap(file)}catch(_){throw new Error(`Non riesco a leggere «${file.name}»: usa un’immagine JPG o PNG.`)}
+  const k=Math.min(1,3500/Math.max(img.width,img.height)),t=document.createElement("canvas");
+  t.width=Math.max(1,Math.round(img.width*k));t.height=Math.max(1,Math.round(img.height*k));t.getContext("2d").drawImage(img,0,0,t.width,t.height);img.close();
+  return t.toDataURL(file.type==="image/jpeg"?"image/jpeg":"image/png",.92).split(",")[1];
+}
+$("dlgNuovo").querySelector("form").onsubmit=async e=>{
+  e.preventDefault();
+  const foto=$("nu_da").value==="immagini",nome=($("nu_nome").value.trim().replace(/\.pdf$/i,"").replace(/[\\/:*?"<>|]/g," ").trim()||"Documento")+".pdf";
+  $("nu_crea").disabled=true;$("nu_errore").textContent="";
+  try{
+    const corpo=foto?{immagini:[],pagina:$("nu_pagina").value}:{formato:$("nu_formato").value,orizzontale:!!$("nu_verso").value,pagine:+$("nu_pagine").value};
+    if(foto)for(const f of nuoveImmagini)corpo.immagini.push(await perPDF(f));
+    const r=await fetch("/modifica/nuovo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(corpo)});
+    if((r.headers.get("Content-Type")||"").startsWith("application/json"))throw new Error((await r.json()).errore||"Non riesco a creare il PDF.");
+    const pdf=new File([await r.blob()],nome,{type:"application/pdf"});
+    $("dlgNuovo").close();
+    if(await carica(pdf)){
+      doc.nuovo=true;letto=foto;                             // le immagini scelte sono gia' un lavoro da salvare
+      avviso("ok",foto?"✅ PDF creato. Aggiungi quello che vuoi, poi premi «Salva PDF».":"✅ Pagina bianca pronta: con «Testo» scrivi, con «Immagine» aggiungi una foto o un logo.");
+    }
+  }catch(x){$("nu_errore").textContent=x.message}
+  finally{scelteNuovo()}
+};
 async function carica(f){
   if(doc&&daSalvare()&&!confirm("Apro un altro PDF? Le modifiche che non hai salvato andranno perse."))return;
   avviso("avviso","⏳ Apro il PDF…");
   try{
     const r=await (await fetch("/modifica/carica",{method:"POST",headers:{"Content-Type":"application/octet-stream","X-Nome":encodeURIComponent(f.name)},body:f})).json();
     if(r.errore){avviso("errore",esc(r.errore));return}
-    monta(r,f);
+    monta(r,f);return true;
   }catch(e){avviso("errore","Non riesco ad aprire il file: il programma è ancora aperto? ("+esc(e.message)+")")}
 }
 function monta(r,f){
@@ -2207,28 +2328,67 @@ $("cerca").onkeydown=e=>{
 };
 
 // ------------------------------------------------------------ salvataggio
-async function creaPDF(formato,estrai,protezione){
+function richiesta(altro){                                  // le modifiche di adesso, come le vuole il programma
+  const m=modifiche(),usate=new Set(m.map(c=>c.immagine).filter(Boolean)),f=filigrana&&(filigrana.tipo==="testo"||filigrana.immagine)?filigrana:null;
+  if(f?.tipo==="immagine")usate.add(f.immagine);
+  return {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:doc.id,nome:doc.nome,nuovo:doc.nuovo,oggetti:m,filigrana:f,ordine,ritagli,proprieta,viene:doc.viene,aggiunte:doc.pagine.length>doc.base,...altro,
+    immagini:Object.fromEntries([...usate].map(i=>[i,immagini[i].src]))})};
+}
+async function creaPDF(formato,estrai,protezione,foto_){
   finisciScrittura();
   const foto=fotografa();
   if(!formato&&!estrai&&!protezione&&pdfDiPartenza&&foto===statoIniziale&&ordine.length===doc.pagine.length){
-    return {blob:pdfDiPartenza,nome:doc.nome.replace(/\.pdf$/i,"")+(doc.letta?"_ricercabile.pdf":"_copia.pdf"),foto,info:{}};
+    return {blob:pdfDiPartenza,nome:doc.nome.replace(/\.pdf$/i,"")+(doc.nuovo?".pdf":doc.letta?"_ricercabile.pdf":"_copia.pdf"),foto,info:{}};
   }
-  const m=modifiche(),usate=new Set(m.map(c=>c.immagine).filter(Boolean)),f=filigrana&&(filigrana.tipo==="testo"||filigrana.immagine)?filigrana:null;
-  if(f?.tipo==="immagine")usate.add(f.immagine);
-  const r=await richiedi(formato?"/modifica/esporta":estrai?"/modifica/estrai":"/modifica/crea",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:doc.id,nome:doc.nome,oggetti:m,filigrana:f,formato,ordine,ritagli,estrai,proprieta,protezione,viene:doc.viene,aggiunte:doc.pagine.length>doc.base,
-    immagini:Object.fromEntries([...usate].map(i=>[i,immagini[i].src]))})});
+  const r=await richiedi(formato?"/modifica/esporta":estrai?"/modifica/estrai":"/modifica/crea",richiesta({formato,estrai,protezione,foto:foto_}));
   if((r.headers.get("Content-Type")||"").startsWith("application/json"))throw new Error((await r.json()).errore||"Operazione non riuscita.");
   if(!r.ok||!r.headers.has("X-Nome-File"))throw new Error("Salvataggio non riuscito. Riprova.");
   return {blob:await r.blob(),nome:decodeURIComponent(r.headers.get("X-Nome-File")),foto,info:JSON.parse(decodeURIComponent(r.headers.get("X-Info")||"%7B%7D"))};
 }
-async function lavora(bottone,fn,formato,estrai,protezione){
+async function lavora(bottone,fn,formato,estrai,protezione,foto){
   if(salvataggio)return;
   let libera;
   salvataggio=new Promise(r=>{libera=r});
-  bottone.disabled=true;avviso("avviso",formato?`⏳ Preparo il file ${{docx:"Word",xlsx:"Excel",txt:"di testo"}[formato]}…${ordine.some(n=>doc.pagine[n].scansione)?" Ci sono pagine scansionate: per leggerle servono circa 10 secondi l'una.":""}`:"⏳ Preparo il PDF…");
-  try{await fn(await creaPDF(formato,estrai,protezione))}catch(e){avviso("errore",esc(e.message))}
+  bottone.disabled=true;avviso("avviso",formato?`⏳ Preparo ${{docx:"il file Word",xlsx:"il file Excel",txt:"il file di testo",pptx:"il file PowerPoint",immagini:"le immagini",web:"la pagina web",html:"la lettura"}[formato]}…${formato!=="immagini"&&ordine.some(n=>doc.pagine[n].scansione)?" Ci sono pagine scansionate: per leggerle servono circa 10 secondi l'una.":""}`:"⏳ Preparo il PDF…");
+  try{await fn(await creaPDF(formato,estrai,protezione,foto))}catch(e){avviso("errore",esc(e.message))}
   finally{bottone.disabled=false;salvataggio=null;libera()}
 }
+// ------------------------------------------------------------ lettura comoda
+for(const d of document.querySelectorAll("dialog.intera")){d.addEventListener("keydown",e=>e.stopPropagation());d.querySelector("[data-esci]").onclick=()=>d.close()}
+const gusti={lettere:20,carta:"bianca",...JSON.parse(localStorage.getItem("lettura")||"{}")};
+function gustiLettura(){
+  gusti.lettere=Math.max(14,Math.min(40,gusti.lettere));localStorage.setItem("lettura",JSON.stringify(gusti));
+  $("le_testo").style.setProperty("--lettere",gusti.lettere+"px");$("dlgLettura").dataset.carta=$("le_carta").value=gusti.carta;
+  $("le_meno").disabled=gusti.lettere<=14;$("le_piu").disabled=gusti.lettere>=40;
+}
+$("le_meno").onclick=()=>{gusti.lettere-=2;gustiLettura()};$("le_piu").onclick=()=>{gusti.lettere+=2;gustiLettura()};$("le_carta").onchange=e=>{gusti.carta=e.target.value;gustiLettura()};
+$("dlgLettura").onclose=()=>{$("le_testo").innerHTML=""};
+$("btnLettura").onclick=()=>lavora($("btnLettura"),async({blob})=>{
+  $("le_testo").innerHTML=await blob.text();$("le_nome").textContent=doc.nome;gustiLettura();$("esito").innerHTML="";$("dlgLettura").showModal();$("le_testo").scrollTop=0;$("le_testo").focus();
+},"html");
+// ------------------------------------------------------------ confronto prima e dopo
+let coPagine=[],coOra=0,coGiro=0;
+function pagineCambiate(){                                 // le posizioni di adesso delle pagine diverse da quelle di partenza
+  const m=modifiche(),tutte=m.some(c=>c.ripeti==="tutte"),da=Math.min(Infinity,...m.filter(c=>c.ripeti==="dopo").map(c=>posto(c.pagina))),f=filigrana&&(filigrana.tipo==="testo"||filigrana.immagine)?filigrana.pagine||"tutte":[];
+  return ordine.map((n,k)=>k).filter(k=>{const n=ordine[k];return tutte||k>=da||f==="tutte"||f.includes(n)||n>=doc.base||ritagli[n]||m.some(c=>c.pagina===n)});
+}
+async function mostraConfronto(){
+  const k=coPagine[coOra],giro=++coGiro,q=$("co_quadro");
+  $("co_prima").disabled=!coOra;$("co_dopo").disabled=coOra===coPagine.length-1;$("co_dove").textContent=`Pagina ${k+1} · cambiata ${coOra+1} di ${coPagine.length}`;$("co_nota").textContent="⏳ Un momento…";
+  try{
+    const r=await (await richiedi("/modifica/confronta",richiesta({posto:k,base:doc.base}))).json();
+    if(giro!==coGiro)return;if(r.errore)throw new Error(r.errore);
+    q.classList.toggle("nuova",!r.prima);$("co_nuova").src="data:image/jpeg;base64,"+r.dopo;$("co_vecchia").src=r.prima?"data:image/jpeg;base64,"+r.prima:"";
+    $("co_nota").textContent=r.prima?"Trascina la linea verde":"Questa pagina è nuova";
+  }catch(e){if(giro===coGiro)$("co_nota").textContent=e.message}
+}
+$("co_linea").oninput=e=>$("co_quadro").style.setProperty("--linea",e.target.value+"%");
+$("co_prima").onclick=()=>{if(coOra){coOra--;mostraConfronto()}};$("co_dopo").onclick=()=>{if(coOra<coPagine.length-1){coOra++;mostraConfronto()}};
+$("btnConfronta").onclick=()=>{
+  finisciScrittura();if(!doc)return;coPagine=pagineCambiate();
+  if(!coPagine.length){avviso("avviso",doc.pagine.length>ordine.length?"Hai solo tolto delle pagine: quelle rimaste sono uguali a prima.":"Non hai ancora cambiato niente da confrontare.");return}
+  coOra=Math.max(0,coPagine.indexOf(posto(paginaOra())));$("co_linea").value=50;$("co_quadro").style.setProperty("--linea","50%");$("dlgConfronta").showModal();mostraConfronto();
+};
 // ------------------------------------------------------------ ritaglio
 function cambiaTaglio(n){                          // la pagina torna intera mentre si ritaglia
   if(n===undefined||!fogli.has(n))return;
@@ -2483,10 +2643,13 @@ new ResizeObserver(()=>requestAnimationFrame(stringi)).observe($("barra"));new R
 function scarica(blob,nome){const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 const btnE=$("btnEsporta");
 for(const [b,m,aDestra] of [[btnE,menuE,true],[$("btnAltro"),menuA,false]]){
-  b.onclick=()=>{finisciScrittura();m.togglePopover()};
+  const metti=()=>{                                          // subito, non in «toggle» che arriva dopo: il menu si vedrebbe saltare
+    const r=b.getBoundingClientRect();m.style.top=r.bottom+6+"px";m.style.left=Math.max(8,Math.min(aDestra?r.right-m.offsetWidth:r.left,innerWidth-m.offsetWidth-8))+"px";m.style.maxHeight=innerHeight-r.bottom-16+"px";
+  };
+  b.onclick=()=>{finisciScrittura();m.togglePopover();if(m.matches(":popover-open"))metti()};
   m.addEventListener("toggle",e=>{
     const aperto=e.newState==="open";b.setAttribute("aria-expanded",aperto);
-    if(aperto){const r=b.getBoundingClientRect();m.style.top=r.bottom+6+"px";m.style.left=Math.max(8,Math.min(aDestra?r.right-m.offsetWidth:r.left,innerWidth-m.offsetWidth-8))+"px";m.style.maxHeight=innerHeight-r.bottom-16+"px";m.querySelector("button").focus({preventScroll:true})}
+    if(aperto)m.querySelector("button").focus({preventScroll:true});
   });
   m.onkeydown=e=>{
     const v=[...m.querySelectorAll("button:enabled")],k=v.indexOf(document.activeElement),d={ArrowDown:1,ArrowUp:-1}[e.key];
@@ -2497,16 +2660,25 @@ for(const [b,m,aDestra] of [[btnE,menuE,true],[$("btnAltro"),menuA,false]]){
 menuA.addEventListener("click",e=>{if(e.target.closest("button"))menuA.hidePopover()},true);
 $("al_bianca").onclick=()=>paginaBianca(paginaOra());$("al_pdf").onclick=()=>scegliAltroPDF(paginaOra());$("al_gira").onclick=()=>giraPagine([paginaOra()],90);
 menuE.querySelectorAll("[data-formato]").forEach(b=>b.onclick=()=>{
-  const formato=b.dataset.formato;menuE.hidePopover();
+  menuE.hidePopover();
+  if(b.dataset.formato!=="immagini")return esporta(b.dataset.formato);
+  $("fo_quali").value=ordine.length>1?"tutte":"questa";$("fo_quali").options[0].disabled=ordine.length<2;$("dlgFoto").showModal();
+});
+$("fo_no").onclick=()=>$("dlgFoto").close();
+$("dlgFoto").querySelector("form").onsubmit=e=>{
+  e.preventDefault();$("dlgFoto").close();
+  esporta("immagini",{tipo:$("fo_tipo").value,qualita:$("fo_qualita").value,sola:$("fo_quali").value==="questa"?posto(paginaOra()):null});
+};
+function esporta(formato,foto){
   lavora(btnE,({blob,nome,info})=>{
     scarica(blob,nome);
     const dove=v=>v.length>6?`${v.length} pagine`:`pagina ${v.join(", ")}`,note=[];
     if(formato==="xlsx"&&!info.tabelle)note.push("non ho trovato tabelle con le linee: ho incolonnato il testo, ricontrollalo");
     if(info.scansioni?.length)note.push(`${dove(info.scansioni)}: scansione letta con l'OCR, rileggi il testo`);
     if(info.vuote?.length)note.push(`${dove(info.vuote)}: nessun testo da leggere`);
-    avviso(note.length?"avviso":"ok",`✅ <b>${esc(nome)}</b> è nella cartella Download.${info.tabelle?` Tabelle: ${info.tabelle}.`:""}${note.length?" ⚠ "+esc(note.join(" · "))+".":formato==="txt"?"":" Dai un'occhiata all'impaginazione: nei PDF più complicati può servire un ritocco."}`);
-  },formato);
-});
+    avviso(note.length?"avviso":"ok",`✅ <b>${esc(nome)}</b> è nella cartella Download.${info.tabelle?` Tabelle: ${info.tabelle}.`:""}${note.length?" ⚠ "+esc(note.join(" · "))+".":["txt","web","immagini"].includes(formato)?"":" Dai un'occhiata all'impaginazione: nei PDF più complicati può servire un ritocco."}`);
+  },formato,null,null,foto);
+}
 $("crea").onclick=()=>lavora($("crea"),({blob,nome,foto,info})=>{
   scarica(blob,nome);salvato=foto;letto=false;
   const s=(info.sostituiti||[]).map(([a,b])=>`«${a}» (ho usato ${{helv:"Helvetica",tiro:"Times",cour:"Courier"}[b]||b})`);
@@ -2542,12 +2714,12 @@ function immaginiUsate(){                          // con la versione gemella, c
   return Object.fromEntries([...v].filter(i=>immagini[i]).map(i=>[i,immagini[i]]));
 }
 window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pdfAttuale||pdfDiPartenza,modificato:daSalvare,
-  stato:()=>({...JSON.parse(fotografa()),lettura:doc.letta||0,base:doc.base,viene:doc.viene}),immagini:immaginiUsate,
+  stato:()=>({...JSON.parse(fotografa()),lettura:doc.letta||0,nuovo:doc.nuovo,base:doc.base,viene:doc.viene}),immagini:immaginiUsate,
   ripristina(r,f){
     monta(r.doc,f);Object.assign(immagini,r.immagini);
     numeroImmagine=Math.max(numeroImmagine,...Object.keys(r.immagini).map(i=>parseInt(i.slice(1))+1));
     for(const i of new Set(r.stato.oggetti.filter(c=>c.firma).map(c=>c.immagine)))if(!elencoFirme.includes(i))elencoFirme.push(i);
-    const {lettura,base,viene,...stato}=r.stato;if(base){doc.base=base;doc.viene=viene||{};ordine=ordine.slice(0,base);ultimo=salvato=statoIniziale=fotografa()}
+    const {lettura,base,viene,nuovo,...stato}=r.stato;doc.nuovo=nuovo;if(base){doc.base=base;doc.viene=viene||{};ordine=ordine.slice(0,base);ultimo=salvato=statoIniziale=fotografa()}
     if(lettura){letto=true;doc.letta=lettura}
     torna([JSON.stringify(stato)],[]);storia=fotografa()===statoIniziale?[]:[statoIniziale];futuro=[];bottoni();
     avviso("ok","✅ Lavoro ripreso da dove eri rimasto. Quando hai finito premi «Salva PDF».");

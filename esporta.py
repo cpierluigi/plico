@@ -506,8 +506,9 @@ def _sottolinea(z, a, b, p, pymupdf):
 def _figure(doc, n, liberi, tabelle, sotto, excel=False):
     """Foto, loghi e disegni, ritagliati dalla pagina senza il testo e senza le tabelle."""
     import pymupdf
+    import salva_pdf
     d = pymupdf.open()
-    d.insert_pdf(doc, from_page=n, to_page=n)
+    salva_pdf.copia_pagine(d, doc, from_page=n, to_page=n)       # con i livelli: quello che e' spento non deve comparire
     p = d[0]
     for a in list(p.annots() or []):
         if a.type[0] == pymupdf.PDF_ANNOT_REDACT:
@@ -1542,16 +1543,33 @@ def testo(doc):
 
 
 def _da_modifica(id_, r):
+    """(dati, informazioni, come finisce il nome del file, tipo)."""
+    import diapositive
+    import immagini
+    import lettura
     import modifica
     import salva_pdf
-    fai = {"docx": word, "xlsx": excel, "txt": testo}.get(r.get("formato"))
-    if not fai:
-        raise ValueError("Formato non previsto: scegli Word, Excel o testo.")
+    formato = r.get("formato")
+    nome = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
+    office = "application/vnd.openxmlformats-officedocument."
+    fai, fine, tipo = {
+        "docx": (word, ".docx", office + "wordprocessingml.document"),
+        "xlsx": (excel, ".xlsx", office + "spreadsheetml.sheet"),
+        "pptx": (diapositive.powerpoint, ".pptx", office + "presentationml.presentation"),
+        "txt": (testo, ".txt", "text/plain; charset=utf-8"),
+        "html": (lettura.html, ".html", "text/html; charset=utf-8"),
+        "web": (lambda d: lettura.pagina_web(d, nome), ".html", "text/html; charset=utf-8"),
+        "immagini": (None, "", ""),
+    }.get(formato, (None, None, None))
+    if fine is None:
+        raise ValueError("Formato non previsto: scegli Word, Excel, PowerPoint, immagini, pagina web o testo.")
     doc = modifica._apri(id_)
     if modifica.ha_cambi(r, doc):
         doc = salva_pdf.apri(modifica.crea(id_, r)[0], "documento.pdf")
+    if formato == "immagini":
+        x = r.get("foto") or {}
+        sola = x.get("sola")
+        dati, intero, tipo, info = immagini.da_documento(doc, nome, x.get("qualita", "buona"), x.get("tipo", "jpg"), sola if isinstance(sola, int) else None)
+        return dati, info, intero[len(nome):], tipo
     dati, info = fai(doc)
-    if fai is testo:
-        return dati, info, ".txt", "text/plain; charset=utf-8"
-    tipo = "wordprocessingml.document" if fai is word else "spreadsheetml.sheet"
-    return dati, info, "." + r["formato"], "application/vnd.openxmlformats-officedocument." + tipo
+    return dati.encode() if isinstance(dati, str) else dati, info, fine, tipo

@@ -112,6 +112,37 @@ def _immagini_jpeg2000(doc, soglia, finale, db_foto, db_piatte):
     return cambiate
 
 
+def _viste(doc, quali):
+    return [doc[n].get_pixmap(dpi=50, colorspace="gray").samples for n in quali]
+
+
+def _riduci_caratteri(doc):
+    """Tiene solo le lettere usate. I caratteri gia' ridotti («ABCDEF+Nome») si lasciano: rifacendoli qualche lettera
+    diventa un quadratino. Se una pagina non torna uguale, si tengono quelli di partenza. (documento, fatto)."""
+    import pymupdf
+    pagine = {}                                               # carattere intero -> le prime pagine che lo usano
+    for n in range(len(doc)):
+        for f in doc.get_page_fonts(n):
+            if f[1] != "n/a" and "+" not in f[3]:
+                pagine.setdefault(f[0], [])
+                if len(pagine[f[0]]) < 2:
+                    pagine[f[0]].append(n)
+    if not pagine:
+        return doc, True
+    quali, intero = sorted({n for v in pagine.values() for n in v})[:60], doc.tobytes(garbage=1)
+    try:
+        prima = _viste(doc, quali)
+        doc.subset_fonts()
+        with pymupdf.open(stream=doc.tobytes(garbage=1), filetype="pdf") as d:
+            uguali = all(len(a) == len(b) and sum(abs(x - y) > 60 for x, y in zip(a, b)) <= len(a) / 5000 for a, b in zip(prima, _viste(d, quali)))
+        if uguali:
+            return doc, True
+    except Exception:
+        pass
+    doc.close()
+    return pymupdf.open(stream=intero, filetype="pdf"), False
+
+
 def comprimi(dati, livello="equilibrata"):
     """Restituisce (pdf_compresso, informazioni)."""
     import pymupdf
@@ -123,9 +154,8 @@ def comprimi(dati, livello="equilibrata"):
     pagine = len(doc)
     immagini = sum(len(p.get_images()) for p in doc)
     note = []
-    try:
-        doc.subset_fonts()
-    except Exception:
+    doc, ridotti = _riduci_caratteri(doc)
+    if not ridotti:
         note.append("caratteri lasciati com'erano")
     impostazioni = LIVELLI[livello]
     if impostazioni and immagini:
