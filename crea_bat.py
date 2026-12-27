@@ -285,7 +285,8 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      (internet solo in quel momento, nessun documento esce dal PC);
    - «Aggiorna tutto» le installa: il programma si chiude, salva una copia dei file che
      cambiano (_vecchio_<data>), si riapre e controlla di funzionare. Se qualcosa va storto
-     rimette la versione di prima. Resta solo l'ultima copia _vecchio_. Liste, lingue e modello restano;
+     rimette la versione di prima. Resta solo l'ultima copia _vecchio_, che poi puoi
+     eliminare da questa stessa pagina. Liste, lingue e modello restano;
    - strumenti\\AGGIORNA.bat fa la stessa cosa dalla finestra nera;
    - PyMuPDF e' tenuta alla 2.3, l'ultima provata a fondo. Le 2.x hanno un difetto che fa
      scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).

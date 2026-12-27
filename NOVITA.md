@@ -1,5 +1,6 @@
 # Novità di Plico
 
+- **Versione 1.14.3**: la pagina Aggiornamenti mostra i passaggi uno per uno, con le spunte e il tempo trascorso, e permette di eliminare le copie delle versioni di prima; in Leggi il testo selezionato ha un colore uniforme, senza strisce scure, e i trattini si copiano sempre; tolti gli ultimi viola rimasti.
 - **Versione 1.14.2**: in Leggi, scorrendo, le pagine compaiono subito: prima, andando in fretta, restavano bianche anche per qualche secondo.
 - **Versione 1.14.1**: si può preparare una **versione portatile**, una cartella con tutto dentro (Python, librerie e modello) da tenere su una chiavetta o su un disco: si apre con AVVIA.bat senza installare niente, anche senza internet, e si aggiorna come le altre.
 - **Versione 1.14**: c'è un nuovo strumento, **Leggi**: un lettore di PDF. Le pagine scorrono una sotto l'altra, da sole, a due a due o come un libro; si ingrandiscono, si girano e si leggono a schermo intero, su carta bianca, seppia o scura.

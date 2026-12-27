@@ -69,6 +69,23 @@ class Installazione(unittest.TestCase):
             os.environ["ANON_DATI"] = r"C:\altra"
             self.assertEqual(bozze._cartella(), Path(r"C:\altra\bozze"))
 
+    def test_elimina_solo_le_nostre_copie(self):
+        import aggiorna
+        with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as t, tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as dati:
+            t = Path(t)
+            nostre = ["modello_vecchio_2026-01-02_101010", "_vecchio_2026-02-02_101010"]
+            altre = ["_vecchio_mio", "modello", "privacy-filter_vecchio_2026-01-02_101010", "liste"]      # il Privacy Filter nuovo non c'e': la copia serve
+            for x in nostre + altre:
+                (t / x).mkdir()
+                (t / x / "a.txt").write_text("abc")
+            with mock.patch.multiple(aggiorna, QUI=t, DATI=Path(dati), FILE_BLOCCO=Path(dati) / "blocco"):
+                self.assertEqual(aggiorna.copie_vecchie(), [{"nome": x, "byte": 3} for x in nostre])
+                with aggiorna.uno_alla_volta(), self.assertRaises(aggiorna.Errore):
+                    aggiorna.elimina_copie(nostre)                                                       # mai durante un aggiornamento
+                self.assertEqual(len(aggiorna.elimina_copie([nostre[1], "modello", "../fuori", "liste"])), 1)
+                self.assertEqual(aggiorna.elimina_copie(nostre), [])
+            self.assertEqual(sorted(x.name for x in t.iterdir()), sorted(altre))
+
     def test_resta_solo_l_ultima_copia(self):
         import aggiorna
         with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as t:
@@ -927,6 +944,15 @@ class Esporta(unittest.TestCase):
 
 
 class Lettore(unittest.TestCase):
+    def test_trattino_invisibile(self):
+        """Il trattino scritto come U+00AD si vede nella pagina: selezionandolo si copia un trattino vero."""
+        import pymupdf
+        import leggi
+        with pymupdf.open() as d:
+            d.new_page().insert_text((40, 80), "ore 09:50\xad10:00", fontname="helv")
+            r = leggi.carica("a.pdf", d.tobytes())
+        self.assertEqual([w[0] for w in leggi.testo(r["id"], 0)["parole"]], ["ore", "09:50-10:00"])
+
     def test_immagine_uguale_al_disegno(self):
         """Il JPEG lo fa Pillow: stesse misure e stessi colori del disegno di PyMuPDF (e se Pillow manca ci pensa lui)."""
         import pymupdf

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pagine PDF</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#f4f7fa; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   main { max-width: 1100px; margin: 0 auto; padding: 18px; }
@@ -73,11 +73,11 @@
   header nav a.attivo { box-shadow:inset 0 0 0 1px #ffdc85; }
   main .card { border:1px solid #dfe3ef; box-shadow:0 3px 12px #17204408; }
   main h2 { letter-spacing:-.02em; }
-  main button.grande, main #controlla, main #vai-testo { background:#5543c8; color:white; }
+  main button.grande, main #controlla, main #vai-testo { background:#007d74; color:white; }
   main button:not(:disabled):hover { filter:brightness(.95); }
-  main :is(button,input,select,textarea,summary):focus-visible { outline:3px solid #7565dc; outline-offset:2px; }
-  main #zona { border:2px dashed #9aabd2; background:#f7f9ff; border-radius:12px; }
-  main #zona:hover, main #zona.sopra { background:#eeedff; border-color:#5543c8; }
+  main :is(button,input,select,textarea,summary):focus-visible { outline:3px solid #2aa196; outline-offset:2px; }
+  main #zona { border:2px dashed #6ebcaf; background:#f4fcfa; border-radius:12px; }
+  main #zona:hover, main #zona.sopra { background:#e6f7f1; border-color:#007d74; }
   html.schermo main { max-width:none; }
   @media(max-width:1650px) { header [data-schermo] span { display:none; } }
   @media(max-width:1320px) { header #spegni .esteso { display:none; } }
@@ -91,7 +91,7 @@
   header nav.compatto a { padding-inline:10px; }
   #menuDestro { position:fixed; inset:auto; margin:0; padding:5px; min-width:230px; max-height:94vh; overflow:auto; border:1px solid #cfd5e4; border-radius:10px; background:#fff; color:#243452; box-shadow:0 10px 34px #1b1f4a33; }
   #menuDestro button { display:flex; width:100%; align-items:center; gap:10px; text-align:left; background:none; border:0; border-radius:6px; margin:0; padding:6px 9px; font:500 .86rem "Segoe UI",sans-serif; color:inherit; }
-  #menuDestro button:is(:hover,:focus-visible):enabled { background:#eeedff; outline:0; }
+  #menuDestro button:is(:hover,:focus-visible):enabled { background:#e6f7f1; outline:0; }
   #menuDestro button span { flex:1; }
   #menuDestro .ico { width:17px; height:17px; color:#007d74; }
   #menuDestro kbd { font:.76rem "Segoe UI",sans-serif; color:#6a7390; }

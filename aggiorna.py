@@ -163,8 +163,10 @@ class _Attesa(BaseHTTPRequestHandler):
         if self.path == "/aggiornamenti/stato":
             tipo, corpo = "application/json", json.dumps(stato, ensure_ascii=False)
         else:
-            tipo, corpo = "text/html", ("<!DOCTYPE html><meta charset='utf-8'><meta http-equiv='refresh' content='3'>"
-                                        "<p style='font:18px Segoe UI;margin:60px'>🔄 Aggiornamento in corso: la pagina si riapre da sola.</p>")
+            tipo, corpo = "text/html", ("<!DOCTYPE html><html lang='it'><meta charset='utf-8'><meta http-equiv='refresh' content='3'><title>Aggiornamento in corso</title>"
+                                        "<body style='font:18px Segoe UI,sans-serif;background:#f4f7fa;color:#172b42;display:grid;place-items:center;height:90vh;margin:0'>"
+                                        "<div style='background:#fff;border:1px solid #dce4eb;border-top:4px solid #007d74;border-radius:14px;padding:28px 36px'>"
+                                        "<b>Aggiornamento in corso</b><p style='margin:8px 0 0;color:#576b81'>Questa pagina si riapre da sola.</p></div>")
         dati = corpo.encode("utf-8")
         self.send_response(200 if self.path != "/stato" else 503)
         self.send_header("Content-Type", tipo + "; charset=utf-8")
@@ -220,7 +222,7 @@ def verifica(errore_prima, cosa):
         raise Errore("La versione nuova non si è avviata.")
     for pagina in ("/", "/modifica", "/moduli", "/aggiornamenti"):
         chiedi(pagina, attesa=30)
-    di("Controllo che il modello si carichi…")
+    di("Carico il modello che riconosce i nomi: di solito basta mezzo minuto.", fase=3)
     fine = time.time() + 600
     while s and not s["pronto"] and not s["errore"] and time.time() < fine:
         time.sleep(1)
@@ -303,6 +305,26 @@ def togli_copie_vecchie():
     copie = sorted((p for p in QUI.iterdir() if p.is_dir() and re.fullmatch(r"_vecchio_\d{4}-\d\d-\d\d_\d{6}(_\d+)?", p.name)), key=lambda p: p.name)
     for p in copie[:-1]:
         shutil.rmtree(p, ignore_errors=True)
+
+
+def copie_vecchie():
+    """Le cartelle lasciate dagli aggiornamenti, dalla piu' vecchia: [{"nome", "byte"}]. Solo coi nomi che diamo noi, mai un collegamento,
+    e quella del modello (o di Privacy Filter) solo se al suo posto c'e' quello nuovo."""
+    copie = []
+    for p in QUI.iterdir():
+        m = re.fullmatch(r"(modello|privacy-filter|)_vecchio_(\d{4}-\d\d-\d\d_\d{6}(?:_\d+)?)", p.name)
+        if m and p.is_dir() and not p.is_symlink() and not p.is_junction() and (not m[1] or any((QUI / m[1]).glob("*"))):
+            copie.append((m[2], {"nome": p.name, "byte": sum(f.stat().st_size for f in p.rglob("*") if f.is_file())}))
+    return [c for _, c in sorted(copie, key=lambda x: x[0])]
+
+
+def elimina_copie(nomi):
+    """Elimina le copie indicate, se sono davvero copie nostre; restituisce quelle rimaste."""
+    with uno_alla_volta():                       # mentre si aggiorna servono per tornare indietro
+        for c in copie_vecchie():
+            if c["nome"] in nomi:
+                shutil.rmtree(QUI / c["nome"], ignore_errors=True)
+    return copie_vecchie()
 
 
 def _intoccabile(rel):
@@ -445,7 +467,7 @@ def numero_di(cartella):
 def lavora(sha, cosa):
     """sha: versione del programma da installare (o None); cosa: componenti da aggiornare. True se e' andato bene."""
     stato.clear()
-    stato.update(cartella=str(QUI), stato="lavoro", passo="", fatti=[], messaggio="")
+    stato.update(cartella=str(QUI), stato="lavoro", passo="", fase=0, inizio=time.time(), fatti=[], messaggio="")   # fase: 0 scarico, 1 installo, 2 riavvio, 3 controllo
     annulla, spento, tmp = [], False, Path(tempfile.mkdtemp(prefix="anonimizzatore_"))
     prima = stato_programma()
     errore_prima = prima and prima.get("errore")
@@ -465,7 +487,7 @@ def lavora(sha, cosa):
             di("Scarico il modello (circa 2,8 GB)…")
             modello = prepara_modello()
 
-        di("Chiudo il programma…")
+        di("Chiudo il programma…", fase=1)
         chiudi_programma()
         spento = True
         fatti = []
@@ -484,7 +506,7 @@ def lavora(sha, cosa):
                 di("Metto il modello nuovo…")
                 vecchio = scambia(modello, "modello", annulla)
                 fatti.append("Modello aggiornato" + (f" (quello di prima è in {vecchio}: cancellalo quando vuoi)" if vecchio else ""))
-            di("Riavvio il programma…")
+            di("Il programma si sta riaprendo…", fase=2)
         verifica(errore_prima, cosa)
         annulla.clear()
         if src:

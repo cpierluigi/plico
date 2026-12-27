@@ -268,8 +268,10 @@ async function scritte(f, n) {
   f.querySelector(".parole").append(...t.parole.map(([w, x0, y0, x1, y1, riga], i) => {
     const s = document.createElement("span"), alta = Math.max(1, (y1 - y0) * .86), fine = t.parole[i + 1]?.[5] !== riga;
     tela.font = `${alta}px Arial`;
+    // lo spazio arriva giusto alla parola dopo: ne' buchi ne' sovrapposizioni nella selezione
+    const scala = (x1 - x0) / (tela.measureText(w).width || 1) || 1, spazio = fine ? 0 : Math.max(0, t.parole[i + 1][1] - x1) / scala - tela.measureText(" ").width;
     s.textContent = w + (fine ? "\n" : " ");
-    s.style.cssText = `left:${x0}px;top:${y0}px;font-size:${alta}px;height:${y1 - y0}px;line-height:${y1 - y0}px;transform:scaleX(${(x1 - x0) / (tela.measureText(w).width || 1)})`;
+    s.style.cssText = `left:${x0}px;top:${y0}px;font-size:${alta}px;height:${y1 - y0}px;line-height:${y1 - y0}px;word-spacing:${spazio}px;transform:scaleX(${scala})`;
     return s;
   }));
   f.querySelector(".collegamenti").append(...t.link.map(([x0, y0, x1, y1, dove, y]) => {

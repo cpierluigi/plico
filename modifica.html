@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Modifica PDF</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#f4f7fa; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   main { max-width: 1500px; margin: 0 auto; padding: 18px; }
@@ -71,11 +71,11 @@
   header nav a.attivo { box-shadow:inset 0 0 0 1px #ffdc85; }
   main .card { border:1px solid #dfe3ef; box-shadow:0 3px 12px #17204408; }
   main h2 { letter-spacing:-.02em; }
-  main button.grande, main #controlla, main #vai-testo { background:#5543c8; color:white; }
+  main button.grande, main #controlla, main #vai-testo { background:#007d74; color:white; }
   main button:not(:disabled):hover { filter:brightness(.95); }
-  main :is(button,input,select,textarea,summary):focus-visible { outline:3px solid #7565dc; outline-offset:2px; }
-  main #zona { border:2px dashed #9aabd2; background:#f7f9ff; border-radius:12px; }
-  main #zona:hover, main #zona.sopra { background:#eeedff; border-color:#5543c8; }
+  main :is(button,input,select,textarea,summary):focus-visible { outline:3px solid #2aa196; outline-offset:2px; }
+  main #zona { border:2px dashed #6ebcaf; background:#f4fcfa; border-radius:12px; }
+  main #zona:hover, main #zona.sopra { background:#e6f7f1; border-color:#007d74; }
   html.schermo main { max-width:none; }
   @media(max-width:1650px) { header [data-schermo] span { display:none; } }
   @media(max-width:1320px) { header #spegni .esteso { display:none; } }
@@ -92,7 +92,7 @@
   #barra [data-schermo] { display:none; }
   #barra .gruppo { display:flex; gap:4px; align-items:center; }
   #barra #crea { padding-inline:16px; }
-  #barra #proprieta-toggle[aria-expanded=true] { border-color:#beb9ef; color:#413497; background:#efedff; }
+  #barra #proprieta-toggle[aria-expanded=true] { border-color:#bfe7dd; color:#006e65; background:#e6f7f1; }
   #nomefile { font-size:.85rem; max-width:32ch; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   #info-pdf:not([hidden]) { display:flex; align-items:center; gap:12px; padding:5px 16px; background:#f7f8fc; border-bottom:1px solid #d8deeb; }
   #info-pdf #esito { flex:1; min-width:0; font-size:.82rem; max-height:12vh; overflow:auto; overflow-wrap:anywhere; }
@@ -105,7 +105,7 @@
   .editor #pannello { position:static; width:clamp(280px,23vw,360px); max-height:none; padding:16px; margin:0; border:0; border-left:1px solid #d6dbe7; border-radius:0; }
   #pannello h2 { font-size:1.04rem; margin:0 0 12px; }
   #pannello .riga > * { min-width:0; }
-  #pannello :is(input,select) { accent-color:#5543c8; }
+  #pannello :is(input,select) { accent-color:#007d74; }
   #pannello hr { border:0; border-top:1px solid #e0e4ef; }
   .schermo .editor header { display:none; }
   .schermo .editor #barra [data-schermo] { display:flex; gap:7px; align-items:center; }
@@ -302,7 +302,7 @@
   #menuEsporta p { grid-column:1/-1; border-top:1px solid #e3e7f0; padding-top:9px; margin:4px 10px 5px; font-size:.78rem; color:#55607a; }
   #menuDestro { position:fixed; inset:auto; margin:0; padding:5px; min-width:230px; max-height:94vh; overflow:auto; border:1px solid #cfd5e4; border-radius:10px; background:#fff; color:#243452; box-shadow:0 10px 34px #1b1f4a33; }
   #menuDestro button { display:flex; width:100%; align-items:center; gap:10px; text-align:left; background:none; border:0; border-radius:6px; margin:0; padding:6px 9px; font:500 .86rem "Segoe UI",sans-serif; color:inherit; }
-  #menuDestro button:is(:hover,:focus-visible):enabled { background:#eeedff; outline:0; }
+  #menuDestro button:is(:hover,:focus-visible):enabled { background:#e6f7f1; outline:0; }
   #menuDestro button span { flex:1; }
   #menuDestro .ico { width:17px; height:17px; color:#007d74; }
   #menuDestro kbd { font:.76rem "Segoe UI",sans-serif; color:#6a7390; }
@@ -333,7 +333,7 @@
   #miniature .testa .ico { width:16px; height:16px; }
   #elencoMini { flex:1; overflow:auto; padding:4px 8px 60px; outline:0; }
   .mini { position:relative; padding:7px 4px 4px; border-radius:8px; cursor:pointer; text-align:center; font-size:.78rem; color:#40506a; user-select:none; outline:0; }
-  .mini:hover { background:#eceefa; }
+  .mini:hover { background:#e6f2ef; }
   .mini[aria-selected=true] { background:#dedbff; color:#00695e; font-weight:600; }
   .mini:focus-visible { box-shadow:inset 0 0 0 2px #007d74; }
   .mini.ora .foto { outline:2px solid #007d74; }

@@ -176,6 +176,8 @@ class Gestore(BaseHTTPRequestHandler):
                 self._json(200, stato["versioni"])
             except Exception as e:
                 self._json(200, {"errore": f"{type(e).__name__}: {e}"})
+        elif url.path == "/aggiornamenti/copie":
+            self._json(200, aggiorna.copie_vecchie())
         elif url.path == "/aggiornamenti/stato":
             self._json(200, aggiorna.leggi_stato())
         elif url.path == "/stato":
@@ -231,6 +233,11 @@ class Gestore(BaseHTTPRequestHandler):
                 if not self._dalla_pagina():
                     return self._json(403, {"errore": "Richiesta non valida."})
                 return self._json(200, gruppo.uno(self._nome(), dati, self.headers.get("X-Livello", "alta"), unquote(self.headers.get("X-Password", ""))))
+            if self.path == "/aggiornamenti/elimina_copie":
+                nomi = (self._leggi_json(64 * 1024) or {}).get("nomi") or []
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                return self._json(200, aggiorna.elimina_copie(nomi))
             if self.path == "/aggiornamenti/avvia":
                 return self._aggiorna()
             if self.path == "/chiudi":

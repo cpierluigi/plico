@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aggiornamenti</title>
 <style>
-  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#F2F2FA; }
+  :root { --navy:#1E1E3F; --viola:#007D74; --teal:#2EC4B6; --giallo:#FFD166; --chiaro:#f4f7fa; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", Calibri, Arial, sans-serif; background: var(--chiaro); color: var(--navy); }
   main { max-width: 1000px; margin: 0 auto; padding: 18px; }
@@ -16,7 +16,7 @@
   td, th { border-bottom: 1px solid #ececf5; padding: 8px; text-align: left; vertical-align: top; }
   th { background: var(--chiaro); }
   .s { font-weight: 700; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
-  .ok { background: #D9F5E8; } .aggiornabile { background: #FFF3C4; } .bloccata { background: #E6E0FF; } .manca, .errore { background: #FFE0E0; }
+  .ok { background: #D9F5E8; } .aggiornabile { background: #FFF3C4; } .bloccata { background: #e4ebf1; } .manca, .errore { background: #FFE0E0; }
   .piccolo { font-size: .9rem; color: #4A4A68; }
   code { background: var(--chiaro); padding: 2px 6px; border-radius: 6px; }
   /* Barra degli strumenti: resta su una riga, anche con lo zoom. */
@@ -54,11 +54,11 @@
   header nav a.attivo { box-shadow:inset 0 0 0 1px #ffdc85; }
   main .card { border:1px solid #dfe3ef; box-shadow:0 3px 12px #17204408; }
   main h2 { letter-spacing:-.02em; }
-  main button.grande, main #controlla, main #vai-testo { background:#5543c8; color:white; }
+  main button.grande, main #controlla, main #vai-testo { background:#007d74; color:white; }
   main button:not(:disabled):hover { filter:brightness(.95); }
-  main :is(button,input,select,textarea,summary):focus-visible { outline:3px solid #7565dc; outline-offset:2px; }
-  main #zona { border:2px dashed #9aabd2; background:#f7f9ff; border-radius:12px; }
-  main #zona:hover, main #zona.sopra { background:#eeedff; border-color:#5543c8; }
+  main :is(button,input,select,textarea,summary):focus-visible { outline:3px solid #2aa196; outline-offset:2px; }
+  main #zona { border:2px dashed #6ebcaf; background:#f4fcfa; border-radius:12px; }
+  main #zona:hover, main #zona.sopra { background:#e6f7f1; border-color:#007d74; }
   html.schermo main { max-width:none; }
   @media(max-width:1650px) { header [data-schermo] span { display:none; } }
   @media(max-width:1320px) { header #spegni .esteso { display:none; } }
@@ -72,13 +72,45 @@
   .versione li { margin-bottom:6px; }
   .versione summary { cursor:pointer; }
   main label.scelta { display:inline-flex; gap:8px; align-items:center; cursor:pointer; font-weight:600; }
-  main label.scelta input { width:18px; height:18px; accent-color:#5543c8; flex:none; }
+  main label.scelta input { width:18px; height:18px; accent-color:#007d74; flex:none; }
+  main button { display:inline-flex; align-items:center; gap:9px; }
   #barra-aggiorna { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-top:18px; }
-  #avanzamento { display:flex; gap:14px; align-items:flex-start; }
-  #avanzamento p { margin:4px 0; }
-  .gira { flex:none; width:26px; height:26px; border:4px solid #dcd8ff; border-top-color:#5543c8; border-radius:50%; animation:gira 1s linear infinite; }
+  #inizio-controllo p { margin-top:0; }
+  body:not(.editor) main .card #controlla.secondario { background:#fff; color:#006e65; border:1px solid #bfe7dd; }
+  #copie h2 { margin:0; font-size:1.2rem; } #copie ul { list-style:none; margin:16px 0; padding:0; }
+  #copie li { display:flex; justify-content:space-between; gap:16px; padding:10px 0; border-bottom:1px solid #dce4eb; overflow-wrap:anywhere; }
+  #copie li span:last-child { flex:none; color:#576b81; }
+  #elimina-copie { background:#fff; color:#b3392f; border:1px solid #ecc5c1; }
+  .con-icona { display:flex; gap:10px; align-items:center; }
+  .bene { color:#007d74; } .male { color:#b3392f; } .nota-stato { color:#8a5a00; }
+  /* L'aggiornamento in corso: un passaggio per riga, uniti da una linea che si colora andando avanti. */
+  .testata { display:flex; gap:16px; align-items:center; margin-bottom:24px; }
+  .testata h2 { margin:0; font-size:1.35rem; }
+  .testata p { margin:4px 0 0; }
+  .tondo { flex:none; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:#e6f7f1; color:#007d74; }
+  .tondo.male { background:#fdeceb; color:#b3392f; }
+  .tondo .ico { width:24px; height:24px; }
+  #tempo { margin-left:auto; font-variant-numeric:tabular-nums; color:var(--muted,#576b81); }
+  .passi { list-style:none; margin:0; padding:0; }
+  .passi li { position:relative; display:flex; gap:16px; padding-bottom:24px; color:#576b81; }
+  .passi li:last-child { padding-bottom:0; }
+  .passi li:not(:last-child)::before { content:""; position:absolute; left:15px; top:32px; bottom:0; width:2px; background:#dce4eb; }
+  .passi li.fatto:not(:last-child)::before { background:#007d74; }
+  .passi .segno { flex:none; width:32px; height:32px; box-sizing:border-box; border-radius:50%; display:grid; place-items:center;
+    border:2px solid #dce4eb; background:#fff; font-weight:600; font-size:.9rem; }
+  .passi .fatto .segno { background:#007d74; border-color:#007d74; color:#fff; }
+  .passi .ora .segno { border:3px solid #cfeae4; border-top-color:#007d74; animation:gira 1s linear infinite; }
+  .passi .testo { padding-top:4px; }
+  .passi b { font-weight:600; }
+  .passi .fatto b, .passi .ora b { color:#172b42; }
+  .passi small { display:block; margin-top:4px; font-size:.9rem; }
+  .avviso { margin:24px 0 0; padding:12px 16px; border-radius:10px; background:#f4f7fa; font-size:.95rem; }
+  .elenco-fatti { margin:0 0 24px; padding:0; list-style:none; }
+  .elenco-fatti li { display:flex; gap:10px; margin-bottom:8px; overflow-wrap:anywhere; }
+  .elenco-fatti .ico { margin-top:3px; color:#007d74; }
+  .gira { flex:none; width:20px; height:20px; box-sizing:border-box; border:3px solid #cfeae4; border-top-color:#007d74; border-radius:50%; animation:gira 1s linear infinite; }
   @keyframes gira { to { transform:rotate(1turn); } }
-  @media(prefers-reduced-motion:reduce) { .gira { animation-duration:4s; } }
+  @media(prefers-reduced-motion:reduce) { .gira, .passi .ora .segno { animation-duration:4s; } }
   /* Icone: tutte dello stesso tratto. Le scritte spariscono da sole quando la barra non ci sta. */
   .ico { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
   header nav a, header #spegni { display:inline-flex; align-items:center; gap:7px; }
@@ -139,12 +171,19 @@ document.getElementById("spegni").onclick = async () => {
 </script>
 <main>
   <div class="card">
-    <p>Cerca versioni nuove del programma e dei suoi componenti, e le installa. Internet serve <b>solo quando premi i pulsanti</b>, e <b>nessun tuo documento</b> lascia il PC.</p>
-    <button id="controlla">🔍 Controlla adesso</button>
+    <div id="inizio-controllo"><p>Cerca versioni nuove del programma e dei suoi componenti, e le installa. Internet serve <b>solo quando premi i pulsanti</b>, e <b>nessun tuo documento</b> lascia il PC.</p>
+    <button id="controlla">Controlla adesso</button></div>
     <div id="lavoro" aria-live="polite"></div>
     <div id="esito"></div>
   </div>
-  <div class="card piccolo">
+  <div class="card" id="copie" hidden aria-live="polite">
+    <h2>Copie delle versioni di prima</h2>
+    <p class="piccolo">Restano dopo un aggiornamento, per sicurezza. Se il programma funziona bene puoi eliminarle: liste, lingue e modello in uso non si toccano.</p>
+    <ul></ul>
+    <button type="button" id="elimina-copie"></button>
+    <div id="esito-copie"></div>
+  </div>
+  <div class="card piccolo" id="spiega">
     <b>Che cosa succede quando aggiorni.</b> Il programma scarica e controlla i file, si chiude, salva una copia di quelli che cambiano e si riapre da solo.
     Se qualcosa va storto, rimette la versione di prima. Le tue liste personali, le lingue e il modello restano.
     In caso di problemi con questa pagina, <code>strumenti\AGGIORNA.bat</code> fa la stessa cosa.
@@ -153,11 +192,14 @@ document.getElementById("spegni").onclick = async () => {
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const NOMI = { ok: "✅ aggiornato", aggiornabile: "⬆️ aggiornabile", bloccata: "🔒 tenuto fermo", manca: "❌ manca", errore: "⚠️ non controllato" };
+const TRATTI = { si: "m5 12 5 5 9-10", su: "M12 20V5M5 12l7-7 7 7", giu: "M12 4v11M7 11l5 5 5-5M5 20h14", no: "m7 7 10 10M17 7 7 17", attento: "M12 8v5M12 16.5v.01M12 3 2 20h20z", cestino: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5", ricarica: "M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-14-5M4 13a8 8 0 0 0 14 5" };
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRATTI[n]}"/></svg>`;
+const riga = (tipo, icona, testo) => `<p class="con-icona"><span class="con-icona ${tipo}">${ico(icona)}</span><b>${esc(testo)}</b></p>`;
+const NOMI = { ok: "aggiornato", aggiornabile: "aggiornabile", bloccata: "tenuto fermo", manca: "manca", errore: "non controllato" };
 const giorno = d => String(d ?? "").split("-").reverse().join("/");
 const casella = (id, x, testo) => x.possibile ? `<label class="scelta"><input type="checkbox" data-cosa="${esc(id)}"${x.proposto ? " checked" : ""}>${testo}</label>` : testo;
 function mostraProgramma(p) {
-  const stato = { ok: "✅ Programma aggiornato", coincide: "✅ Programma aggiornato", aggiornabile: "⬆️ C’è una versione nuova", diversa: "⬆️ C’è un’altra versione", errore: "⚠️ Controllo non riuscito", origine: "📁 Copia di sviluppo" };
+  const stato = { ok: "Programma aggiornato", coincide: "Programma aggiornato", aggiornabile: "C’è una versione nuova", diversa: "C’è un’altra versione", errore: "Controllo non riuscito", origine: "Copia di sviluppo" };
   const nuove = (p.novita || []).map(t => "<li>" + esc(t) + "</li>").join("");
   return '<section class="versione"><h2>Programma</h2><p>' + casella("programma", p, "<b>" + esc(stato[p.stato]) + "</b>") + '</p><p>' + esc(p.nota) + '</p>' +
     '<p class="piccolo">Versione installata: <b>' + esc(p.numero) + '</b>' +
@@ -168,22 +210,22 @@ const scelte = () => [...document.querySelectorAll("[data-cosa]")];
 function aggiornaPulsante() {
   const tutte = scelte(), si = tutte.filter(c => c.checked);
   $("aggiorna").disabled = !si.length;
-  $("aggiorna").textContent = si.length && si.length < tutte.length ? "⬆️ Aggiorna i selezionati" : "⬆️ Aggiorna tutto";
+  $("aggiorna").innerHTML = ico("giu") + (si.length && si.length < tutte.length ? "Aggiorna i selezionati" : "Aggiorna tutto");
 }
 $("controlla").onclick = async () => {
-  $("controlla").disabled = true; $("lavoro").innerHTML = ""; $("esito").innerHTML = '<p class="piccolo">Controllo… (qualche secondo)</p>';
+  $("controlla").disabled = true; $("lavoro").innerHTML = ""; $("esito").innerHTML = '<p class="con-icona piccolo"><span class="gira"></span>Controllo… (qualche secondo)</p>';
   try {
     const r = await (await fetch("/aggiornamenti/controlla")).json();
-    if (r.errore) $("esito").innerHTML = `<p>❌ ${esc(r.errore)}</p>`;
+    if (r.errore) $("esito").innerHTML = riga("male", "no", r.errore);
     else {
       const p = r.find(x => x.programma), componenti = r.filter(x => !x.programma);
       $("esito").innerHTML = (r.some(x => x.possibile) ? '<div id="barra-aggiorna"><button id="aggiorna"></button><span class="piccolo">Il programma si chiude e si riapre da solo: prima finisci i documenti aperti.</span></div>'
-          : r.some(x => ["errore", "manca", "origine"].includes(x.stato)) ? "" : "<p><b>✅ È tutto aggiornato.</b></p>") + mostraProgramma(p) +
+          : r.some(x => ["errore", "manca", "origine"].includes(x.stato)) ? "" : riga("bene", "si", "È tutto aggiornato.")) + mostraProgramma(p) +
         "<h2>Componenti</h2><table><tr><th>Componente</th><th>Installato</th><th>Ultimo</th><th>Stato</th></tr>" +
         componenti.map(x => `<tr><td>${casella(x.id, x, `<b>${esc(x.nome)}</b>`)}<br><span class="piccolo">${esc(x.nota)}</span></td><td>${esc(x.installata)}</td><td>${esc(x.ultima)}</td><td><span class="s ${x.stato}">${NOMI[x.stato] || x.stato}</span></td></tr>`).join("") + "</table>";
-      if ($("aggiorna")) { $("aggiorna").onclick = avvia; scelte().forEach(c => c.onchange = aggiornaPulsante); aggiornaPulsante(); }
+      if ($("aggiorna")) { $("controlla").classList.add("secondario"); $("aggiorna").onclick = avvia; scelte().forEach(c => c.onchange = aggiornaPulsante); aggiornaPulsante(); }
     }
-  } catch (e) { $("esito").innerHTML = `<p>❌ Errore: il programma è ancora aperto? (${esc(e.message)})</p>`; }
+  } catch (e) { $("esito").innerHTML = riga("male", "no", `Errore: il programma è ancora aperto? (${e.message})`); }
   $("controlla").disabled = false;
 };
 async function avvia() {
@@ -194,16 +236,30 @@ async function avvia() {
     const r = await (await fetch("/aggiornamenti/avvia", { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: JSON.stringify({ cosa }) })).json();
     if (r.errore) throw new Error(r.errore);
     segui();
-  } catch (e) { $("lavoro").innerHTML = `<p>❌ ${esc(e.message)}</p>`; $("aggiorna").disabled = false; }
+  } catch (e) { $("lavoro").innerHTML = riga("male", "no", e.message); $("aggiorna").disabled = false; }
 }
+const PASSI = ["Scarico i file nuovi", "Li installo, tenendo una copia di quelli di prima", "Riavvio il programma", "Controllo che funzioni tutto"];   // la «fase» di aggiorna.py
 async function segui() {                           // chiede a che punto siamo finche' non ha finito, anche mentre il programma e' chiuso
-  $("esito").innerHTML = ""; $("controlla").hidden = true; $("spegni").disabled = true;
-  let scritto = "";
-  const mostra = passo => {
-    if (passo === scritto) return;
-    scritto = passo;
-    $("lavoro").innerHTML = `<div id="avanzamento"><div class="gira"></div><div><p><b>${esc(passo)}</b></p><p class="piccolo">Non spegnere il PC. Questa pagina si aggiorna da sola.</p></div></div>`;
+  $("esito").innerHTML = ""; $("inizio-controllo").hidden = $("spiega").hidden = $("copie").hidden = true; $("spegni").disabled = true;
+  $("lavoro").innerHTML = `<div class="testata"><span class="tondo">${ico("giu")}</span><div><h2>Aggiornamento in corso</h2><p class="piccolo">Puoi lasciare aperta questa pagina: va avanti da sola.</p></div><span id="tempo" aria-hidden="true"></span></div>` +
+    `<ol class="passi">${PASSI.map((t, i) => `<li><span class="segno"></span><span class="testo"><b>${t}</b><small></small></span></li>`).join("")}</ol>` +
+    '<p class="avviso">Non spegnere il PC. Se qualcosa va storto torna da sola la versione di prima.</p>';
+  let scritto = "", inizio = Date.now();
+  const mostra = (passo, fase = 0) => {
+    if (passo + fase === scritto) return;
+    scritto = passo + fase;
+    [...document.querySelectorAll(".passi li")].forEach((li, i) => {
+      li.className = i < fase ? "fatto" : i === fase ? "ora" : "";
+      if (i === fase) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+      li.firstChild.innerHTML = i < fase ? ico("si") : i === fase ? "" : i + 1;
+      li.querySelector("small").textContent = i === fase ? passo : "";
+    });
   };
+  const orologio = setInterval(() => {
+    const s = Math.max(0, Math.round((Date.now() - inizio) / 1000));
+    if ($("tempo")) $("tempo").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }, 500);
+  const chiudi = (...x) => { clearInterval(orologio); fine(...x); };
   mostra("Preparo l’aggiornamento…");
   let muto = 0;
   for (;;) {
@@ -214,20 +270,43 @@ async function segui() {                           // chiede a che punto siamo f
       if (r.ok) s = await r.json();
     } catch {}
     if (!s || !s.stato) {                          // si sta riavviando (dal NAS puo' volerci qualche minuto)
-      if (++muto > 600) { fine("❌ Il programma non risponde. Riaprilo con AVVIA.bat.", []); return; }
+      if (++muto > 600) { chiudi(false, "Il programma non risponde. Riaprilo con AVVIA.bat.", []); return; }
       continue;
     }
     muto = 0;
-    if (s.stato === "lavoro") mostra(s.passo);
-    else { fine((s.stato === "fatto" ? "✅ " : "❌ ") + s.messaggio, s.fatti || []); return; }
+    if (s.inizio) inizio = s.inizio * 1000;
+    if (s.stato === "lavoro") mostra(s.passo, s.fase);
+    else { chiudi(s.stato === "fatto", s.messaggio, s.fatti || []); return; }
   }
 }
-function fine(testo, fatti) {
+function fine(bene, testo, fatti) {
   $("spegni").disabled = false;
-  $("lavoro").innerHTML = `<p><b>${esc(testo)}</b></p>` + (fatti.length ? "<ul>" + fatti.map(f => `<li>${esc(f)}</li>`).join("") + "</ul>" : "") +
-    '<p><button id="ricarica">Ricarica la pagina</button></p>';
+  $("lavoro").innerHTML = `<div class="testata"><span class="tondo${bene ? "" : " male"}">${ico(bene ? "si" : "attento")}</span><div><h2>${bene ? "Fatto" : "Aggiornamento non riuscito"}</h2><p>${esc(testo)}</p></div></div>` +
+    (fatti.length ? '<ul class="elenco-fatti">' + fatti.map(f => `<li>${ico("si")}<span>${esc(f)}</span></li>`).join("") + "</ul>" : "") +
+    `<button id="ricarica">${ico("ricarica")}Ricarica la pagina</button>`;
   $("ricarica").onclick = () => location.reload();
 }
+const peso = b => b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.max(1, Math.round(b / 1e3)) + " kB";
+function mostraCopie(copie) {
+  $("copie").hidden = !copie.length;
+  if (!copie.length) return;
+  const cosa = n => n.startsWith("modello") ? "Modello" : n.startsWith("privacy") ? "Privacy Filter" : "Programma", quando = n => giorno(n.match(/\d{4}-\d\d-\d\d/)[0]);
+  const totale = peso(copie.reduce((a, c) => a + c.byte, 0));
+  $("copie").querySelector("ul").innerHTML = copie.map(c => `<li><span>${cosa(c.nome)}, copia del ${quando(c.nome)}</span><span>${peso(c.byte)}</span></li>`).join("");
+  $("elimina-copie").innerHTML = ico("cestino") + `${copie.length === 1 ? "Elimina la copia" : "Elimina le copie"} (${totale})`;
+  $("elimina-copie").onclick = async () => {
+    if (!confirm(`${copie.length === 1 ? "Elimino la copia" : "Elimino le " + copie.length + " copie"} delle versioni di prima (${totale})?\n\nNon finiscono nel cestino: dopo non si può più tornare alla versione precedente.`)) return;
+    $("elimina-copie").disabled = true;
+    let errore = "";
+    try {
+      const r = await (await fetch("/aggiornamenti/elimina_copie", { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: JSON.stringify({ nomi: copie.map(c => c.nome) }) })).json();
+      if (r.errore) errore = r.errore; else { mostraCopie(r); if (r.length) errore = "Qualche file è in uso: chiudi le finestre aperte su quelle cartelle e riprova."; }
+    } catch (e) { errore = e.message; }
+    $("elimina-copie").disabled = false;
+    $("esito-copie").innerHTML = errore ? riga("male", "no", errore) : "";
+  };
+}
+fetch("/aggiornamenti/copie").then(r => r.json()).then(c => { if (!$("inizio-controllo").hidden) mostraCopie(c); }).catch(() => {});
 fetch("/aggiornamenti/stato").then(r => r.json()).then(s => { if (s.stato === "lavoro") segui(); }).catch(() => {});
 </script>
 <script src="/schermo.js"></script>

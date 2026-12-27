@@ -130,6 +130,7 @@ def testo(id_, n):
     for x0, y0, x1, y1, w, blocco, linea, _ in p.get_text("words")[:20000]:
         if (blocco, linea) != prima:
             riga, prima = riga + 1, (blocco, linea)
+        w = w.replace("\xad", "-")                # molti PDF scrivono cosi' il trattino: si vede, ma copiandolo sparirebbe
         parole.append([w, round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2), riga])
     try:
         link = _link(p)

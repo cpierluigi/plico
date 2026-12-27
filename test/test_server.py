@@ -24,6 +24,12 @@ class Server(unittest.TestCase):
             self.assertIn("errore", json.loads(r[2]))
         self.assertEqual(os.listdir(self.p.uscita.name), [])
 
+    def test_copie_vecchie(self):
+        self.assertEqual(self.p.chiedi("/aggiornamenti/elimina_copie", {"nomi": ["test"]})[0], 403)
+        self.assertIsInstance(json.loads(self.p.chiedi("/aggiornamenti/copie")[2]), list)
+        self.p.chiedi("/aggiornamenti/elimina_copie", {"nomi": ["test"]}, **NOSTRA)
+        self.assertTrue(os.path.exists(__file__))          # una cartella qualsiasi non si elimina
+
     def test_piu_pdf_insieme(self):
         import shutil
         import finti
