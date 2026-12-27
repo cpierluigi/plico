@@ -21,7 +21,6 @@ set "PY=%ANON_VENV%\Scripts\python.exe"
 INSTALLA = COMUNE + r'''echo.
 echo  === Installazione Plico - Editor PDF ===
 echo  Servono Python (se manca lo installo io) e internet, solo questa volta (5-15 minuti).
-echo  L'ambiente va in: %ANON_VENV%
 echo.
 set "PYBASE="
 set "NORMALE=not"
@@ -41,7 +40,7 @@ call :nuova "%ProgramFiles%\Python315\python.exe"
 if not defined PYBASE goto senza_python
 "%PYBASE%" -c "import sys; sys.exit('WindowsApps' not in sys.base_prefix)" >nul 2>nul || goto python_ok
 :store
-echo  Uso il Python del Microsoft Store: l'ambiente va nella cartella "Anonimizzatore_dati" dell'utente.
+echo  Uso il Python del Microsoft Store che c'e' gia'.
 if /i not "%ANON_VENV%"=="%LOCALAPPDATA%\Anonimizzatore_personale\venv" goto python_ok
 set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
 set "ANON_VENV=%USERPROFILE%\Anonimizzatore_dati\venv"
@@ -66,6 +65,8 @@ pause
 popd
 exit /b 1
 :python_ok
+echo  Le librerie di Plico vanno in: %ANON_VENV%
+echo.
 if not exist "%PY%" "%PYBASE%" -m venv "%ANON_VENV%" || goto errore_ambiente
 if not exist "%PY%" goto errore_ambiente
 rem Se l'ambiente esiste ma e' senza pip (installazione interrotta), lo ripara o lo rifa'
