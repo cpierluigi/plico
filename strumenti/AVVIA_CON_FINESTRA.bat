@@ -12,6 +12,14 @@ if not defined ANON_DATI (
 )
 if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
+rem Versione portatile: Python e dati stanno nella cartella del programma, sul PC non resta niente
+set "ANON_PORTATILE="
+if exist "%~dp0..\python\python.exe" (
+  set "ANON_PORTATILE=1"
+  set "ANON_DATI=%~dp0..\dati"
+  set "ANON_VENV=%~dp0..\python"
+  set "PY=%~dp0..\python\python.exe"
+)
 title Plico - Editor PDF: avvio...
 if not exist "%PY%" (
   echo  Su questo PC manca l'installazione: parte INSTALLA.bat ^(una volta sola^).

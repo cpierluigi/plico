@@ -7,6 +7,7 @@ Tutto su questo PC, senza mandare nulla su internet:
   /sblocca        -> copia di un PDF senza password e senza blocchi
   /pulisci        -> togliere i dati nascosti (autore, commenti, revisioni, allegati…) da PDF e Word
   /immagini       -> PDF in immagini e foto (raddrizzate) in PDF
+  /leggi          -> lettore: pagine, ricerca, indice, segnalibri, recenti, stampa
   /modifica       -> modifica PDF: testo, immagini, firma, filigrana, pagine (sposta, estrai, ritaglia), Word ed Excel
   /moduli         -> prepara modulo: PDF con campi compilabili (caratteri, dimensioni, interlinea)
   /aggiornamenti  -> cercare versioni nuove e installarle (internet solo quando premi il pulsante)
@@ -17,7 +18,9 @@ Si avvia con AVVIA.bat. Indirizzo: http://127.0.0.1:8771
 import base64
 import json
 import os
+import shutil
 import sys
+import tempfile
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -39,11 +42,13 @@ import pulisci  # noqa: E402
 import sblocca  # noqa: E402
 import immagini  # noqa: E402
 import modifica  # noqa: E402
+import leggi  # noqa: E402
 import esporta  # noqa: E402
 import moduli  # noqa: E402
 import bozze  # noqa: E402
 import elenco  # noqa: E402
 import schermo  # noqa: E402
+import cartella_dati  # noqa: E402
 import collegamento  # noqa: E402
 from versione import VERSIONE  # noqa: E402
 import salva_pdf  # noqa: E402
@@ -52,8 +57,20 @@ stato = {"pronto": False, "errore": None, "opf": None, "versioni": []}
 blocco = threading.Lock()
 
 
+def _vocabolario():
+    """Il vocabolario del modello (3,5 MB) sta con i dati del programma: nella cartella temporanea, dove lo mette la libreria,
+    Windows prima o poi lo cancella, e senza internet il modello non partirebbe piu'."""
+    qui = cartella_dati.cartella() / "vocabolario"
+    if "TIKTOKEN_CACHE_DIR" not in os.environ:
+        prima = Path(tempfile.gettempdir()) / "data-gym-cache"
+        if prima.is_dir() and not qui.is_dir():
+            shutil.copytree(prima, qui)
+        os.environ["TIKTOKEN_CACHE_DIR"] = str(qui)
+
+
 def carica_modello():
     try:
+        _vocabolario()
         from opf import OPF
         m = OPF(model=str(MODELLO), device="cpu")
         m.redact("Prova di avvio: Mario Rossi, mario@example.com")  # scalda il modello
@@ -74,6 +91,8 @@ class Gestore(BaseHTTPRequestHandler):
 
     def _invia(self, codice, corpo, tipo="application/json; charset=utf-8", extra=None):
         dati = corpo.encode("utf-8") if isinstance(corpo, str) else corpo
+        if codice == 403 and self.command == "POST" and not getattr(self, "_letto", False):
+            self._leggi(0)                       # rifiutata senza leggerla: Windows chiuderebbe la connessione prima della risposta
         self.send_response(codice)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(dati)))
@@ -101,6 +120,7 @@ class Gestore(BaseHTTPRequestHandler):
                     break
                 resto -= len(pezzo)
             return None
+        self._letto = True
         return self.rfile.read(n)
 
     def _leggi_json(self, massimo):
@@ -132,15 +152,17 @@ class Gestore(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
                   "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/sblocca": "sblocca.html", "/immagini": "immagini.html",
-                  "/modifica": "modifica.html", "/moduli": "moduli.html"}
+                  "/modifica": "modifica.html", "/leggi": "leggi.html", "/moduli": "moduli.html"}
         if url.path in ("/favicon.ico", "/logo.png"):
             return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/leggi.js", "/interfaccia.css", "/leggi.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
             except FileNotFoundError:
                 return self._invia(404, "{}")
+        if url.path in ("/leggi/pagina", "/leggi/pdf"):
+            return self._leggi_pagina(url)
         if url.path in pagine:
             try:
                 # il numero accanto al titolo, uguale in tutte le pagine (versione.py)
@@ -271,6 +293,8 @@ class Gestore(BaseHTTPRequestHandler):
                 else:
                     dati, info = immagini.bianco(r.get("formato", "a4"), bool(r.get("orizzontale")), r.get("pagine", 1))
                 return self._file(dati, "nuovo.pdf", "application/pdf", info)
+            if self.path.startswith("/leggi/"):
+                return self._lettore()
             if self.path == "/modifica/carica":
                 return self._json(200, modifica.carica(self._nome(), self._leggi_o_errore(), self._id_richiesto()))
             if self.path in ("/modifica/sfondo", "/modifica/figura"):
@@ -386,6 +410,39 @@ class Gestore(BaseHTTPRequestHandler):
         """Solo dalla nostra pagina: un altro sito aperto nel browser non puo' mandare questa intestazione."""
         porta = self.server.server_port
         return self.headers.get("X-Anonimizzatore") == "1" and self.headers.get("Host") in (f"127.0.0.1:{porta}", f"localhost:{porta}")
+
+    def _leggi_pagina(self, url):
+        """Un'immagine o il PDF intero per la stampa: li chiede il browser da solo, il codice del file fa da permesso."""
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        try:
+            if url.path.endswith("pdf"):
+                return self._invia(200, leggi.pdf(q.get("id")), "application/pdf", {"X-Content-Type-Options": "nosniff"})
+            return self._invia(200, leggi.immagine(q.get("id"), int(q.get("n", 0)), float(q.get("z", 1))), "image/jpeg")
+        except salva_pdf.Scaduto as e:
+            self._invia(404, json.dumps({"errore": str(e)}, ensure_ascii=False), extra={"X-Scaduto": "1"})
+        except Exception as e:                   # pagina rovinata: la pagina web lo scrive al suo posto
+            self._invia(422, json.dumps({"errore": f"Pagina non leggibile ({type(e).__name__})."}, ensure_ascii=False))
+
+    def _lettore(self):
+        if self.path == "/leggi/carica":
+            dati = self._leggi_o_errore()
+            return self._json(200, leggi.carica(self._nome(), dati, self._id_richiesto()))
+        r = self._leggi_json(80 * 1024 * 1024)
+        id_, cosa = r.get("id"), self.path.rsplit("/", 1)[1]
+        if cosa == "testo":
+            return self._json(200, leggi.testo(id_, r.get("pagina", 0)))
+        if cosa == "cerca":
+            return self._json(200, leggi.cerca(id_, r.get("testo"), r.get("da")))
+        if cosa == "scansioni":
+            return self._json(200, leggi.scansioni(id_, r.get("da")))
+        if cosa == "riconosci":
+            return self._json(200, leggi.riconosci(id_, r.get("pagina", 0)))
+        if cosa == "ricercabile":
+            dati, info = leggi.rendi_ricercabile(id_, r.get("letto"))
+            return self._file(dati, "documento.pdf", "application/pdf", info)
+        if cosa == "comoda":
+            return self._json(200, {"html": leggi.comoda(id_)})
+        self._invia(404, "{}")
 
     def _id_richiesto(self):
         id_ = self.headers.get("X-Id")

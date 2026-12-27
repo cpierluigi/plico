@@ -11,6 +11,7 @@ choice /c 12 /n /m "  Scegli 1 o 2: "
 set "PYZ=python"
 for %%D in (Anonimizzatore_dati Plico_dati) do if exist "%USERPROFILE%\%%D\venv\Scripts\python.exe" set "PYZ=%USERPROFILE%\%%D\venv\Scripts\python.exe"
 if exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" set "PYZ=%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe"
+if exist "%~dp0..\python\python.exe" set "PYZ=%~dp0..\python\python.exe"
 if errorlevel 2 ("%PYZ%" crea_zip.py con_modello) else ("%PYZ%" crea_zip.py)
 pause
 popd

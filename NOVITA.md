@@ -1,5 +1,11 @@
 # Novità di Plico
 
+- **Versione 1.14**: c'è un nuovo strumento, **Leggi**: un lettore di PDF. Le pagine scorrono una sotto l'altra, da sole, a due a due o come un libro; si ingrandiscono, si girano e si leggono a schermo intero, su carta bianca, seppia o scura.
+- In Leggi trovi una parola in tutto il documento, selezioni e copi il testo, segui i link, usi l'indice e le miniature, metti segnalibri, stampi. Le pagine fotografate si possono far leggere, per cercarci dentro.
+- **File recenti**: riapri un PDF e riparti dalla pagina a cui eri arrivato. L'elenco resta solo sul tuo PC, si svuota con un clic e si può spegnere.
+- Da Leggi passi a Modifica, e agli altri strumenti, con lo stesso PDF.
+- Il vocabolario del modello resta con i dati del programma: Anonimizza parte senza internet anche dopo una pulizia dei file temporanei di Windows.
+- Dopo un aggiornamento riuscito resta solo l'ultima copia dei file di prima (_vecchio_…): le più vecchie si cancellano da sole.
 - **Versione 1.13**: la cartella del programma si chiama **Plico**. Quella vecchia, «Anonimizzatore», viene rinominata dall'installatore con dentro le liste e il modello; una copia sul NAS può tenere il nome che ha.
 - Il progetto su GitHub ora si chiama «plico». Gli indirizzi di prima continuano a funzionare.
 - Durante l'installazione si legge la cartella giusta in cui vanno le librerie.

@@ -4,6 +4,7 @@ Uso: python crea_zip.py [con_modello]
 """
 import datetime
 import os
+import re
 import sys
 import tempfile
 import zipfile
@@ -16,10 +17,9 @@ con_modello = len(sys.argv) > 1 and sys.argv[1] == "con_modello"
 desktop = Path(os.environ.get("USERPROFILE", str(Path.home()))) / "Desktop"
 cartella = desktop if desktop.exists() else QUI.parent
 nome = f"Plico_{VERSIONE}_{datetime.datetime.now():%Y-%m-%d_%H%M%S}{'_con_modello' if con_modello else ''}.zip"
-destinazione = cartella / nome
 FILE_PRINCIPALI = ["app.py", "versione.py", "cartella_dati.py", "passaggio.js", "bozze.py", "bozze.js", "elenco.py", "elenco.js", "interfaccia.js", "schermo.js", "aspetto.js", "password.js", "firma.js", "menu.js", "nascosti.py", "sblocca.py", "sblocca.html", "schermo.py", "collegamento.py", "icona.ico", "logo.png", "interfaccia.css", "documenti.py", "comprimi.py", "gruppo.py", "lettura.py", "diapositive.py", "aggiornamenti.py", "aggiorna.py", "crea_zip.py",
                    "regole_privacy.py", "scarica_modello.py", "anonimizza.html", "comprimi.html", "aggiornamenti.html",
-                   "unisci.py", "pulisci.py", "immagini.py", "spezza_testo.py", "lingue_ocr.py", "lettore.py", "salva_pdf.py", "modifica.py", "oggetti.py", "paragrafi.py", "fogli.py", "ricercabile.py", "esporta.py", "modifica.html", "moduli.py", "moduli.html", "unisci.html", "pulisci.html", "immagini.html",
+                   "unisci.py", "pulisci.py", "immagini.py", "spezza_testo.py", "lingue_ocr.py", "lettore.py", "salva_pdf.py", "modifica.py", "oggetti.py", "paragrafi.py", "fogli.py", "ricercabile.py", "esporta.py", "modifica.html", "leggi.py", "leggi.html", "leggi.js", "leggi.css", "moduli.py", "moduli.html", "unisci.html", "pulisci.html", "immagini.html",
                    "AVVIA.bat", "strumenti/AVVIA_CON_FINESTRA.bat", "INSTALLA.bat", "strumenti/AGGIORNA.bat", "strumenti/CREA_ZIP.bat", "LEGGIMI.txt", "crea_bat.py"]
 LEGALI = ["LICENSE", "AVVISI_LEGALI.md", "README.md",          # dalla cartella «pubblico»
           "installa.ps1", "disinstalla.ps1", "strumenti/SCARICA_E_INSTALLA.bat", "strumenti/DISINSTALLA.bat"]
@@ -79,37 +79,42 @@ def contenuto():
     return percorsi
 
 
-files = contenuto()
-versione = QUI / ".versione-github"
-if versione.is_file() and versione.resolve() == versione:
-    import re
-    rev = versione.read_bytes()
-    if re.fullmatch(rb"[0-9a-f]{40}[\r\n]*", rev):
-        files.append((versione, ".versione-github"))
-totale = 0
-with tempfile.TemporaryDirectory(dir=cartella) as area:
-    tmp = Path(area) / "in_preparazione.zip"
-    with zipfile.ZipFile(tmp, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        for p, relativo in files:
-            metodo = zipfile.ZIP_STORED if p.suffix == ".safetensors" else zipfile.ZIP_DEFLATED
-            z.write(p, "Anonimizzatore/" + relativo, compress_type=metodo)
-            totale += p.stat().st_size
-    with zipfile.ZipFile(tmp) as z:
-        if z.namelist() != ["Anonimizzatore/" + f for _, f in files] or z.testzip() is not None:
-            raise SystemExit("Verifica dello ZIP fallita.")
-    n = 2
-    while True:
-        try:
-            # Su Windows rename fallisce se il nome esiste già.
-            if sys.platform == "win32":
-                tmp.rename(destinazione)
-            else:
-                os.link(tmp, destinazione)
-            break
-        except FileExistsError:
-            destinazione = cartella / nome.replace(".zip", f"_{n}.zip")
-            n += 1
-print(f"\n  Creato: {destinazione}")
-print(f"  Dimensione: {destinazione.stat().st_size / 1e6:.1f} MB (file originali {totale / 1e6:.1f} MB)")
-print("  Sul nuovo PC: estrai lo zip e fai doppio clic su AVVIA.bat"
-      + ("" if con_modello else " (la prima volta riscarica il modello, serve internet)."))
+def main():
+    destinazione = cartella / nome
+    files = contenuto()
+    versione = QUI / ".versione-github"
+    if versione.is_file() and versione.resolve() == versione:
+        rev = versione.read_bytes()
+        if re.fullmatch(rb"[0-9a-f]{40}[\r\n]*", rev):
+            files.append((versione, ".versione-github"))
+    totale = 0
+    with tempfile.TemporaryDirectory(dir=cartella) as area:
+        tmp = Path(area) / "in_preparazione.zip"
+        with zipfile.ZipFile(tmp, "x", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+            for p, relativo in files:
+                metodo = zipfile.ZIP_STORED if p.suffix == ".safetensors" else zipfile.ZIP_DEFLATED
+                z.write(p, "Anonimizzatore/" + relativo, compress_type=metodo)
+                totale += p.stat().st_size
+        with zipfile.ZipFile(tmp) as z:
+            if z.namelist() != ["Anonimizzatore/" + f for _, f in files] or z.testzip() is not None:
+                raise SystemExit("Verifica dello ZIP fallita.")
+        n = 2
+        while True:
+            try:
+                # Su Windows rename fallisce se il nome esiste già.
+                if sys.platform == "win32":
+                    tmp.rename(destinazione)
+                else:
+                    os.link(tmp, destinazione)
+                break
+            except FileExistsError:
+                destinazione = cartella / nome.replace(".zip", f"_{n}.zip")
+                n += 1
+    print(f"\n  Creato: {destinazione}")
+    print(f"  Dimensione: {destinazione.stat().st_size / 1e6:.1f} MB (file originali {totale / 1e6:.1f} MB)")
+    print("  Sul nuovo PC: estrai lo zip e fai doppio clic su AVVIA.bat"
+          + ("" if con_modello else " (la prima volta riscarica il modello, serve internet)."))
+
+
+if __name__ == "__main__":
+    main()

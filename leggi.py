@@ -1,0 +1,202 @@
+"""Leggi: il lettore di PDF. Mostra le pagine senza cambiare niente nel file.
+
+Il PDF resta in memoria qui (un'ora dall'ultimo uso); la pagina web chiede una pagina alla volta, quindi non ci sono limiti
+sul numero di pagine. Coordinate in punti, origine in alto a sinistra, pagina gia' raddrizzata, come in modifica.py.
+"""
+import time
+import uuid
+
+from modifica import _pagina, _semplice, _serializza_pdf, _trova
+
+DURATA = 3600
+MAX_COMODA = 300         # pagine: la lettura comoda ricostruisce i paragrafi di tutto il documento
+MAX_TROVATI = 2000
+PAUSA = .6               # secondi: poi la ricerca restituisce quello che ha e la pagina chiede il seguito
+file_caricati = {}       # id -> {"nome", "pdf", "caricato", "doc" (aperto alla prima richiesta)}
+
+
+def _chiudi(info):
+    doc = info.pop("doc", None)
+    if doc is not None:
+        doc.close()
+
+
+def _pulisci_vecchi():
+    for k in [k for k, v in file_caricati.items() if time.time() - v["caricato"] > DURATA]:
+        _chiudi(file_caricati.pop(k))
+
+
+def _info(id_):
+    import salva_pdf
+    info = file_caricati.get(id_)
+    if info is None:
+        raise salva_pdf.Scaduto()
+    info["caricato"] = time.time()
+    return info
+
+
+def _doc(id_):
+    """Il documento da mostrare. Resta aperto: con un PDF lungo riaprirlo a ogni pagina sarebbe lento."""
+    import salva_pdf
+    info = _info(id_)
+    if "doc" not in info:
+        info["doc"] = salva_pdf.apri(info["pdf"], info["nome"])
+    return info["doc"]
+
+
+def _indice(doc):
+    """[[livello, titolo, pagina], …]; un indice rovinato non impedisce di leggere."""
+    try:
+        return [[int(v[0]), " ".join(str(v[1]).split())[:300] or "…", int(v[2]) - 1] for v in doc.get_toc()[:5000] if 0 < int(v[2]) <= len(doc)]
+    except Exception:
+        return []
+
+
+@_serializza_pdf
+def carica(nome, dati, id_=None):
+    import salva_pdf
+    _pulisci_vecchi()
+    if not nome.lower().endswith(".pdf"):
+        raise ValueError(f"«{nome}»: qui si aprono solo i PDF.")
+    doc = salva_pdf.apri(dati, nome)
+    fogli = []
+    for n in range(len(doc)):
+        try:
+            r = doc[n].rect
+            fogli.append([round(max(r.width, 1), 2), round(max(r.height, 1), 2)])
+        except Exception:                        # una pagina rovinata: le altre si leggono
+            fogli.append([595, 842])
+    meta = doc.metadata or {}
+    id_ = id_ or uuid.uuid4().hex[:12]
+    if id_ in file_caricati:
+        _chiudi(file_caricati[id_])
+    file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time(), "doc": doc}
+    return {"id": id_, "nome": nome, "pagine": fogli, "indice": _indice(doc), "peso": len(dati), "firmato": doc.get_sigflags() == 3,
+            "proprieta": {k: str(meta.get(v) or "")[:500] for k, v in (("titolo", "title"), ("autore", "author"), ("argomento", "subject"), ("creato", "creationDate"), ("programma", "creator"))}}
+
+
+@_serializza_pdf
+def immagine(id_, n, zoom):
+    """La pagina n come JPEG, con annotazioni e campi compilati."""
+    import pymupdf
+    p = _pagina(_doc(id_), n)
+    z = min(max(float(zoom), .05), 6, 3400 / max(p.rect.width, p.rect.height, 1))
+    return p.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False).tobytes("jpg", jpg_quality=90)
+
+
+def _link(p):
+    """[[x0, y0, x1, y1, dove, altezza], …]: dove = un indirizzo web o di posta, oppure il numero di una pagina."""
+    from pymupdf.utils import getLinkDict
+    out, voce, fine = [], p.first_link, time.time() + 1      # non get_links(): con decine di migliaia di link si ferma per minuti
+    while voce and len(out) < 3000 and time.time() < fine:
+        x, voce = getLinkDict(voce, p.parent), voce.next
+        r = x["from"]
+        if r.is_empty:
+            continue
+        if x["kind"] == 2 and str(x.get("uri", "")).lower().startswith(("http://", "https://", "mailto:")):
+            dove, y = x["uri"], None
+        elif x["kind"] in (1, 4) and isinstance(x.get("page"), int) and 0 <= x["page"] < len(p.parent):
+            dove, y = x["page"], round(x["to"].y, 1) if x.get("to") else None
+        else:                                    # file sul disco e programmi: un lettore non li apre
+            continue
+        out.append([*(round(v, 2) for v in r), dove, y])
+    return out
+
+
+@_serializza_pdf
+def testo(id_, n):
+    """Quello che sta sopra l'immagine: parole da selezionare [[parola, x0, y0, x1, y1, riga], …] e link."""
+    import ricercabile
+    p = _pagina(_doc(id_), n)
+    parole, riga, prima = [], -1, None
+    for x0, y0, x1, y1, w, blocco, linea, _ in p.get_text("words")[:20000]:
+        if (blocco, linea) != prima:
+            riga, prima = riga + 1, (blocco, linea)
+        parole.append([w, round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2), riga])
+    try:
+        link = _link(p)
+    except Exception:                            # link rovinati: il testo si legge lo stesso
+        link = []
+    return {"parole": parole, "link": link, "daLeggere": not parole and ricercabile.da_leggere(p)}
+
+
+def _a_pezzi(id_, da, fai):
+    """Le pagine da «da» in poi, finche' non passa troppo tempo: cosi' le altre richieste non restano ferme."""
+    doc, fine = _doc(id_), time.time() + PAUSA
+    n = max(0, int(da or 0))
+    while n < len(doc):
+        try:
+            basta = fai(_pagina(doc, n), n)
+        except Exception:                        # pagina rovinata
+            basta = False
+        n += 1
+        if basta or time.time() > fine:
+            break
+    return n if n < len(doc) else None
+
+
+@_serializza_pdf
+def cerca(id_, cosa, da=0):
+    """{"trovati": [[pagina, [riquadri], riga di testo], …], "segue": pagina da cui continuare o null}."""
+    cosa, trovati = "".join(_semplice(c) for c in " ".join(str(cosa or "").split())[:200]), []
+
+    def fai(p, n):
+        posti = _trova(p, cosa)
+        parole = p.get_text("words") if posti and len(trovati) < 500 else []
+        for riquadri in posti:
+            q = riquadri[0] if riquadri else [0, 0, 0, 0]
+            meta = (q[1] + q[3]) / 2                         # le parole intere vicine, sulla stessa riga
+            intorno = [w[4] for w in parole if w[1] < meta < w[3] and w[2] > q[0] - 110 and w[0] < q[2] + 190]
+            trovati.append([n, [[round(v, 2) for v in r] for r in riquadri], " ".join(intorno)[:160]])
+        return len(trovati) >= MAX_TROVATI
+    return {"segue": _a_pezzi(id_, da, fai) if cosa else None, "trovati": trovati}
+
+
+@_serializza_pdf
+def scansioni(id_, da=0):
+    """Le pagine fotografate, senza testo."""
+    import ricercabile
+    pagine = []
+    return {"segue": _a_pezzi(id_, da, lambda p, n: ricercabile.da_leggere(p) and pagine.append(n)), "pagine": pagine}
+
+
+@_serializza_pdf
+def riconosci(id_, n):
+    """Legge una pagina fotografata. Si parte sempre dal file com'e': quello aperto puo' avere pagine gia' raddrizzate."""
+    import ricercabile
+    import salva_pdf
+    info = _info(id_)
+    with salva_pdf.apri(info["pdf"], info["nome"]) as doc:
+        if not 0 <= int(n) < len(doc):
+            raise ValueError("Pagina inesistente.")
+        return {"righe": ricercabile.leggi(doc[int(n)])}
+
+
+@_serializza_pdf
+def rendi_ricercabile(id_, letto):
+    """Il PDF con il testo delle scansioni, invisibile: da qui in poi si legge questo."""
+    import ricercabile
+    import salva_pdf
+    info = _info(id_)
+    with salva_pdf.apri(info["pdf"], info["nome"]) as doc:
+        parole = ricercabile.scrivi(doc, {int(n): righe for n, righe in dict(letto or {}).items()})
+        dati = salva_pdf.salva(doc)
+    _chiudi(info)
+    info["pdf"] = dati
+    return dati, {"parole": parole}
+
+
+@_serializza_pdf
+def comoda(id_):
+    """Solo testo, immagini e tabelle, in una colonna."""
+    import lettura
+    import salva_pdf
+    info = _info(id_)
+    with salva_pdf.apri(info["pdf"], info["nome"]) as doc:
+        if len(doc) > MAX_COMODA:
+            raise ValueError(f"La lettura comoda arriva a {MAX_COMODA} pagine e questo PDF ne ha {len(doc)}: dividilo prima con «Pagine».")
+        return lettura.html(doc)[0]
+
+
+def pdf(id_):
+    return _info(id_)["pdf"]

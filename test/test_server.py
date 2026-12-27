@@ -47,7 +47,7 @@ class Server(unittest.TestCase):
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)
@@ -68,7 +68,7 @@ class Server(unittest.TestCase):
     def test_password(self):
         import base64
         chiuso = finti.protetto("segreta")
-        for x in ("/modifica/carica", "/moduli/carica", "/unisci/carica", "/pulisci/analizza", "/pulisci/crea", "/comprimi/pdf", "/immagini/da_pdf", "/sblocca/analizza"):
+        for x in ("/modifica/carica", "/leggi/carica", "/moduli/carica", "/unisci/carica", "/pulisci/analizza", "/pulisci/crea", "/comprimi/pdf", "/immagini/da_pdf", "/sblocca/analizza"):
             c, h, corpo = self.p.chiedi(x, chiuso, X_Nome="a.pdf", **NOSTRA)
             self.assertEqual((c, h["X-Serve-Password"]), (200, "1"), x)
             self.assertIn("password", json.loads(corpo)["errore"], x)
@@ -102,6 +102,22 @@ class Server(unittest.TestCase):
             self.assertRegex(r["id"], "^[0-9a-f]{12}$")
         c, h, corpo = self.p.chiedi("/moduli/crea", {"id": "0" * 12, "nome": "a.pdf", "campi": []})
         self.assertEqual(h["X-Scaduto"], "1")
+
+    def test_leggi(self):
+        chiedi = lambda cosa, d: json.loads(self.p.chiedi("/leggi/" + cosa, d, **NOSTRA)[2])
+        id_ = json.loads(self.p.chiedi("/leggi/carica", finti.lettera(), X_Nome="a.pdf", **NOSTRA)[2])["id"]
+        c, h, corpo = self.p.chiedi(f"/leggi/pagina?id={id_}&n=1&z=1")
+        self.assertEqual((c, h["Content-Type"], corpo[:2]), (200, "image/jpeg", b"\xff\xd8"))
+        self.assertEqual(self.p.chiedi(f"/leggi/pdf?id={id_}")[2][:5], b"%PDF-")
+        self.assertEqual(chiedi("testo", {"id": id_, "pagina": 1})["parole"][0][0], "Seconda")
+        self.assertEqual([t[0] for t in chiedi("cerca", {"id": id_, "testo": "pagina"})["trovati"]], [1, 2])
+        for x in (f"n=99&id={id_}", f"n=boh&id={id_}", f"z=boh&id={id_}"):
+            self.assertEqual(self.p.chiedi("/leggi/pagina?" + x)[0], 422, x)
+        for x in ("/leggi/pagina?id=000000000000&n=0", "/leggi/pdf?id=../app.py", "/leggi/pdf"):
+            c, h, _ = self.p.chiedi(x)
+            self.assertEqual((c, h["X-Scaduto"]), (404, "1"), x)
+        self.assertEqual(self.p.chiedi(f"/leggi/pdf?id={id_}", Host="sito.example")[0], 403)
+        self.assertEqual(self.p.chiedi("/leggi/testo", {"id": "0" * 12, "pagina": 0}, **NOSTRA)[1]["X-Scaduto"], "1")
 
     def test_bozze_solo_dalla_nostra_pagina(self):
         for azione in ("salva", "apri", "pdf", "elimina", "attivo"):

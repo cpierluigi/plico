@@ -122,9 +122,9 @@ body:not(.home) main :is(#zona,.zona[id])>svg{color:#00867c;flex-shrink:0}
 body:not(.home) main :is(#zona,.zona[id]) strong{font-size:17px}
 body:not(.home) main :is(#zona,.zona[id]) span{display:block;color:var(--muted);font-size:14px;margin-top:5px}
 body:not(.home) .pick{margin:0 0 0 auto;flex-shrink:0}
-body:is(.modifica,.moduli,.pulisci,.sblocca) main #zona{flex-direction:column;text-align:center;padding:34px;background:radial-gradient(ellipse at 50% 35%,#dff6f1,transparent 58%),#f5fcfb}
-body:is(.modifica,.moduli,.pulisci,.sblocca) main #zona .pick{margin:6px auto}
-body:is(.modifica,.moduli,.pulisci,.sblocca) main #zona strong{font-size:22px;letter-spacing:-.4px}
+body:is(.leggi,.modifica,.moduli,.pulisci,.sblocca) main #zona{flex-direction:column;text-align:center;padding:34px;background:radial-gradient(ellipse at 50% 35%,#dff6f1,transparent 58%),#f5fcfb}
+body:is(.leggi,.modifica,.moduli,.pulisci,.sblocca) main #zona .pick{margin:6px auto}
+body:is(.leggi,.modifica,.moduli,.pulisci,.sblocca) main #zona strong{font-size:22px;letter-spacing:-.4px}
 body main :is(#zona,.zona[id]):is(:hover,.sopra){border-color:#008779!important;box-shadow:inset 0 0 0 2px #48bba933;background-color:#e4f8f2!important}
 .spiega{margin-top:20px;font-size:14px;color:#425870;line-height:1.55}
 .spiega summary{font-weight:600;cursor:pointer;color:#006e65}

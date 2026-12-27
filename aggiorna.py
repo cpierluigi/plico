@@ -298,10 +298,17 @@ def nome_nuovo(base):
     return p
 
 
+def togli_copie_vecchie():
+    """Dopo un aggiornamento riuscito basta l'ultima copia dei file di prima. Solo cartelle col nome esatto che diamo noi."""
+    copie = sorted((p for p in QUI.iterdir() if p.is_dir() and re.fullmatch(r"_vecchio_\d{4}-\d\d-\d\d_\d{6}(_\d+)?", p.name)), key=lambda p: p.name)
+    for p in copie[:-1]:
+        shutil.rmtree(p, ignore_errors=True)
+
+
 def _intoccabile(rel):
     """Dati dell'utente e parti che hanno un loro aggiornamento."""
     primo = rel.parts[0].lower()
-    return (primo in ("modello", ".git", "venv") or primo.startswith(("liste_personali", "lingue_ocr.json", "_vecchio_"))
+    return (primo in ("modello", ".git", "venv", "python", "dati") or primo.startswith(("liste_personali", "lingue_ocr.json", "_vecchio_"))
             or (primo == "tessdata" and (QUI / rel).exists())
             or (primo == "privacy-filter" and (QUI / "privacy-filter" / "pyproject.toml").exists()))
 
@@ -370,6 +377,8 @@ def scambia(nuovo, nome, annulla):
 
 
 def pip(*argomenti):
+    if os.environ.get("ANON_PORTATILE"):         # il Python portatile non vede gli ambienti provvisori di pip: usa gli attrezzi che ha dentro
+        argomenti = ("--no-build-isolation", *argomenti)
     r = subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *argomenti], cwd=tempfile.gettempdir(),
                        capture_output=True, stdin=subprocess.DEVNULL, creationflags=SENZA_FINESTRA)
     if r.returncode:
@@ -478,6 +487,9 @@ def lavora(sha, cosa):
             di("Riavvio il programma…")
         verifica(errore_prima, cosa)
         annulla.clear()
+        if src:
+            with contextlib.suppress(OSError):
+                togli_copie_vecchie()
         di("Finito.", stato="fatto", fatti=fatti, messaggio="Aggiornamento completato.")
         return True
     except Exception as e:

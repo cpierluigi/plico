@@ -44,6 +44,8 @@ def crea(forza=False):
     prova = os.environ.get("ANONIMIZZATORE_COLLEGAMENTI")          # nei test: mai il Desktop vero
     if os.name != "nt" or (os.environ.get("ANONIMIZZATORE_NO_BROWSER") == "1" and not prova):
         return []
+    if os.environ.get("ANON_PORTATILE") and not forza:             # la portatile non lascia niente sul PC, se non glielo chiedi
+        return []
     try:
         dati = cartella_dati.cartella()
         segno = dati / "collegamenti.json"

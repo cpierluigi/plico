@@ -12,6 +12,15 @@ if not defined ANON_DATI (
 )
 if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
+rem Versione portatile: Python e dati stanno nella cartella del programma, sul PC non resta niente
+set "ANON_PORTATILE="
+if exist "%~dp0python\python.exe" (
+  set "ANON_PORTATILE=1"
+  set "ANON_DATI=%~dp0dati"
+  set "ANON_VENV=%~dp0python"
+  set "PY=%~dp0python\python.exe"
+)
+if defined ANON_PORTATILE echo  Questa e' la versione portatile: non serve installare niente, apri AVVIA.bat. & pause & popd & exit /b 0
 echo.
 echo  === Installazione Plico - Editor PDF ===
 echo  Servono Python (se manca lo installo io) e internet, solo questa volta (5-15 minuti).

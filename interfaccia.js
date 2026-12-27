@@ -50,6 +50,7 @@ if(page==='home'){
  $('#crea').textContent='Crea e scarica la copia anonima';
 }
 const descrizioni={
+ leggi:['Leggi un PDF','Sfoglia, cerca, copia il testo e riprendi da dove eri arrivato. Il file non viene cambiato.'],
  modifica:['Modifica PDF','Correggi testo e immagini, organizza le pagine e aggiungi la tua firma.'],
  moduli:['Prepara un modulo','Rileva i campi, regola il testo e prova la compilazione prima di salvare.'],
  comprimi:['Comprimi PDF','Scegli il livello di qualità prima di aprire il file.'],
@@ -69,7 +70,7 @@ if(config){
  $('main').prepend(intro);
 }
 const folder=icon('M3 19v-14h7l2 3h9v3M3 19l3-8h16l-3 8z');
-const grande=['modifica','moduli','pulisci','sblocca'].includes(page);
+const grande=['leggi','modifica','moduli','pulisci','sblocca'].includes(page);
 if(grande){
  const box=$('#zona').parentNode;
  const p=box.querySelector('p');
@@ -88,7 +89,7 @@ for(const z of all('#zona, #zona-foto, #zona-pdf')){
    const titolo=foto?'Trascina qui le foto':sezione==='pagine'?'Trascina qui PDF o immagini':page==='pulisci'?'Trascina qui i documenti':page==='sblocca'?'Trascina qui i PDF protetti':page==='comprimi'?'Trascina qui uno o più PDF':'Trascina qui un PDF';
    const simbolo=grande?art:icon('M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',26);
    z.innerHTML=simbolo+'<div><strong>'+titolo+'</strong><span></span></div><div class="pick">'+folder+(multi?'Scegli file':'Scegli PDF')+'</div>';
-   z.querySelector('span').textContent=({moduli:'PDF fino a 60 pagine',modifica:'PDF fino a 300 pagine',pulisci:'PDF e Word (.docx) · Anche più file insieme',sblocca:'Anche più file insieme',comprimi:'Fino a 300 MB l’uno',pagine:'PDF, JPG e PNG · Anche più file insieme'})[sezione]||(foto?'JPG e PNG · Anche più foto insieme':desc);
+   z.querySelector('span').textContent=({leggi:'Fino a 300 MB, senza limite di pagine',moduli:'PDF fino a 60 pagine',modifica:'PDF fino a 300 pagine',pulisci:'PDF e Word (.docx) · Anche più file insieme',sblocca:'Anche più file insieme',comprimi:'Fino a 300 MB l’uno',pagine:'PDF, JPG e PNG · Anche più file insieme'})[sezione]||(foto?'JPG e PNG · Anche più foto insieme':desc);
  }
  z.setAttribute('role','button');z.tabIndex=0;
  z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();z.click()}});

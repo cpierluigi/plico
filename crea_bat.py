@@ -16,9 +16,18 @@ if not defined ANON_DATI (
 )
 if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
+rem Versione portatile: Python e dati stanno nella cartella del programma, sul PC non resta niente
+set "ANON_PORTATILE="
+if exist "%~dp0python\python.exe" (
+  set "ANON_PORTATILE=1"
+  set "ANON_DATI=%~dp0dati"
+  set "ANON_VENV=%~dp0python"
+  set "PY=%~dp0python\python.exe"
+)
 '''
 
-INSTALLA = COMUNE + r'''echo.
+INSTALLA = COMUNE + r'''if defined ANON_PORTATILE echo  Questa e' la versione portatile: non serve installare niente, apri AVVIA.bat. & pause & popd & exit /b 0
+echo.
 echo  === Installazione Plico - Editor PDF ===
 echo  Servono Python (se manca lo installo io) e internet, solo questa volta (5-15 minuti).
 echo.
@@ -163,7 +172,7 @@ if "%CARTELLA:~0,2%"=="\\" if exist "modello\config.json" (
 '''
 
 # AVVIA: senza finestra (pythonw). Il percorso completo (anche \\NAS\...) perche' popd toglie l'unita' temporanea.
-AVVIA_SENZA = AVVIA + r'''set "PYW=%ANON_VENV%\Scripts\pythonw.exe"
+AVVIA_SENZA = AVVIA + r'''set "PYW=%PY:~0,-4%w.exe"
 if not exist "%PYW%" set "PYW=%PY%"
 start "" /D "%CARTELLA%" "%PYW%" "%CARTELLA%app.py"
 popd
@@ -196,6 +205,7 @@ choice /c 12 /n /m "  Scegli 1 o 2: "
 set "PYZ=python"
 for %%D in (Anonimizzatore_dati Plico_dati) do if exist "%USERPROFILE%\%%D\venv\Scripts\python.exe" set "PYZ=%USERPROFILE%\%%D\venv\Scripts\python.exe"
 if exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" set "PYZ=%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe"
+if exist "%~dp0python\python.exe" set "PYZ=%~dp0python\python.exe"
 if errorlevel 2 ("%PYZ%" crea_zip.py con_modello) else ("%PYZ%" crea_zip.py)
 pause
 popd
@@ -275,7 +285,7 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      (internet solo in quel momento, nessun documento esce dal PC);
    - «Aggiorna tutto» le installa: il programma si chiude, salva una copia dei file che
      cambiano (_vecchio_<data>), si riapre e controlla di funzionare. Se qualcosa va storto
-     rimette la versione di prima. Liste, lingue e modello restano;
+     rimette la versione di prima. Resta solo l'ultima copia _vecchio_. Liste, lingue e modello restano;
    - strumenti\\AGGIORNA.bat fa la stessa cosa dalla finestra nera;
    - PyMuPDF e' tenuta alla 2.3, l'ultima provata a fondo. Le 2.x hanno un difetto che fa
      scivolare il testo dopo le cancellazioni: il programma lo corregge da solo (spezza_testo.py).
@@ -369,6 +379,21 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - usalo solo con documenti tuoi o che hai il diritto di modificare.
    I PDF con password si aprono anche negli altri strumenti: la password ti viene chiesta li'.
 
+10) 📖 LEGGI (http://127.0.0.1:8771/leggi)
+   - trascina un PDF: le pagine scorrono una sotto l'altra. L'originale non viene mai cambiato;
+   - in alto: numero di pagina, ingrandimento (anche Ctrl e la rotella), ricerca in tutto il documento
+     (Ctrl+F, poi Invio per la parola dopo), segnalibro, stampa (Ctrl+P), schermo intero;
+   - il primo pulsante a sinistra apre miniature, indice, segnalibri e parole trovate;
+   - trascina sulle parole per selezionarle, poi Ctrl+C per copiarle. I link funzionano, e dopo un salto
+     c'e' «Torna a pagina…»;
+   - «Vista»: due pagine affiancate o come un libro, carta seppia o scura, pagine girate, lettura comoda,
+     informazioni sul PDF;
+   - «Leggi le scansioni»: riconosce il testo delle pagine fotografate, per cercarlo e copiarlo;
+   - FILE RECENTI: riaprendo un PDF riparti da dove eri. Si ricordano nome, pagina e segnalibri, non il
+     contenuto, e solo in questo browser: «Svuota recenti» cancella l'elenco, la spunta lo spegne.
+     Con Firefox il file va scelto di nuovo, poi la pagina e' quella giusta;
+   - «Modifica» apre lo stesso PDF nello strumento 8.
+
 CONTINUARE CON LO STESSO PDF IN UN ALTRO STRUMENTO
    Con un PDF aperto clicca un'altra voce del menu (per esempio da Modifica a Moduli) e scegli
    «Continua con il PDF»: si apre una nuova scheda con una copia gia' aggiornata. Le due schede
@@ -415,7 +440,7 @@ CARTELLE
 
 def in_strumenti(testo):
     """I .bat che si usano di rado stanno in «strumenti»: per loro la cartella del programma e' quella sopra."""
-    return (testo.replace('pushd "%~dp0"', 'pushd "%~dp0.."').replace('call "%~dp0INSTALLA.bat"', 'call "%~dp0..\\INSTALLA.bat"')
+    return (testo.replace('pushd "%~dp0"', 'pushd "%~dp0.."').replace('%~dp0python', '%~dp0..\\python').replace('%~dp0dati', '%~dp0..\\dati').replace('call "%~dp0INSTALLA.bat"', 'call "%~dp0..\\INSTALLA.bat"')
             .replace('set "CARTELLA=%~dp0"', 'for %%I in ("%~dp0..") do set "CARTELLA=%%~fI\\"'))
 
 

@@ -69,6 +69,28 @@ class Installazione(unittest.TestCase):
             os.environ["ANON_DATI"] = r"C:\altra"
             self.assertEqual(bozze._cartella(), Path(r"C:\altra\bozze"))
 
+    def test_resta_solo_l_ultima_copia(self):
+        import aggiorna
+        with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as t:
+            t = Path(t)
+            for x in ("_vecchio_2026-01-02_101010", "_vecchio_2026-03-02_101010", "_vecchio_2026-03-02_101010_2", "_vecchio_mio", "modello_vecchio_2026-01-02_101010", "modello"):
+                (t / x).mkdir()
+                (t / x / "a.txt").write_text("a")
+            with mock.patch.object(aggiorna, "QUI", t):
+                aggiorna.togli_copie_vecchie()
+            self.assertEqual(sorted(x.name for x in t.iterdir()), ["_vecchio_2026-03-02_101010_2", "_vecchio_mio", "modello", "modello_vecchio_2026-01-02_101010"])
+
+    def test_vocabolario_fuori_dalla_cartella_temporanea(self):
+        import app
+        with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as t, mock.patch.dict(os.environ, {"ANON_DATI": str(Path(t) / "dati")}), \
+                mock.patch.object(tempfile, "gettempdir", lambda: t):
+            os.environ.pop("TIKTOKEN_CACHE_DIR", None)
+            (Path(t) / "data-gym-cache").mkdir()
+            (Path(t) / "data-gym-cache" / "abc").write_text("x")
+            app._vocabolario()
+            self.assertEqual((Path(os.environ["TIKTOKEN_CACHE_DIR"]) / "abc").read_text(), "x")
+            self.assertEqual(Path(os.environ["TIKTOKEN_CACHE_DIR"]), Path(t) / "dati" / "vocabolario")
+
     def test_bat_spostati(self):
         import app
         with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as t:
@@ -881,6 +903,44 @@ class Esporta(unittest.TestCase):
     def test_formato_sbagliato(self):
         with self.assertRaises(ValueError):
             self.fai(formato="exe")
+
+
+class Lettore(unittest.TestCase):
+    def test_migliaia_di_link_non_fermano(self):
+        import pymupdf
+        import leggi
+        with pymupdf.open(stream=finti.lettera(), filetype="pdf") as d:
+            uno = d.get_new_xref()
+            d.update_object(uno, "<</Type/Annot/Subtype/Link/Rect[72 700 200 720]/A<</S/URI/URI(https://sito.example/a)>>>>")
+            d.xref_set_key(d[0].xref, "Annots", "[" + f"{uno} 0 R " * 30000 + "]")
+            r = leggi.carica("a.pdf", d.tobytes())
+        inizio = time.time()
+        t = leggi.testo(r["id"], 0)
+        self.assertLess(time.time() - inizio, 10)
+        self.assertTrue(t["link"] and t["parole"][0][0] == "Gentile")
+
+    def test_link_indice_e_pagina_girata(self):
+        import pymupdf
+        import leggi
+        with pymupdf.open(stream=finti.lettera(), filetype="pdf") as d:
+            d[0].insert_link({"kind": pymupdf.LINK_GOTO, "from": pymupdf.Rect(72, 90, 200, 110), "page": 2, "to": pymupdf.Point(0, 100)})
+            d[0].insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(72, 120, 200, 140), "uri": "https://sito.example/a"})
+            d[0].insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(72, 150, 200, 170), "uri": "javascript:alert(1)"})
+            d[0].insert_link({"kind": pymupdf.LINK_LAUNCH, "from": pymupdf.Rect(72, 180, 200, 200), "file": "calc.exe"})
+            d.set_toc([[1, "Primo", 1], [2, "Dentro", 3]])
+            d[1].set_rotation(90)
+            dati = d.tobytes()
+        r = leggi.carica("a.pdf", dati)
+        self.assertEqual(r["indice"], [[1, "Primo", 0], [2, "Dentro", 2]])
+        self.assertGreater(r["pagine"][1][0], r["pagine"][1][1])              # girata: larga
+        self.assertEqual([x[4] for x in leggi.testo(r["id"], 0)["link"]], [2, "https://sito.example/a"])      # niente script ne' programmi
+        x0, y0, x1, y1 = leggi.testo(r["id"], 1)["parole"][0][1:5]
+        self.assertTrue(0 <= x0 < x1 <= r["pagine"][1][0] and 0 <= y0 < y1 <= r["pagine"][1][1])
+        self.assertEqual(leggi.cerca(r["id"], "")["trovati"], [])
+        n, riquadri, intorno = leggi.cerca(r["id"], "TERZA pagina")["trovati"][0]
+        self.assertEqual((n, intorno), (2, "Terza pagina del documento"))
+        self.assertIn("Gentile cliente", leggi.comoda(r["id"]))
+        self.assertEqual(leggi.pdf(r["id"]), dati)
 
 
 class LetturaEConfronto(unittest.TestCase):

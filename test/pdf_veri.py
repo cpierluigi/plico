@@ -45,7 +45,7 @@ def uno(percorso):
     import pymupdf
     pymupdf.TOOLS.mupdf_display_errors(False)
     pymupdf.TOOLS.mupdf_display_warnings(False)
-    import comprimi, esporta, modifica, moduli, pulisci, salva_pdf, sblocca, unisci
+    import comprimi, esporta, leggi, modifica, moduli, pulisci, salva_pdf, sblocca, unisci
     nome, dati = Path(percorso).name, Path(percorso).read_bytes()
     if not nome.lower().endswith(".pdf"):
         nome += ".pdf"
@@ -78,6 +78,14 @@ def uno(percorso):
     prova("apri", apri)
     if prima:
         prova("modifica", lambda: modifica.carica(nome, dati) and None)
+
+        def lettore():
+            r = leggi.carica(nome, dati)
+            for n in {0, len(r["pagine"]) - 1}:
+                leggi.immagine(r["id"], n, 1)
+                leggi.testo(r["id"], n)
+            leggi.cerca(r["id"], "the")
+        prova("leggi", lettore)
         prova("moduli", lambda: moduli.carica(nome, dati) and None)
         prova("comprimi", lambda: uguale(comprimi.comprimi(dati)[0]))
 

@@ -12,6 +12,14 @@ if not defined ANON_DATI (
 )
 if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
+rem Versione portatile: Python e dati stanno nella cartella del programma, sul PC non resta niente
+set "ANON_PORTATILE="
+if exist "%~dp0python\python.exe" (
+  set "ANON_PORTATILE=1"
+  set "ANON_DATI=%~dp0dati"
+  set "ANON_VENV=%~dp0python"
+  set "PY=%~dp0python\python.exe"
+)
 title Plico - Editor PDF: avvio...
 if not exist "%PY%" (
   echo  Su questo PC manca l'installazione: parte INSTALLA.bat ^(una volta sola^).
@@ -40,7 +48,7 @@ if "%CARTELLA:~0,2%"=="\\" if exist "modello\config.json" (
   robocopy "modello" "%ANON_DATI%\modello" /E /NFL /NDL /NJH /NJS /NP >nul
   if exist "%ANON_DATI%\modello\config.json" set "ANONIMIZZATORE_MODELLO=%ANON_DATI%\modello"
 )
-set "PYW=%ANON_VENV%\Scripts\pythonw.exe"
+set "PYW=%PY:~0,-4%w.exe"
 if not exist "%PYW%" set "PYW=%PY%"
 start "" /D "%CARTELLA%" "%PYW%" "%CARTELLA%app.py"
 popd

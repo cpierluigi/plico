@@ -86,14 +86,14 @@ class Pagine(unittest.TestCase):
         s.aspetta("$('esito').innerText.includes('manca il carattere «Inventato»')")
 
     def test_tutte_le_pagine_si_aprono(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/aggiornamenti"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
             s = self.apri(x)
             self.assertGreater(s.js("document.body.innerText.length"), 100, x)
             self.assertTrue(s.js("document.documentElement.scrollWidth<=innerWidth+1"), x)
 
     def test_menu_sempre_uguale(self):
         posti = {}
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/aggiornamenti"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
             s = self.apri(x)
             for w in (1920, 1400, 1280):
                 s.fai("Emulation.setDeviceMetricsOverride", width=w, height=2500, deviceScaleFactor=1, mobile=False)      # alta: senza barra di scorrimento
@@ -505,6 +505,80 @@ class Pagine(unittest.TestCase):
         s.aspetta("document.querySelector('#dlgPassword')?.open")
         s.scrivi(testo)
         s.clic("#pw_si")
+
+    def test_leggi(self):
+        s = self.apri("/leggi")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("document.querySelector('.foglio[data-n=\"0\"] img')&&document.querySelector('.parole span')")
+        # le parole stanno proprio sopra l'immagine, larghe quanto quelle stampate
+        larga, vera = s.js("(()=>{const w=document.querySelector('.parole span'),t=w.textContent;w.textContent=t.trim();const a=w.getBoundingClientRect().width/leggiPDF.stato().scala;w.textContent=t;return [a,t.trim()]})()")
+        self.assertEqual(vera, "Gentile")
+        import pymupdf
+        with pymupdf.open(self.dir / "lettera.pdf") as d:
+            q = d[0].get_text("words")[0]
+        self.assertAlmostEqual(larga, q[2] - q[0], delta=1.5)
+        copiato = """(()=>{const p=document.querySelector('.parole');getSelection().selectAllChildren(p);const d=new DataTransfer();
+            document.dispatchEvent(new ClipboardEvent('copy',{clipboardData:d,bubbles:true,cancelable:true}));getSelection().removeAllRanges();return d.getData('text/plain')})()"""
+        self.assertEqual(s.js(copiato), "Gentile cliente, il preventivo scade domani.\nImporto totale 250 euro")
+        s.clic("#cerca")
+        s.scrivi("DOCUMENTO")
+        s.aspetta("leggiPDF.stato().trovati===2&&!leggiPDF.stato().cercando")
+        self.assertEqual(s.js("document.querySelector('#quanti').textContent"), "1 di 2")
+        s.clic("#trovaDopo")
+        s.aspetta("leggiPDF.stato().attuale===2&&document.querySelector('.foglio[data-n=\"2\"] .luci .questo')")
+        for giro in (90, 180, 270, 0):                                        # girata: riquadro e pagina restano insieme
+            s.js("document.querySelector('#gira').click()")
+            self.assertEqual(s.js("leggiPDF.stato().giro"), giro)
+            self.assertTrue(s.js("(()=>{const f=document.querySelector('.foglio[data-n=\"2\"]').getBoundingClientRect(),d=document.querySelector('.foglio[data-n=\"2\"] .dentro').getBoundingClientRect();return Math.abs(f.x-d.x)<1.5&&Math.abs(f.y-d.y)<1.5&&Math.abs(f.width-d.width)<1.5&&Math.abs(f.height-d.height)<1.5})()"), giro)
+        s.js("const d=document.querySelector('#disposizione');d.value='libro';d.onchange({target:d})")
+        self.assertEqual(s.js("[...document.querySelectorAll('.fila')].map(f=>f.children.length).join()"), "2,2")
+        s.js("document.querySelector('#carta').value='scura';document.querySelector('#carta').onchange({target:document.querySelector('#carta')});document.querySelector('#piu').click()")
+        self.assertEqual(s.js("[document.querySelector('#lettore').dataset.carta,typeof leggiPDF.stato().zoom].join()"), "scura,number")
+
+    def test_leggi_recenti_e_ripresa(self):
+        s = self.apri("/leggi")
+        s.js("confirm=()=>true;document.querySelector('#svuota').onclick()")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("document.querySelector('.foglio img')")
+        s.js("document.querySelector('#ingrandimento').value='1';document.querySelector('#ingrandimento').onchange({target:document.querySelector('#ingrandimento')})")
+        s.clic("#dopo")
+        s.aspetta("leggiPDF.stato().attuale===1")
+        s.clic("#segna")
+        time.sleep(1)
+        self.p.spegni()                                                       # programma riavviato a scheda aperta
+        self.p.accendi()
+        s.js("document.querySelector('#piu').click()")
+        s.aspetta("document.querySelector('.foglio[data-n=\"2\"] img')")
+        time.sleep(1)
+        altra = self.apri("/leggi")
+        altra.aspetta("document.querySelector('#recenti ul').innerText.includes('Pagina 2 di 3')")
+        self.assertIn("1 segnalibro", altra.js("document.querySelector('#recenti ul').innerText"))
+        altra.file("#file", self.dir / "lettera.pdf")
+        altra.aspetta("leggiPDF.stato().attuale===1&&leggiPDF.stato().doc.segnalibri.join()==='1'")
+        self.assertEqual(altra.js("leggiPDF.stato().zoom"), 1.25)
+        terza = self.apri("/leggi")
+        terza.aspetta("!document.querySelector('#recenti').hidden")
+        terza.js("confirm=()=>true;document.querySelector('#svuota').onclick()")
+        terza.aspetta("document.querySelector('#recenti').hidden")
+
+    def test_leggi_password_e_scansioni(self):
+        s = self.apri("/leggi")
+        s.file("#file", self.dir / "chiuso.pdf")
+        self.password(s, "Perché€1")
+        s.aspetta("document.querySelector('.foglio img')")
+        self.assertEqual(s.js("leggiPDF.stato().doc.pagine.length"), 3)
+        s.file("#file", self.dir / "scansione.pdf")
+        s.aspetta("document.querySelector('#notizia [data-fai]').textContent==='Leggi le scansioni'&&!document.querySelector('#notizia').hidden")
+        s.clic("#notizia [data-fai]")
+        s.aspetta("document.querySelector('#notizia').innerText.includes('Fatto:')", 90)
+        s.clic("#cerca")
+        s.scrivi("zanzibarri")
+        s.aspetta("leggiPDF.stato().trovati===1")
+        s.aspetta("document.querySelector('.parole').textContent.includes('Zanzibarri')")
+        s.clic("#notizia [data-fai]")
+        import pymupdf
+        with pymupdf.open(stream=s.scaricato("scansione_ricercabile.pdf"), filetype="pdf") as d:
+            self.assertIn("Zanzibarri", d[0].get_text())
 
     def test_sblocca(self):
         import pymupdf

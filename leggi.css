@@ -1,0 +1,94 @@
+/* Leggi: il lettore. I colori vengono da interfaccia.css. */
+.testaRecenti { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.testaRecenti h2 { margin:0; font-size:18px; color:var(--ink); }
+#recenti ul { list-style:none; margin:14px 0; padding:0; display:grid; gap:8px; }
+#recenti li { display:flex; gap:6px; align-items:stretch; }
+#recenti li button:first-child { flex:1; min-width:0; text-align:left; display:grid; gap:3px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); }
+#recenti li b { overflow-wrap:anywhere; } #recenti li small { color:var(--muted); font-weight:400; }
+#recenti li button:first-child:hover { border-color:#7dbeb7; background:#f3fbfa; }
+#recenti label { display:flex; gap:8px; align-items:center; }
+#recenti button, #lettore button, #dlgComoda button { font:500 13.5px "Segoe UI",sans-serif; }
+
+body.leggendo { height:100vh; height:100dvh; margin:0; overflow:hidden; display:flex; flex-direction:column; }
+body.leggendo>main { display:none; }
+body.leggendo header { height:53px!important; min-height:53px; flex:none; }
+body.leggendo header [data-schermo] { display:none!important; }
+html.schermo body.leggendo header { display:none!important; }
+#lettore { flex:1; min-height:0; display:flex; flex-direction:column; position:relative; }
+#lettore[hidden] { display:none; }
+#comandi { display:flex; align-items:center; gap:8px; padding:6px 12px; background:#fff; border-bottom:1px solid #d2dce4; color:var(--ink); }
+#comandi button, #comandi summary { display:inline-flex; align-items:center; gap:7px; padding:7px 8px; border:0; border-radius:7px; background:none; color:#243f57; cursor:pointer; white-space:nowrap; font:500 13.5px "Segoe UI",sans-serif; list-style:none; }
+#comandi summary::-webkit-details-marker { display:none; }
+#comandi :is(button,summary):not(:disabled):hover { background:#eaf5f3; }
+#comandi button:disabled { opacity:.36; }
+#comandi :is([aria-pressed=true],[aria-expanded=true]) { background:#e0f5ee; color:#00665f; }
+#segna[aria-pressed=true] .ico { fill:currentColor; }
+#comandi .gruppo { display:flex; align-items:center; gap:2px; flex:none; }
+#comandi .gruppo+.gruppo { padding-left:8px; border-left:1px solid var(--line); }
+#comandi .destra { margin-left:auto; border:0!important; }
+#nomeFile { flex:0 1 auto; min-width:40px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; font-weight:600; }
+#comandi :is(input,select) { font:14px "Segoe UI",sans-serif; border:1px solid #cedae3; border-radius:7px; padding:6px 8px; color:var(--ink); background:#fff; }
+#comandi label { font-size:13.5px; white-space:nowrap; }
+#pagina { width:3.4em; text-align:center; }
+#cerca { width:clamp(110px,13vw,210px); }
+#quanti { font-size:12.5px; color:var(--muted); min-width:0; padding:0 4px; white-space:nowrap; }
+.tendina { position:relative; }
+.tendina>div { position:absolute; right:0; top:calc(100% + 7px); z-index:50; width:250px; padding:12px; display:grid; gap:4px; background:#fff; border:1px solid #d3dee6; border-radius:12px; box-shadow:0 8px 30px #12324b2b; }
+.tendina label { display:grid; gap:4px; margin-bottom:8px; font-weight:600; color:#39506a; }
+.tendina>div button { justify-content:flex-start; padding:9px 8px!important; }
+
+#notizia { display:flex; align-items:center; gap:10px; padding:8px 14px; background:#fff7d9; color:#3d3210; font-size:14px; }
+#notizia[hidden] { display:none; } #notizia span { flex:1; overflow-wrap:anywhere; }
+#notizia button { padding:6px 11px; background:#007d74; color:#fff; border-radius:7px; } #notizia [data-via] { background:none; color:inherit; padding:5px; }
+
+#corpo { flex:1; min-height:0; display:flex; }
+#pannelloLettore { width:232px; flex:none; display:flex; flex-direction:column; background:#fff; border-right:1px solid #d9e3ea; }
+#pannelloLettore[hidden] { display:none; }
+#pannelloLettore [role=tablist] { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:8px; border-bottom:1px solid var(--line); }
+#pannelloLettore [role=tab] { padding:7px 4px; background:none; color:var(--muted); border-radius:7px; }
+#pannelloLettore [aria-selected=true] { background:#e0f5ee; color:#00665f; font-weight:600!important; }
+#pannelloLettore [data-p] { flex:1; min-height:0; overflow:auto; padding:10px; color:var(--muted); font-size:13.5px; position:relative; }
+#miniature { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow-x:hidden!important; gap:12px 10px; align-content:start; }
+#miniature[hidden] { display:none; }
+#miniature button { display:grid; justify-items:center; align-content:end; gap:5px; padding:4px; background:none; color:var(--muted); border-radius:6px; font-weight:400; }
+#miniature i { display:block; width:88px; max-width:100%; background:#f0f4f7 center/100% 100%; border:1px solid #d5dfe7; }
+#pannelloLettore .qui { color:#00665f; font-weight:600!important; background:#e0f5ee; }
+.voce { display:block; width:100%; text-align:left; padding:7px 8px!important; background:none!important; color:var(--ink)!important; border-radius:6px; overflow-wrap:anywhere; font-weight:400!important; }
+.voce small { display:block; color:var(--muted); margin-top:2px; } .voce:hover, .voce.qui { background:#e6f5f1!important; }
+.conX { display:flex; } .conX button:last-child { background:none; color:var(--muted); padding:6px; }
+
+#scorri { flex:1; min-width:0; overflow:auto; background:#e6ecf1; outline-offset:-3px; }
+#fogli { min-width:min-content; padding:16px 0 40px; }
+.fila { display:flex; justify-content:center; gap:6px; margin:0 16px 14px; width:max-content; min-width:calc(100% - 32px); }
+.foglio { position:relative; flex:none; overflow:hidden; background:#fff; box-shadow:0 1px 3px #18314b26,0 6px 18px #18314b14; }
+.vuoto { flex:none; }
+.dentro { position:absolute; left:0; top:0; transform-origin:0 0; }
+.dentro>img { position:absolute; inset:0; width:100%; height:100%; user-select:none; -webkit-user-drag:none; }
+.parole { position:absolute; inset:0; line-height:1; cursor:default; }
+.parole span { position:absolute; white-space:pre; color:transparent; transform-origin:0 0; cursor:text; font-family:Arial,sans-serif; }
+.parole ::selection { background:#0a9c8f59; color:transparent; }
+.luci i { position:absolute; background:#ffd40070; mix-blend-mode:multiply; } .luci i.questo { background:#ff8a00a6; outline:1.5px solid #d56a00; }
+.collegamenti a { position:absolute; border-radius:2px; } .collegamenti a:hover { background:#0a9c8f26; }
+.foglio.rotta::after { content:"Questa pagina non si può mostrare"; position:absolute; inset:40% 0 auto; text-align:center; color:#8a4b00; font-size:14px; }
+[data-carta=seppia] .dentro { background:#f6ecd7; } [data-carta=seppia] .dentro>img { mix-blend-mode:multiply; }
+[data-carta=scura] #scorri { background:#101419; } [data-carta=scura] .foglio { background:#1a1d22; } [data-carta=scura] .dentro>img { filter:invert(.9) hue-rotate(180deg); }
+[data-carta=scura] .luci i { mix-blend-mode:screen; background:#b08a00; }
+#torna { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); z-index:30; padding:10px 18px; background:#11263d; color:#fff; border-radius:99px; box-shadow:0 4px 18px #12324b40; }
+#torna[hidden] { display:none; }
+
+#dlgComoda { width:100vw; height:100dvh; max-width:none; max-height:none; border:0; padding:0; margin:0; }
+#dlgComoda[open] { display:flex; flex-direction:column; }
+.testaComoda { display:flex; align-items:center; gap:8px; padding:9px 16px; background:#11263d; color:#fff; } .testaComoda b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.testaComoda :is(button,select) { padding:8px 13px; border:0; border-radius:8px; background:#ffffff1f; color:#fff; font:500 14px "Segoe UI",sans-serif; } .testaComoda option { color:#172b42; background:#fff; }
+#dlgComoda article { flex:1; overflow:auto; padding:28px max(20px,calc(50vw - 21em)) 60px; font:var(--lettere,20px)/1.65 Georgia,"Times New Roman",serif; background:#fff; color:#1c2230; outline-offset:-4px; }
+#dlgComoda[data-carta=seppia] article { background:#f6ecd7; color:#43331d; } #dlgComoda[data-carta=scura] article { background:#16191f; color:#d9dce3; }
+#dlgComoda article :is(h2,h3) { font-family:"Segoe UI",sans-serif; line-height:1.3; margin:1.4em 0 .5em; } #dlgComoda article p { margin:0 0 .8em; overflow-wrap:anywhere; }
+#dlgComoda article img { max-width:100%; height:auto; background:#fff; display:block; margin:1em auto; } #dlgComoda article table { border-collapse:collapse; display:block; overflow-x:auto; font-size:.85em; margin:1em 0; }
+#dlgComoda article td { border:1px solid #8a93a8; padding:.35em .6em; vertical-align:top; } #dlgComoda article td p { margin:0; }
+#dlgInfo { width:min(480px,92vw); border:0; border-radius:16px; padding:24px; color:var(--ink); box-shadow:0 12px 64px #12123355; }
+#dlgInfo::backdrop { background:#12123370; } #dlgInfo dl { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; font-size:14.5px; } #dlgInfo dt { color:var(--muted); } #dlgInfo dd { margin:0; overflow-wrap:anywhere; }
+
+@media(max-width:1240px) { #comandi .destra span { display:none; } }
+@media(max-width:1120px) { #altro span { display:none; } }
+@media(max-width:1000px) { #comandi { flex-wrap:wrap; } #nomeFile { max-width:45vw; } }
+@media(max-width:640px) { #pannelloLettore { position:absolute; z-index:20; inset:0 auto 0 0; box-shadow:4px 0 20px #12324b2b; } #corpo { position:relative; } .tendina>div { right:auto; left:0; } }
