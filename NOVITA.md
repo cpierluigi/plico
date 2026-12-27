@@ -1,6 +1,7 @@
 # Novità di Plico
 
 - **Versione 1.15**: Leggi mostra i dettagli delle firme digitali: a nome di chi, quando, chi ha rilasciato il certificato e se il documento è cambiato dopo la firma. L’identità non viene verificata.
+- In Modifica, da «Esporta», c’è il **PDF/A** (2b): la copia da conservare o da mandare agli uffici che la chiedono, con dentro tutti i caratteri. Ogni pagina viene confrontata con l’originale; quelle che non si possono convertire diventano immagini, e il programma dice quali.
 - **Versione 1.14.3**: la pagina Aggiornamenti mostra i passaggi uno per uno, con le spunte e il tempo trascorso, e permette di eliminare le copie delle versioni di prima; in Leggi il testo selezionato ha un colore uniforme, senza strisce scure, e i trattini si copiano sempre; tolti gli ultimi viola rimasti.
 - **Versione 1.14.2**: in Leggi, scorrendo, le pagine compaiono subito: prima, andando in fretta, restavano bianche anche per qualche secondo.
 - **Versione 1.14.1**: si può preparare una **versione portatile**, una cartella con tutto dentro (Python, librerie e modello) da tenere su una chiavetta o su un disco: si apre con AVVIA.bat senza installare niente, anche senza internet, e si aggiorna come le altre.

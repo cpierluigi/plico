@@ -138,6 +138,10 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      usa «Cancella» e poi «Testo».
    - «Esporta»: Word, Excel, PowerPoint (una diapositiva per pagina, da ritoccare), immagini JPG o PNG,
      pagina web e testo semplice, sempre con le modifiche fatte fin li';
+   - «Esporta», PDF/A: la copia da conservare o da mandare agli uffici che la chiedono (PDF/A-2b).
+     Le pagine che non si possono convertire diventano immagini, e il programma ti dice quali. Moduli
+     compilati e annotazioni diventano fissi; una firma digitale non vale piu' sulla copia: tieni
+     anche l'originale. Se serve la garanzia ufficiale, controlla il file con veraPDF, che e' gratuito;
    - «Altro», LETTURA COMODA: testo, immagini e tabelle in una colonna, con lettere e carta a scelta;
    - «Altro», CONFRONTA PRIMA E DOPO: trascini una linea sulla pagina e vedi che cosa e' cambiato;
    - «Salva PDF» scarica nome_modificato.pdf. L'originale non si tocca.

@@ -1544,7 +1544,9 @@ def testo(doc):
 
 def _da_modifica(id_, r):
     """(dati, informazioni, come finisce il nome del file, tipo)."""
+    import archivio
     import diapositive
+    import firme
     import immagini
     import lettura
     import modifica
@@ -1559,11 +1561,13 @@ def _da_modifica(id_, r):
         "txt": (testo, ".txt", "text/plain; charset=utf-8"),
         "html": (lettura.html, ".html", "text/html; charset=utf-8"),
         "web": (lambda d: lettura.pagina_web(d, nome), ".html", "text/html; charset=utf-8"),
+        "pdfa": (archivio.pdfa, "_PDFA.pdf", "application/pdf"),
         "immagini": (None, "", ""),
     }.get(formato, (None, None, None))
     if fine is None:
-        raise ValueError("Formato non previsto: scegli Word, Excel, PowerPoint, immagini, pagina web o testo.")
+        raise ValueError("Formato non previsto: scegli Word, Excel, PowerPoint, PDF/A, immagini, pagina web o testo.")
     doc = modifica._apri(id_)
+    perde = {"firme": bool(firme.presenti(doc)), "moduli": bool(doc.is_form_pdf)} if formato == "pdfa" else {}
     if modifica.ha_cambi(r, doc):
         doc = salva_pdf.apri(modifica.crea(id_, r)[0], "documento.pdf")
     if formato == "immagini":
@@ -1572,4 +1576,4 @@ def _da_modifica(id_, r):
         dati, intero, tipo, info = immagini.da_documento(doc, nome, x.get("qualita", "buona"), x.get("tipo", "jpg"), sola if isinstance(sola, int) else None)
         return dati, info, intero[len(nome):], tipo
     dati, info = fai(doc)
-    return dati.encode() if isinstance(dati, str) else dati, info, fine, tipo
+    return dati.encode() if isinstance(dati, str) else dati, {**info, **perde}, fine, tipo

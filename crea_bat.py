@@ -97,7 +97,7 @@ echo  [2/3] OpenAI Privacy Filter...
 echo  [3/3] Lettori di PDF e Word...
 "%PY%" -m pip install pymupdf==2.3 python-docx pillow || goto errore
 "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet || echo  Il lettore nuovo delle scansioni non si e' installato: uso quello di riserva.
-"%PY%" -m pip install asn1crypto cryptography --quiet || echo  La libreria per controllare le firme digitali non si e' installata: ci riprovo al prossimo avvio.
+"%PY%" -m pip install asn1crypto cryptography fonttools --quiet || echo  Le librerie per le firme digitali e il PDF/A non si sono installate: ci riprovo al prossimo avvio.
 if not exist "modello\config.json" (
   echo  Scarico il modello ^(2,7 GB^)...
   "%PY%" scarica_modello.py || goto errore
@@ -162,10 +162,10 @@ rem Lettore delle scansioni (PP-OCRv6): se manca si usa Tesseract, meno preciso.
   echo  Installo il lettore nuovo delle scansioni ^(circa 80 MB, una volta sola^)...
   "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet
 )
-rem Per controllare le firme digitali in Leggi (se manca, il resto funziona lo stesso)
-"%PY%" -c "import importlib.util as u; assert u.find_spec('asn1crypto') and u.find_spec('cryptography')" >nul 2>nul || (
-  echo  Aggiungo la libreria per controllare le firme digitali ^(una volta sola^)...
-  "%PY%" -m pip install asn1crypto cryptography --quiet
+rem Per controllare le firme digitali in Leggi e per i caratteri dei PDF/A (se manca, il resto funziona lo stesso)
+"%PY%" -c "import importlib.util as u; assert all(map(u.find_spec, ('asn1crypto', 'cryptography', 'fontTools')))" >nul 2>nul || (
+  echo  Aggiungo le librerie per le firme digitali e il PDF/A ^(una volta sola^)...
+  "%PY%" -m pip install asn1crypto cryptography fonttools --quiet
 )
 rem Se il programma e' sul NAS, il modello letto dalla rete e' lento (oltre 2 minuti):
 rem lo copio su questo PC (solo la prima volta o se e' cambiato) e lo uso da qui.
@@ -373,6 +373,10 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      usa «Cancella» e poi «Testo».
    - «Esporta»: Word, Excel, PowerPoint (una diapositiva per pagina, da ritoccare), immagini JPG o PNG,
      pagina web e testo semplice, sempre con le modifiche fatte fin li';
+   - «Esporta», PDF/A: la copia da conservare o da mandare agli uffici che la chiedono (PDF/A-2b).
+     Le pagine che non si possono convertire diventano immagini, e il programma ti dice quali. Moduli
+     compilati e annotazioni diventano fissi; una firma digitale non vale piu' sulla copia: tieni
+     anche l'originale. Se serve la garanzia ufficiale, controlla il file con veraPDF, che e' gratuito;
    - «Altro», LETTURA COMODA: testo, immagini e tabelle in una colonna, con lettere e carta a scelta;
    - «Altro», CONFRONTA PRIMA E DOPO: trascini una linea sulla pagina e vedi che cosa e' cambiato;
    - «Salva PDF» scarica nome_modificato.pdf. L'originale non si tocca.

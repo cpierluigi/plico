@@ -942,6 +942,113 @@ class Esporta(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.fai(formato="exe")
 
+    def pdfa(self, doc, foto=()):
+        """Il PDF/A di un documento, controllato nei punti che contano (il giudice vero e' veraPDF, fuori dalle prove)."""
+        import archivio
+        import pymupdf
+        dati, info = archivio.pdfa(doc)
+        self.assertEqual(info["immagini"], list(foto))
+        d = pymupdf.open("pdf", dati)
+        self.assertEqual(len(d), len(doc))
+        self.assertIn("<pdfaid:part>2</pdfaid:part><pdfaid:conformance>B</pdfaid:conformance>", d.get_xml_metadata())
+        self.assertIn("/GTS_PDFA1", d.xref_object(d.pdf_catalog()))
+        self.assertFalse(d.is_encrypted or d.is_form_pdf or d.embfile_count())
+        for x in range(1, d.xref_length()):
+            if d.xref_get_key(x, "Type")[1] == "/FontDescriptor":
+                self.assertTrue(any(d.xref_get_key(x, f"FontFile{k}")[0] == "xref" for k in ("", "2", "3")), d.xref_object(x))
+            self.assertNotRegex(d.xref_object(x), "/JavaScript|/DeviceCMYK|/Launch")
+        return d
+
+    def test_pdfa(self):
+        from xml.etree import ElementTree as X
+        import archivio
+        import pymupdf
+        dati, info, fine, tipo = self.fai(formato="pdfa", ordine=[1, 0])
+        self.assertEqual((fine, tipo, info), ("_PDFA.pdf", "application/pdf", {"immagini": [], "firme": False, "moduli": False}))
+        self.assertIn("Titolo 2 <prova>", pymupdf.open("pdf", dati)[0].get_text())
+
+        d = pymupdf.open()
+        for n in (1, 2):
+            p = d.new_page()
+            p.insert_text((72, 90), f"Città però {n} èéìùÀ", fontsize=20, color=(0, 1, 1, 0))
+        d[0].insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(72, 70, 200, 95), "uri": "https://example.org/"})
+        d[0].insert_link({"kind": pymupdf.LINK_GOTO, "from": pymupdf.Rect(72, 170, 200, 195), "page": 1, "to": pymupdf.Point(0, 0)})
+        w = pymupdf.Widget()
+        w.field_type, w.field_name, w.field_value, w.rect = pymupdf.PDF_WIDGET_TYPE_TEXT, "nome", "Compilato", pymupdf.Rect(72, 300, 300, 330)
+        d[1].add_widget(w)
+        d.embfile_add("a.txt", b"allegato")
+        d.set_toc([[1, "Prima", 1], [1, "Seconda", 2]])
+        d.set_metadata({"title": "Conti <2026> & altro", "author": "Prova", "creationDate": "D:20260102101500+01'00'"})
+        z = self.pdfa(d)
+        self.assertIn("Città però 1 èéìùÀ", z[0].get_text())
+        self.assertIn("Compilato", z[1].get_text())
+        self.assertEqual(([t[1] for t in z.get_toc()], z.metadata["title"]), (["Prima", "Seconda"], "Conti <2026> & altro"))
+        self.assertEqual({x["kind"] for x in z[0].get_links()}, {pymupdf.LINK_URI, pymupdf.LINK_GOTO})
+        self.assertIn("2026-01-02T10:15:00+01:00", z.get_xml_metadata())
+        X.fromstring(z.get_xml_metadata().split("?>", 1)[1].rsplit("<?", 1)[0])
+        self.assertNotRegex(z[0].read_contents().decode("latin-1"), r"[\d.]\s+[kK]\b")
+        d[0].set_rotation(90)
+        self.assertIn("Città però 1 èéìùÀ", self.pdfa(d)[0].get_text())
+        d.new_page(width=20000, height=300)
+        with self.assertRaisesRegex(ValueError, "pagina 3"):
+            archivio.pdfa(d)
+
+    def test_pdfa_pagine_difficili(self):
+        """Quello che non si puo' convertire resta uguale da vedere e da cercare."""
+        import archivio
+        import modifica
+        import esporta
+        import pymupdf
+        d = pymupdf.open()
+        for t in ("Pagina che si perde", "Pagina che resta"):
+            d.new_page().insert_text((72, 90), t, fontsize=20)
+        vera = archivio._ridisegna
+
+        def bucata(doc):
+            z = vera(doc)
+            z.update_stream(z[0].get_contents()[0], b"q Q ")
+            return z
+        with mock.patch.object(archivio, "_ridisegna", bucata):
+            z = self.pdfa(d, [1])
+        self.assertIn("Pagina che si perde", z[0].get_text())
+        self.assertLess(archivio._scarto(d[0], z[0]), archivio.DIVERSE)
+        parola = pymupdf.open("pdf", d.tobytes())
+        parola[0].draw_rect(pymupdf.Rect(300, 300, 318, 306), color=None, fill=(.6, .6, .6))
+        self.assertGreater(archivio._scarto(d[0], parola[0]), archivio.DIVERSE, "una macchiolina in piu' si deve notare")
+        id_ = modifica.carica("a.pdf", finti.firmato())["id"]
+        self.assertTrue(esporta.da_modifica(id_, {"nome": "a.pdf", "oggetti": [], "formato": "pdfa"})[1]["firme"])
+
+    def test_pdfa_type1(self):
+        """Un carattere Type1 inventato: lettura, larghezze e disegno nel formato nuovo."""
+        import archivio
+        from fontTools.cffLib import CFFFontSet
+        from fontTools.pens.boundsPen import BoundsPen
+
+        def cifra(dati, chiave):
+            fuori = bytearray()
+            for b in bytes(4) + dati:
+                fuori.append(b ^ (chiave >> 8))
+                chiave = ((fuori[-1] + chiave) * 52845 + 22719) & 0xFFFF
+            return bytes(fuori)
+        numero = lambda v: bytes([v + 139]) if -107 <= v <= 107 else bytes([(v - 108 >> 8) + 247, v - 108 & 255])
+        riga = lambda *q: b"".join(bytes([x[0]]) if isinstance(x, tuple) else numero(x) for x in q)
+        quadro = riga(50, 600, (13,), 0, (4,), 400, (6,), 500, (7,), -100, (6,), (9,), (14,))
+        vuota = riga(0, 250, (13,), (14,))
+        lettere = b"".join(b"/%s %d RD " % (n, len(c)) + c + b" ND\n" for n, x in ((b"A", quadro), (b".notdef", vuota)) for c in [cifra(x, 4330)])
+        dentro = b"dup /Private 5 dict dup begin /lenIV 4 def 2 index /CharStrings 2 dict dup begin\n" + lettere + b"end end"
+        testa = b"%!PS-AdobeFont-1.0: Prova\n/FontMatrix [0.001 0 0 0.001 0 0] readonly def\ncurrentfile eexec\n"
+        tipo1 = testa + cifra(dentro, 55665)
+        for dati in (tipo1, testa + cifra(dentro, 55665).hex().encode(),
+                     b"".join(b"\x80" + bytes([t]) + len(q).to_bytes(4, "little") + q for t, q in ((1, testa), (2, cifra(dentro, 55665)))) + b"\x80\x03"):
+            cff = CFFFontSet()
+            cff.decompile(io.BytesIO(archivio._type1_in_cff(dati, {0: 250, 1: 600})), None)
+            tutte = cff[0].CharStrings
+            penna = BoundsPen(None)
+            tutte["A"].draw(penna)
+            self.assertEqual((list(cff[0].charset), penna.bounds, tutte["A"].width), ([".notdef", "A"], (50, 0, 450, 500), 600))
+        with self.assertRaises(ValueError):
+            archivio._type1_in_cff(tipo1, {1: 700})
+
 
 class Lettore(unittest.TestCase):
     def test_firme_digitali(self):

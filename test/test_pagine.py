@@ -167,7 +167,7 @@ class Pagine(unittest.TestCase):
         s.js("window.usciti=[];scarica=(b,n)=>usciti.push([n,b.size>1000])")
         apre = "(()=>{const f=()=>JSON.stringify(menuE.getBoundingClientRect());btnE.click();const a=f();return new Promise(k=>setTimeout(()=>{const z=f();menuE.hidePopover();k(a===z&&menuE!==null)},150))})()"
         self.assertTrue(s.js(apre))                                       # il menu nasce al suo posto, senza saltare
-        for formato, nome in (("pptx", "lettera.pptx"), ("web", "lettera.html")):
+        for formato, nome in (("pptx", "lettera.pptx"), ("web", "lettera.html"), ("pdfa", "lettera_PDFA.pdf")):
             s.clic("#btnEsporta")
             s.clic(f"#menuEsporta [data-formato={formato}]")
             s.aspetta(f"usciti.some(x=>x[0]==='{nome}'&&x[1])&&!salvataggio")
