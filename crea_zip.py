@@ -20,7 +20,7 @@ nome = f"Plico_{VERSIONE}_{datetime.datetime.now():%Y-%m-%d_%H%M%S}{'_con_modell
 FILE_PRINCIPALI = ["app.py", "versione.py", "cartella_dati.py", "passaggio.js", "bozze.py", "bozze.js", "elenco.py", "elenco.js", "interfaccia.js", "schermo.js", "aspetto.js", "password.js", "firma.js", "menu.js", "nascosti.py", "sblocca.py", "sblocca.html", "schermo.py", "collegamento.py", "icona.ico", "logo.png", "interfaccia.css", "documenti.py", "comprimi.py", "gruppo.py", "lettura.py", "diapositive.py", "aggiornamenti.py", "aggiorna.py", "crea_zip.py",
                    "regole_privacy.py", "scarica_modello.py", "anonimizza.html", "comprimi.html", "aggiornamenti.html",
                    "unisci.py", "pulisci.py", "immagini.py", "spezza_testo.py", "lingue_ocr.py", "lettore.py", "salva_pdf.py", "modifica.py", "oggetti.py", "paragrafi.py", "fogli.py", "ricercabile.py", "esporta.py", "modifica.html", "leggi.py", "leggi.html", "leggi.js", "leggi.css", "moduli.py", "moduli.html", "unisci.html", "pulisci.html", "immagini.html",
-                   "AVVIA.bat", "strumenti/AVVIA_CON_FINESTRA.bat", "INSTALLA.bat", "strumenti/AGGIORNA.bat", "strumenti/CREA_ZIP.bat", "LEGGIMI.txt", "crea_bat.py"]
+                   "AVVIA.bat", "strumenti/AVVIA_CON_FINESTRA.bat", "INSTALLA.bat", "strumenti/AGGIORNA.bat", "strumenti/CREA_ZIP.bat", "LEGGIMI.txt", "crea_bat.py", "crea_portatile.py"]
 LEGALI = ["LICENSE", "AVVISI_LEGALI.md", "README.md",          # dalla cartella «pubblico»
           "installa.ps1", "disinstalla.ps1", "strumenti/SCARICA_E_INSTALLA.bat", "strumenti/DISINSTALLA.bat"]
 TESSDATA = ["ita.traineddata", "eng.traineddata"]               # le altre lingue si scaricano dalla pagina
