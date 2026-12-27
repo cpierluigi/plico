@@ -9,10 +9,10 @@ pushd "%~dp0"
 rem dal NAS Windows stampa un avviso sui "percorsi UNC": e' innocuo, pushd lo risolve. Pulisco lo schermo.
 cls
 rem L'ambiente Python sta su QUESTO PC (piu' veloce, anche se il programma e' sul NAS)
-rem Con il Python del Microsoft Store sta in Anonimizzatore_dati, nella cartella dell'utente (vedi INSTALLA.bat)
+rem Con il Python del Microsoft Store sta in Plico_dati (Anonimizzatore_dati fino alla 1.12), nella cartella dell'utente (vedi INSTALLA.bat)
 if not defined ANON_DATI (
   set "ANON_DATI=%LOCALAPPDATA%\Anonimizzatore_personale"
-  if not exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
+  if not exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" for %%D in (Anonimizzatore_dati Plico_dati) do if exist "%USERPROFILE%\%%D\venv\Scripts\python.exe" set "ANON_DATI=%USERPROFILE%\%%D"
 )
 if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
@@ -42,9 +42,10 @@ if not defined PYBASE goto senza_python
 :store
 echo  Uso il Python del Microsoft Store che c'e' gia'.
 if /i not "%ANON_VENV%"=="%LOCALAPPDATA%\Anonimizzatore_personale\venv" goto python_ok
-set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
-set "ANON_VENV=%USERPROFILE%\Anonimizzatore_dati\venv"
-set "PY=%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe"
+set "ANON_DATI=%USERPROFILE%\Plico_dati"
+if exist "%USERPROFILE%\Anonimizzatore_dati\" set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
+set "ANON_VENV=%ANON_DATI%\venv"
+set "PY=%ANON_DATI%\venv\Scripts\python.exe"
 goto python_ok
 :senza_python
 if defined PYNUOVO echo  Per il tuo Python PyTorch e il lettore delle scansioni non sono ancora usciti: gli affianco la versione 3.14.
@@ -193,7 +194,7 @@ echo   2 = CON modello: circa 2,7 GB. Funziona anche su un PC senza internet.
 echo.
 choice /c 12 /n /m "  Scegli 1 o 2: "
 set "PYZ=python"
-if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "PYZ=%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe"
+for %%D in (Anonimizzatore_dati Plico_dati) do if exist "%USERPROFILE%\%%D\venv\Scripts\python.exe" set "PYZ=%USERPROFILE%\%%D\venv\Scripts\python.exe"
 if exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" set "PYZ=%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe"
 if errorlevel 2 ("%PYZ%" crea_zip.py con_modello) else ("%PYZ%" crea_zip.py)
 pause
@@ -204,7 +205,7 @@ PROVA_TUTTO = r'''@echo off
 chcp 65001 >nul
 pushd "%~dp0.."
 cls
-if not defined ANON_VENV if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "ANON_VENV=%USERPROFILE%\Anonimizzatore_dati\venv"
+if not defined ANON_VENV for %%D in (Anonimizzatore_dati Plico_dati) do if exist "%USERPROFILE%\%%D\venv\Scripts\python.exe" set "ANON_VENV=%USERPROFILE%\%%D\venv"
 if not defined ANON_VENV set "ANON_VENV=%LOCALAPPDATA%\Anonimizzatore_personale\venv"
 title Prova tutto Plico
 echo.
@@ -227,7 +228,7 @@ in alto a destra in ogni pagina. Il logo in alto a sinistra apre il menu con inf
 guida e aggiornamenti. Se lo riapri mentre e' acceso, si apre solo il browser.
 Se qualcosa non va: nella cartella «strumenti», AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
 (che finiscono comunque anche in %LOCALAPPDATA%\\Anonimizzatore_personale\\registro.txt;
-con il Python del Microsoft Store tutto questo sta invece in Anonimizzatore_dati, nella cartella utente).
+con il Python del Microsoft Store tutto questo sta invece in Plico_dati, nella cartella utente).
 
 STRUMENTI, tutto su questo PC, nessun file va su internet:
 

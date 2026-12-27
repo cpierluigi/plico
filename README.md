@@ -18,16 +18,16 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 
 ## Installazione veloce (consigliata)
 
-**Con un doppio clic:** scarica [`SCARICA_E_INSTALLA.bat`](https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/strumenti/SCARICA_E_INSTALLA.bat)
+**Con un doppio clic:** scarica [`SCARICA_E_INSTALLA.bat`](https://raw.githubusercontent.com/cpierluigi/plico/main/strumenti/SCARICA_E_INSTALLA.bat)
 (tasto destro → «Salva link con nome») e aprilo. Per toglierlo, nella cartella `strumenti` del programma c'è **`DISINSTALLA.bat`**.
 
 **Oppure con un comando:** apri **PowerShell** (tasto Start, scrivi «PowerShell», Invio), incolla questo comando e premi Invio:
 
 ```powershell
-irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps1 | iex
+irm https://raw.githubusercontent.com/cpierluigi/plico/main/installa.ps1 | iex
 ```
 
-Il programma va nella cartella `Anonimizzatore` del tuo utente, compare l'icona **Plico - Editor PDF** (il procione) sul Desktop e nel menu Start
+Il programma va nella cartella `Plico` del tuo utente, compare l'icona **Plico - Editor PDF** (il procione) sul Desktop e nel menu Start
 e parte da solo. La prima volta installa Python (se manca), le librerie e il modello: serve internet, 5-15 minuti.
 
 **Per aggiornare** clicca il logo in alto, apri *Aggiornamenti* e premi «Aggiorna tutto». Se hai una versione vecchia, senza quel pulsante, rilancia lo stesso comando: i file del programma vengono sostituiti (quelli vecchi restano in
@@ -37,7 +37,7 @@ una cartella `_vecchio_<data>`), mentre le tue liste personali, il modello e le 
 chiede conferma prima di cancellare):
 
 ```powershell
-irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/disinstalla.ps1 | iex
+irm https://raw.githubusercontent.com/cpierluigi/plico/main/disinstalla.ps1 | iex
 ```
 
 Python resta installato: se non ti serve più, toglilo da Impostazioni → App. I documenti creati con il programma

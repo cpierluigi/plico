@@ -3,7 +3,7 @@
   "use strict";
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ico = d => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const GITHUB = "https://github.com/cpierluigi/anonimizzatore";
+  const GITHUB = "https://github.com/cpierluigi/plico";
   const h1 = document.querySelector("header h1"), apri = document.createElement("button");
   apri.type = "button"; apri.id = "logo"; apri.title = "Menu del programma"; apri.setAttribute("aria-haspopup", "dialog"); apri.setAttribute("aria-label", "Plico - Editor PDF: menu del programma");
   apri.append(...h1.childNodes); apri.insertAdjacentHTML("beforeend", ico("M6 9l6 6 6-6")); h1.append(apri);

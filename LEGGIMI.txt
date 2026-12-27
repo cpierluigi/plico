@@ -9,7 +9,7 @@ in alto a destra in ogni pagina. Il logo in alto a sinistra apre il menu con inf
 guida e aggiornamenti. Se lo riapri mentre e' acceso, si apre solo il browser.
 Se qualcosa non va: nella cartella «strumenti», AVVIA_CON_FINESTRA.bat mostra i messaggi e gli errori
 (che finiscono comunque anche in %LOCALAPPDATA%\Anonimizzatore_personale\registro.txt;
-con il Python del Microsoft Store tutto questo sta invece in Anonimizzatore_dati, nella cartella utente).
+con il Python del Microsoft Store tutto questo sta invece in Plico_dati, nella cartella utente).
 
 STRUMENTI, tutto su questo PC, nessun file va su internet:
 

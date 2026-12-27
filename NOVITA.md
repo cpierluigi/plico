@@ -1,6 +1,8 @@
 # Novità di Plico
 
-- **Versione 1.12.1**: durante l'installazione si legge la cartella giusta in cui vanno le librerie.
+- **Versione 1.13**: la cartella del programma si chiama **Plico**. Quella vecchia, «Anonimizzatore», viene rinominata dall'installatore con dentro le liste e il modello; una copia sul NAS può tenere il nome che ha.
+- Il progetto su GitHub ora si chiama «plico». Gli indirizzi di prima continuano a funzionare.
+- Durante l'installazione si legge la cartella giusta in cui vanno le librerie.
 - **Versione 1.12**: il programma ora si chiama **Plico - Editor PDF** e ha la stessa icona dell'app per il telefono. L'icona sul Desktop cambia da sola; cartelle, liste e modello restano dove sono.
 - Nella cartella del programma restano in vista solo AVVIA.bat e INSTALLA.bat: gli altri sono in «strumenti».
 - Corretta l'installazione sui PC con il Python del Microsoft Store: si usa quello che c'è già, senza installarne un altro.

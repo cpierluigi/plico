@@ -5,10 +5,10 @@ pushd "%~dp0"
 rem dal NAS Windows stampa un avviso sui "percorsi UNC": e' innocuo, pushd lo risolve. Pulisco lo schermo.
 cls
 rem L'ambiente Python sta su QUESTO PC (piu' veloce, anche se il programma e' sul NAS)
-rem Con il Python del Microsoft Store sta in Anonimizzatore_dati, nella cartella dell'utente (vedi INSTALLA.bat)
+rem Con il Python del Microsoft Store sta in Plico_dati (Anonimizzatore_dati fino alla 1.12), nella cartella dell'utente (vedi INSTALLA.bat)
 if not defined ANON_DATI (
   set "ANON_DATI=%LOCALAPPDATA%\Anonimizzatore_personale"
-  if not exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" if exist "%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe" set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
+  if not exist "%LOCALAPPDATA%\Anonimizzatore_personale\venv\Scripts\python.exe" for %%D in (Anonimizzatore_dati Plico_dati) do if exist "%USERPROFILE%\%%D\venv\Scripts\python.exe" set "ANON_DATI=%USERPROFILE%\%%D"
 )
 if not defined ANON_VENV set "ANON_VENV=%ANON_DATI%\venv"
 set "PY=%ANON_VENV%\Scripts\python.exe"
@@ -36,9 +36,10 @@ if not defined PYBASE goto senza_python
 :store
 echo  Uso il Python del Microsoft Store che c'e' gia'.
 if /i not "%ANON_VENV%"=="%LOCALAPPDATA%\Anonimizzatore_personale\venv" goto python_ok
-set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
-set "ANON_VENV=%USERPROFILE%\Anonimizzatore_dati\venv"
-set "PY=%USERPROFILE%\Anonimizzatore_dati\venv\Scripts\python.exe"
+set "ANON_DATI=%USERPROFILE%\Plico_dati"
+if exist "%USERPROFILE%\Anonimizzatore_dati\" set "ANON_DATI=%USERPROFILE%\Anonimizzatore_dati"
+set "ANON_VENV=%ANON_DATI%\venv"
+set "PY=%ANON_DATI%\venv\Scripts\python.exe"
 goto python_ok
 :senza_python
 if defined PYNUOVO echo  Per il tuo Python PyTorch e il lettore delle scansioni non sono ancora usciti: gli affianco la versione 3.14.

@@ -108,7 +108,7 @@ def _modello():
 
 
 # Controllo manuale. Nessuna lettura dei documenti o delle liste personali.
-REPO = "cpierluigi/anonimizzatore"
+REPO = "cpierluigi/plico"
 API = "https://api.github.com/repos/" + REPO
 
 

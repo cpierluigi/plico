@@ -1,14 +1,15 @@
 # Disinstalla Plico installato con installa.ps1.
 # Uso, in PowerShell:
-#   irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/disinstalla.ps1 | iex
-# Toglie: la cartella del programma (%USERPROFILE%\Anonimizzatore, oppure $env:ANONIMIZZATORE_CARTELLA),
+#   irm https://raw.githubusercontent.com/cpierluigi/plico/main/disinstalla.ps1 | iex
+# Toglie: la cartella del programma (%USERPROFILE%\Plico, oppure $env:ANONIMIZZATORE_CARTELLA),
 # l'ambiente Python e il modello in %LOCALAPPDATA%\Anonimizzatore_personale, l'icona sul Desktop e nel menu Start.
-# (con il Python del Microsoft Store: %USERPROFILE%\Anonimizzatore_dati).
+# (con il Python del Microsoft Store: %USERPROFILE%\Plico_dati).
 # NON toglie Python (se l'ha installato INSTALLA.bat si toglie da Impostazioni > App) ne' i documenti che hai
 # creato con il programma (sono nella cartella Download).
 $ErrorActionPreference = 'Stop'
-$dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else { Join-Path $env:USERPROFILE 'Anonimizzatore' }
-$cartelleDati = @((Join-Path $env:LOCALAPPDATA 'Anonimizzatore_personale'), (Join-Path $env:USERPROFILE 'Anonimizzatore_dati'))
+$dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else { Join-Path $env:USERPROFILE 'Plico' }
+if (-not $env:ANONIMIZZATORE_CARTELLA -and -not (Test-Path $dest)) { $dest = Join-Path $env:USERPROFILE 'Anonimizzatore' }   # fino alla 1.12
+$cartelleDati = @((Join-Path $env:LOCALAPPDATA 'Anonimizzatore_personale'), (Join-Path $env:USERPROFILE 'Plico_dati'), (Join-Path $env:USERPROFILE 'Anonimizzatore_dati'))
 $icone = @(foreach ($dove in 'Desktop', 'Programs') {
     $base = [Environment]::GetFolderPath($dove)
     if (-not [string]::IsNullOrWhiteSpace($base)) {
@@ -36,7 +37,7 @@ if ($dest -and $programma) {
     $tipi = '.py', '.pyc', '.js', '.css', '.html', '.bat', '.ps1', '.md', '.ico', '.json', '.tmp', '.log', '.lock'
     $tuoi = @(Get-ChildItem -LiteralPath $dest -Force | Where-Object {
         if ($_.PSIsContainer) { $cartelle -notcontains $_.Name -and $_.Name -notlike '*_vecchio_*' }
-        else { -not ($_.Name.StartsWith('.') -or $tipi -contains $_.Extension -or $_.Name -eq 'LICENSE' -or
+        else { -not ($_.Name.StartsWith('.') -or $tipi -contains $_.Extension -or $_.Name -in 'LICENSE', 'logo.png' -or
                      $_.Name -match '^(LEGGIMI|requirements|registro).*\.txt$') }
     })
 }

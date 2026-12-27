@@ -1,7 +1,7 @@
 # Installa (o aggiorna) Plico scaricandolo da GitHub.
 # Uso, in PowerShell:
-#   irm https://raw.githubusercontent.com/cpierluigi/anonimizzatore/main/installa.ps1 | iex
-# Cartella: %USERPROFILE%\Anonimizzatore (oppure quella in $env:ANONIMIZZATORE_CARTELLA).
+#   irm https://raw.githubusercontent.com/cpierluigi/plico/main/installa.ps1 | iex
+# Cartella: %USERPROFILE%\Plico (oppure quella in $env:ANONIMIZZATORE_CARTELLA).
 # Se il programma c'e' gia', i file vecchi del programma vengono copiati in una cartella
 # '_vecchio_<data>' e poi sostituiti; le liste personali, il modello e le lingue OCR restano.
 $ErrorActionPreference = 'Stop'
@@ -12,10 +12,10 @@ $ProgressPreference = 'SilentlyContinue'
 # GitHub limita le richieste per rete (es. tanti PC di una scuola insieme): in quel caso scarico
 # comunque l'ultima versione, senza registrarne il numero.
 $rev = $null
-try { $rev = (Invoke-RestMethod -Uri 'https://api.github.com/repos/cpierluigi/anonimizzatore/commits/main' -UseBasicParsing -TimeoutSec 30).sha } catch {}
-if ($rev -cmatch '^[0-9a-f]{40}$') { $url = "https://github.com/cpierluigi/anonimizzatore/archive/$rev.zip" }
-else { $rev = $null; $url = 'https://github.com/cpierluigi/anonimizzatore/archive/refs/heads/main.zip' }
-$dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else { Join-Path $env:USERPROFILE 'Anonimizzatore' }
+try { $rev = (Invoke-RestMethod -Uri 'https://api.github.com/repos/cpierluigi/plico/commits/main' -UseBasicParsing -TimeoutSec 30).sha } catch {}
+if ($rev -cmatch '^[0-9a-f]{40}$') { $url = "https://github.com/cpierluigi/plico/archive/$rev.zip" }
+else { $rev = $null; $url = 'https://github.com/cpierluigi/plico/archive/refs/heads/main.zip' }
+$dest = if ($env:ANONIMIZZATORE_CARTELLA) { $env:ANONIMIZZATORE_CARTELLA } else { Join-Path $env:USERPROFILE 'Plico' }
 $tmp  = Join-Path $env:TEMP ('anonimizzatore_' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
@@ -28,6 +28,20 @@ try {
     $tmp2 = Join-Path $tmp "estratto"
     $src = Get-ChildItem -Path $tmp2 -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'app.py') } | Select-Object -First 1
     if (-not $src) { throw "Lo zip scaricato non contiene il programma." }
+    # Fino alla 1.12 la cartella si chiamava Anonimizzatore: si rinomina, con dentro liste e modello. Se non ci si riesce si aggiorna li'.
+    $prima = Join-Path $env:USERPROFILE 'Anonimizzatore'
+    if (-not $env:ANONIMIZZATORE_CARTELLA -and (Test-Path (Join-Path $prima 'app.py')) -and -not (Test-Path (Join-Path $prima '.git')) -and -not (Test-Path (Join-Path $dest 'app.py'))) {
+        if (Test-Path $dest) { $dest = $prima }                  # c'e' gia' una cartella Plico che non e' nostra
+        else {
+            $porta = if ($env:ANONIMIZZATORE_PORTA) { $env:ANONIMIZZATORE_PORTA } else { 8771 }
+            try { Invoke-WebRequest -Uri "http://127.0.0.1:$porta/chiudi" -Method Post -UseBasicParsing -TimeoutSec 5 | Out-Null } catch {}
+            for ($n = 1; $n -le 20; $n++) {
+                try { Rename-Item -LiteralPath $prima -NewName 'Plico' -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 700 }
+            }
+            if (Test-Path (Join-Path $dest 'app.py')) { Write-Host "La cartella del programma ora si chiama $dest" }
+            else { $dest = $prima; Write-Host "Non riesco a rinominare la cartella (forse e' aperta): aggiorno quella che c'e'." }
+        }
+    }
     $aggiorna = Test-Path (Join-Path $dest 'app.py')
     # mai dentro una cartella che c'e' gia' e contiene altro: potrebbero essere file tuoi
     if (-not $aggiorna -and (Test-Path $dest) -and (Get-ChildItem -LiteralPath $dest -Force | Select-Object -First 1)) {
@@ -66,7 +80,10 @@ $lnk.WorkingDirectory = $dest
 $lnk.IconLocation = (Join-Path $dest 'icona.ico') + ',0'
 $lnk.WindowStyle = 7
 $lnk.Save()
-$vecchia = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Anonimizzatore.lnk'
-if ((Test-Path -LiteralPath $vecchia) -and $ws.CreateShortcut($vecchia).TargetPath -eq $lnk.TargetPath) { Remove-Item -LiteralPath $vecchia -Force }
+# icona col nome di prima (fino alla 1.11): si toglie solo se portava a questa installazione
+foreach ($dove in 'Desktop', 'Programs') {
+    $vecchia = Join-Path ([Environment]::GetFolderPath($dove)) 'Anonimizzatore.lnk'
+    if ((Test-Path -LiteralPath $vecchia) -and $ws.CreateShortcut($vecchia).TargetPath -in $lnk.TargetPath, (Join-Path $prima 'AVVIA.bat')) { Remove-Item -LiteralPath $vecchia -Force }
+}
 Write-Host "Avvio il programma (icona 'Plico - Editor PDF' sul Desktop)..."
 Start-Process -FilePath (Join-Path $dest 'AVVIA.bat') -WorkingDirectory $dest
