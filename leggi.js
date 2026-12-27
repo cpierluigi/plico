@@ -172,10 +172,26 @@ addEventListener("drop", async e => {
 // ------------------------------------------------------------ i fogli
 const girata = n => giro % 180 ? [doc.pagine[n][1], doc.pagine[n][0]] : doc.pagine[n];
 const guarda = new IntersectionObserver(voci => {
-  for (const v of voci) { v.target._vicino = v.isIntersecting; if (v.isIntersecting) setTimeout(() => v.target._vicino && riempi(v.target), 90); else svuota(v.target); }
-}, { root: scorri, rootMargin: "900px 0px" });
+  for (const { target: f, isIntersecting: si } of voci) { f._vicino = si; if (si) vicini.add(f); else { vicini.delete(f); svuota(f); } }
+  servi();
+}, { root: scorri, rootMargin: "2500px 0px" });
+// Le immagini si chiedono poche per volta, scegliendo ogni volta la pagina piu' vicina a quella che si guarda: scorrendo in
+// fretta, quelle gia' passate non si chiedono nemmeno.
+const vicini = new Set(), INSIEME = 3;
+let inCorso = 0;
+function servi() {
+  const z = doc && definizione(), meta = scorri.scrollTop + scorri.clientHeight / 2;
+  const lontano = f => Math.max(0, altezze[f.dataset.n] - meta, meta - altezze[f.dataset.n] - f.offsetHeight);
+  while (inCorso < INSIEME) {
+    let scelto = null, quanto = Infinity;
+    for (const f of vicini) if (f._z !== z && f._attesa !== z && lontano(f) < quanto) { scelto = f; quanto = lontano(f); }
+    if (!scelto) return;
+    inCorso++;
+    riempi(scelto, z).finally(() => { inCorso--; servi(); });
+  }
+}
 function costruisci() {
-  guarda.disconnect(); elementi = [];
+  guarda.disconnect(); vicini.clear(); elementi = [];
   const come = $("disposizione").value, file = [], n = doc.pagine.length;
   for (let i = 0; i < n;) { const q = come === "una" || come === "libro" && !i ? 1 : 2; file.push([i, q === 2 && i + 1 < n ? i + 1 : null, come === "libro" && !i]); i += q; }
   fogli.replaceChildren(...file.map(([a, b, copertina]) => {
@@ -223,20 +239,21 @@ async function carica(n, z) {                                                   
     }
   }
 }
-async function riempi(f) {
-  const n = Number(f.dataset.n), z = definizione(), mio = apertura;
+async function riempi(f, z) {
+  const n = Number(f.dataset.n), mio = apertura;
   if (!f.firstChild) {
     const d = document.createElement("div"); d.className = "dentro"; d.innerHTML = '<div class="luci"></div><div class="parole"></div><div class="collegamenti"></div>';
-    gira(d, n); f.append(d); accendi(n); scritte(f, n);
+    gira(d, n); f.append(d); accendi(n);
   }
-  if (f._z === z || f._attesa === z) return;
   f._attesa = z;
   const i = await carica(n, z);
   if (mio !== apertura || f._attesa !== z) return;
   f._attesa = 0;
   if (!f.firstChild) return;
   f.classList.toggle("rotta", !i);
-  if (i) { f._z = z; f.querySelector("img")?.remove(); f.firstChild.prepend(i); }
+  f._z = z;                                                                               // anche se rovinata: non si richiede all'infinito
+  if (i) { f.querySelector("img")?.remove(); f.firstChild.prepend(i); }
+  scritte(f, n);
 }
 function svuota(f) {
   const s = getSelection();
@@ -265,7 +282,7 @@ async function scritte(f, n) {
   }));
   if (t.daLeggere && !doc.dettoScansione) { doc.dettoScansione = true; avvisa("Ci sono pagine fotografate: per cercare e copiare il testo va prima riconosciuto.", "Leggi le scansioni", leggiScansioni); }
 }
-const ridisegna = ritarda(() => { if (doc) elementi.forEach(f => f._vicino && riempi(f)); }, 160);
+const ridisegna = ritarda(servi, 160);
 
 // ------------------------------------------------------------ muoversi
 function posizione() {                                                                    // pagina in alto e a che punto (0-1)
@@ -472,7 +489,8 @@ async function leggiScansioni() {
     if (mio !== apertura) return;
     doc.file = new File([b], doc.nome, { type: "application/pdf" }); doc.versione = (doc.versione || 0) + 1;
     window.passaggioPDF?.risultato(doc.file, doc.nome);
-    for (const n in letto) { parole.delete(Number(n)); const f = elementi[n]; if (f.firstChild) { f.replaceChildren(); f._z = f._attesa = 0; if (f._vicino) riempi(f); } }
+    for (const n in letto) { parole.delete(Number(n)); const f = elementi[n]; if (f.firstChild) { f.replaceChildren(); f._z = f._attesa = 0; } }
+    servi();
     cercato = ""; if ($("cerca").value) cerca();
     avvisa(info.parole ? `Fatto: ora puoi cercare e copiare il testo delle scansioni (${Object.keys(letto).length} pagin${Object.keys(letto).length === 1 ? "a" : "e"}). Il riconoscimento può sbagliare qualche parola.` : "Nelle foto non ho trovato testo.", info.parole && "Salva una copia", () => {
       const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = doc.nome.replace(/\.pdf$/i, "") + "_ricercabile.pdf"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);

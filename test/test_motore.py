@@ -927,6 +927,20 @@ class Esporta(unittest.TestCase):
 
 
 class Lettore(unittest.TestCase):
+    def test_immagine_uguale_al_disegno(self):
+        """Il JPEG lo fa Pillow: stesse misure e stessi colori del disegno di PyMuPDF (e se Pillow manca ci pensa lui)."""
+        import pymupdf
+        import leggi
+        with pymupdf.open(stream=finti.lettera(), filetype="pdf") as d:
+            d[0].draw_rect(pymupdf.Rect(100, 300, 300, 400), fill=(1, 0, 0), color=None)
+            r = leggi.carica("a.pdf", d.tobytes())
+        con = pymupdf.Pixmap(leggi.immagine(r["id"], 0, 1.37))
+        with mock.patch.object(leggi, "find_spec", lambda _: None):
+            senza = pymupdf.Pixmap(leggi.immagine(r["id"], 0, 1.37))
+        self.assertEqual((con.width, con.height, con.n), (senza.width, senza.height, senza.n))
+        for x, y in ((274, 479), (20, 20)):
+            self.assertTrue(all(abs(a - b) < 6 for a, b in zip(con.pixel(x, y), senza.pixel(x, y))), (con.pixel(x, y), senza.pixel(x, y)))
+
     def test_migliaia_di_link_non_fermano(self):
         import pymupdf
         import leggi

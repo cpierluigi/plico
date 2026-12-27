@@ -3,8 +3,10 @@
 Il PDF resta in memoria qui (un'ora dall'ultimo uso); la pagina web chiede una pagina alla volta, quindi non ci sono limiti
 sul numero di pagine. Coordinate in punti, origine in alto a sinistra, pagina gia' raddrizzata, come in modifica.py.
 """
+import io
 import time
 import uuid
+from importlib.util import find_spec
 
 from modifica import _pagina, _semplice, _serializza_pdf, _trova
 
@@ -75,13 +77,29 @@ def carica(nome, dati, id_=None):
             "proprieta": {k: str(meta.get(v) or "")[:500] for k, v in (("titolo", "title"), ("autore", "author"), ("argomento", "subject"), ("creato", "creationDate"), ("programma", "creator"))}}
 
 
-@_serializza_pdf
 def immagine(id_, n, zoom):
     """La pagina n come JPEG, con annotazioni e campi compilati."""
+    foglio = _disegna(id_, n, zoom)
+    if isinstance(foglio, bytes):
+        return foglio
+    # PyMuPDF a fare il JPEG ci mette dieci volte il tempo del disegno, e scorrendo si vedeva. Pillow e' molto piu' svelto,
+    # e lavora fuori dal blocco: intanto si disegna la pagina dopo
+    from PIL import Image
+    f = io.BytesIO()
+    Image.frombuffer("RGB", foglio[:2], foglio[3], "raw", "RGB", foglio[2], 1).save(f, "JPEG", quality=90)
+    return f.getvalue()
+
+
+@_serializza_pdf
+def _disegna(id_, n, zoom):
+    """(larghezza, altezza, byte per riga, punti); se manca Pillow, direttamente il JPEG."""
     import pymupdf
     p = _pagina(_doc(id_), n)
     z = min(max(float(zoom), .05), 6, 3400 / max(p.rect.width, p.rect.height, 1))
-    return p.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False).tobytes("jpg", jpg_quality=90)
+    foglio = p.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False)
+    if not find_spec("PIL"):
+        return foglio.tobytes("jpg", jpg_quality=90)
+    return foglio.width, foglio.height, foglio.stride, foglio.samples
 
 
 def _link(p):
