@@ -14,6 +14,7 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - ✏️ **Modifica**: riscrive i paragrafi di un PDF andando a capo da solo e facendo scendere quello che c'è sotto, trova e sostituisce le parole, sposta, allinea o elimina qualsiasi oggetto (linee, disegni, immagini, sfondi) con un clic o un riquadro, cerca nel documento, legge le scansioni e mette in risalto il testo, da copiare e cercare, aggiungi testo, logo, firma, disegni a penna, filigrana e numeri di pagina; riordina, aggiungi, gira, estrai e ritaglia le pagine; metti, cambia o togli i link, aggiungi frecce, note e una password; esporta in Word, Excel, PowerPoint, immagini, pagina web o testo; oppure parti da una pagina bianca o da immagini. Con la lettura comoda leggi il testo grande quanto vuoi, e con il confronto vedi ogni pagina prima e dopo.
 - 📝 **Moduli**: trasforma un PDF in un modulo compilabile, con formati, calcoli automatici e firme.
 - 🎓 **Da elenco**: un Excel o un CSV e un PDF, e ottieni un documento compilato per ogni riga (attestati, autorizzazioni).
+- 🧳 **Versione portatile**: `python crea_portatile.py` prepara una cartella con Python, librerie e modello già dentro, da copiare su una chiavetta e aprire con AVVIA.bat senza installare nulla.
 - 💾 **Salvataggio automatico** in Modifica e Moduli: il lavoro non salvato si riprende, da una copia cifrata che resta sul PC.
 - 🔄 **Aggiornamenti** del programma, delle librerie e del modello, con un pulsante.
 

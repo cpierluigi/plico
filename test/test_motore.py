@@ -80,6 +80,27 @@ class Installazione(unittest.TestCase):
                 aggiorna.togli_copie_vecchie()
             self.assertEqual(sorted(x.name for x in t.iterdir()), ["_vecchio_2026-03-02_101010_2", "_vecchio_mio", "modello", "modello_vecchio_2026-01-02_101010"])
 
+    def test_avvio_portatile(self):
+        """Con la cartella «python» i .bat usano quella e tengono i dati li' accanto, anche con spazi e accenti nel percorso."""
+        import subprocess
+        import crea_bat
+        with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_perché no ") as t:
+            t = Path(t).resolve()
+            (t / "strumenti").mkdir()
+            comune = crea_bat.COMUNE + "echo [%ANON_PORTATILE%][%PY%][%ANON_DATI%]\n"
+            (t / "a.bat").write_text(comune, encoding="utf-8", newline="\r\n")
+            (t / "strumenti" / "b.bat").write_text(crea_bat.in_strumenti(comune), encoding="utf-8", newline="\r\n")
+
+            def esito(nome):
+                amb = {k: v for k, v in os.environ.items() if not k.startswith("ANON_")}
+                r = subprocess.run(f'cmd /d /s /c ""{t / nome}""', env=amb, capture_output=True).stdout.decode("utf-8")
+                return r.strip().splitlines()[-1].replace("strumenti\\..\\", "")
+            self.assertTrue(esito("a.bat").startswith("[][") and str(t) not in esito("a.bat"))
+            (t / "python").mkdir()
+            (t / "python" / "python.exe").write_bytes(b"")
+            atteso = f"[1][{t}\\python\\python.exe][{t}\\dati]"
+            self.assertEqual([esito("a.bat"), esito("strumenti/b.bat")], [atteso, atteso])
+
     def test_vocabolario_fuori_dalla_cartella_temporanea(self):
         import app
         with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as t, mock.patch.dict(os.environ, {"ANON_DATI": str(Path(t) / "dati")}), \

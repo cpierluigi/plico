@@ -194,6 +194,15 @@ SPOSTARE IL PROGRAMMA: strumenti\CREA_ZIP.bat
    Lo zip e' PULITO (come la copia pubblica, con licenza e note legali): si puo' dare
    a chiunque. Le tue liste «copri sempre / non coprire mai» NON ci sono: restano qui.
 
+VERSIONE PORTATILE (cartella «Plico portatile», circa 4 GB: chiavetta, disco esterno, PC senza diritti di amministratore)
+   Ha gia' dentro Python, librerie e modello: apri AVVIA.bat e basta, anche senza internet. Non installa niente,
+   non mette icone e tiene liste, copie automatiche e registro nella sua cartella (liste_personali.json e dati\).
+   I file recenti di «Leggi» restano invece nel browser del PC: su un PC non tuo togli la spunta o premi «Svuota recenti».
+   Si aggiorna come le altre: logo, «Aggiornamenti» (serve internet). Per toglierla, cancella la cartella.
+   Prima di staccare la chiavetta chiudi il programma con «⏻». Copiala su un disco veloce: da una chiavetta lenta
+   il modello puo' metterci qualche minuto. Se il PC blocca i programmi non approvati, serve il permesso di chi lo gestisce.
+   Se la dai a qualcuno, togli prima liste_personali.json e la cartella dati.
+
 SUL NAS
    Puoi tenere questa cartella sul NAS e avviare AVVIA.bat da qualsiasi PC di casa/scuola:
    l'ambiente Python si crea su ogni PC (in %LOCALAPPDATA%\Anonimizzatore_personale),
