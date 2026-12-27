@@ -191,8 +191,8 @@ document.getElementById("spegni").onclick = async () => {
   <select aria-label="Colore della carta"><option value="bianca">Carta bianca</option><option value="seppia">Carta seppia</option><option value="scura">Carta scura</option></select>
   <button type="button" data-esci>Chiudi</button></div><article tabindex="0"></article></dialog>
 <dialog id="dlgInfo" aria-labelledby="titoloInfo"><h2 id="titoloInfo">Informazioni sul PDF</h2><dl></dl><button type="button" class="primario" data-esci>Chiudi</button></dialog>
-<dialog id="dlgFirme" aria-labelledby="titoloFirme"><h2 id="titoloFirme" tabindex="-1" autofocus>Firme digitali</h2><div class="elencoFirme"></div>
-  <p class="notaFirme">Plico controlla la firma e il documento, <b>non l’identità</b>: non verifica con internet che chi ha rilasciato il certificato sia un gestore riconosciuto, né che il certificato sia stato revocato. Per un controllo con valore legale usa il programma o il sito di un gestore accreditato.</p>
+<dialog id="dlgFirme" aria-labelledby="titoloFirme"><h2 id="titoloFirme" tabindex="-1" autofocus>Firme digitali</h2><div class="azioniFirme"><button type="button" id="verificaIdentita">Verifica identità</button><span id="statoIdentita" role="status"></span></div><div class="elencoFirme"></div>
+  <p class="notaFirme"><b>«Verifica identità» usa internet</b>: scarica gli elenchi ufficiali europei dei gestori e chiede al gestore se il certificato è stato revocato. Il PDF resta sul tuo computer; il gestore vede solo che qualcuno controlla quel certificato. Per un controllo con valore legale usa il programma o il sito di un gestore accreditato.</p>
   <button type="button" class="primario" data-esci>Chiudi</button></dialog>
 <script src="/leggi.js"></script>
 <script src="/schermo.js"></script>

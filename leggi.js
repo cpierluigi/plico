@@ -525,12 +525,21 @@ const ESITI = {                                                                 
   integra: () => ["bene", "Il documento non è cambiato dopo la firma", ""],
   aggiunte: f => f.tutte ? ["bene", "Le pagine sono uguali a quelle firmate", "Dopo la firma è stato aggiunto qualcosa al file, per esempio un’altra firma, ma le pagine si vedono come prima."]
     : ["attento", "Dopo la firma è stato aggiunto qualcosa", "La parte firmata è intatta, ma non sono riuscito a confrontare tutte le pagine: potrebbero esserci differenze."],
-  cambiato: f => ["male", "Il documento è cambiato dopo la firma", `Quello che vedi ${dellePagine(f)} è diverso da ciò che è stato firmato.`],
+  cambiato: f => ["male", "Il documento è cambiato dopo la firma", `Quello che vedi ${dellePagine(f)} è diverso da ciò che è stato firmato. A volte è solo un numero di protocollo aggiunto dopo: controlla che cosa c’è di nuovo.`],
   rotta: () => ["male", "Firma non valida", "Il contenuto firmato è stato alterato, oppure la firma è rovinata."],
   ignota: () => ["attento", "Firma non controllata", "È di un tipo che Plico non sa verificare."],
   senza: () => ["attento", "Firma non controllata", "Manca la libreria che legge i certificati: chiudi Plico e riaprilo con internet acceso, si installa da sola."],
 };
+const IDENTITA = {                                                                        // risposta di «Verifica identità»: [tono, titolo]
+  confermata: ["bene", f => f.tipo === "marca" ? "Ora certificata da un gestore riconosciuto" : "Identità confermata"],
+  dubbia: ["attento", () => "Gestore riconosciuto, ma con riserva"],
+  revocata: ["male", () => "Certificato revocato"],
+  sconosciuta: ["attento", () => "Identità non confermata"],
+  senza_internet: ["attento", () => "Identità non verificata"],
+};
 const PESO = { bene: 0, attento: 1, male: 2 };
+const peggiore = toni => toni.sort((a, b) => PESO[b] - PESO[a])[0];
+const tonoDi = f => peggiore([esito(f)[0], ...(f.identita ? [IDENTITA[f.identita.esito][0]] : [])]);
 function esito(f) {                                                                       // il documento puo' essere a posto e il certificato no
   const [tono, titolo, spiega] = ESITI[f.stato](f);
   const dubbio = f.stato === "rotta" ? "" : f.da_solo ? "Il certificato è fatto in proprio: quel nome può averlo scritto chiunque." : f.fuori ? "Al momento della firma il certificato era scaduto, o non ancora valido." : "";
@@ -545,7 +554,7 @@ async function leggiFirme() {
     if (mio !== apertura || !lette.length) return;
     doc.firme = lette;
   } catch { return; }                                                                     // il clic su «Firme» riprova e dice che cosa non va
-  const tono = doc.firme.map(f => esito(f)[0]).sort((a, b) => PESO[b] - PESO[a])[0];
+  const tono = peggiore(doc.firme.map(tonoDi));
   $("firme").dataset.tono = tono;
   if (!$("notizia").hidden && tono === "bene") return;
   const f = doc.firme.find(f => esito(f)[0] === tono), chi = [...new Set(doc.firme.filter(f => f.tipo === "firma").map(f => f.nome).filter(Boolean))];
@@ -556,15 +565,31 @@ function mostraFirme() {
   const righe = f => [["Firmato il", f.tipo === "firma" && f.quando && f.quando + (f.marca ? "" : " (ora del PC di chi ha firmato)")], ["Ora certificata da", f.marca], ["Data del documento", f.tipo === "marca" && f.quando],
     ["Marca temporale", f.marca_rotta && "presente, ma non valida"], ["Per conto di", f.ente], ["Codice", f.codice], ["Motivo", f.motivo], ["Luogo", f.luogo], ["Riquadro della firma", f.pagina && "pagina " + f.pagina],
     ["Certificato rilasciato da", f.da_solo ? "chi ha firmato" : f.emesso], ["Certificato valido", f.dal && `dal ${f.dal} al ${f.al}`],
-    ["Tipo", f.stato !== "rotta" && f.qualificato && "si presenta come firma qualificata (non verificato)"], ["Metodo", f.metodo && `${f.chiave}, ${f.metodo}`]];
+    ["Tipo", f.stato !== "rotta" && f.qualificato && (f.identita?.gestore ? "certificato qualificato" : "si presenta come firma qualificata (non verificato)")], ["Metodo", f.metodo && `${f.chiave}, ${f.metodo}`]];
   $("dlgFirme").querySelector(".elencoFirme").innerHTML = doc.firme.map(f => {
-    const [tono, titolo, spiega] = esito(f);
-    return `<section data-tono="${tono}"><h3>${f.tipo === "marca" ? "Marca temporale" : esc(f.nome || "Senza nome")}</h3>
-      <p class="esito"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${SEGNI[tono]}"/></svg><b>${titolo}</b></p>${spiega ? `<p>${esc(spiega)}</p>` : ""}
+    const [tono, titolo, spiega] = esito(f), v = f.identita, riga = (tono, titolo) => `<p class="esito" data-tono="${tono}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${SEGNI[tono]}"/></svg><b>${titolo}</b></p>`;
+    return `<section data-tono="${tonoDi(f)}"><h3>${f.tipo === "marca" ? "Marca temporale" : esc(f.nome || "Senza nome")}</h3>
+      ${riga(tono, titolo)}${spiega ? `<p>${esc(spiega)}</p>` : ""}
+      ${v ? riga(IDENTITA[v.esito][0], IDENTITA[v.esito][1](f)) + `<p>${esc([v.gestore && `Gestore: ${v.gestore.replace(/\.$/, "")}.`, ...v.perche].filter(Boolean).join(" "))}</p>` : ""}
       <dl>${righe(f).filter(v => v[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl></section>`;
   }).join("");
+  $("verificaIdentita").hidden = !doc.firme.some(f => f.verificabile && (!f.identita || f.identita.esito === "senza_internet"));
+  if ($("dlgFirme").open) return;
   $("dlgFirme").showModal(); $("dlgFirme").scrollTop = 0;
 }
+$("verificaIdentita").onclick = async () => {                                             // l’unica cosa del lettore che usa internet, e solo da qui
+  const b = $("verificaIdentita"), scritta = b.textContent, mio = apertura, stato = $("statoIdentita");
+  b.disabled = true; b.textContent = "Verifico…"; stato.textContent = "Chiedo agli elenchi ufficiali e al gestore: la prima volta può volerci mezzo minuto.";
+  try {
+    const risposte = await chiedi("/leggi/identita", {});
+    if (mio !== apertura) return;
+    doc.firme.forEach((f, i) => { if (risposte[i]) f.identita = risposte[i]; });
+    $("firme").dataset.tono = peggiore(doc.firme.map(tonoDi));
+    mostraFirme(); stato.textContent = "Verifica finita."; $("titoloFirme").focus();
+    $("dlgFirme").scrollTop = 0;
+  } catch (e) { stato.textContent = e.message === "vecchio" ? "" : spiega(e); }
+  finally { b.disabled = false; b.textContent = scritta; if (mio !== apertura) stato.textContent = ""; }
+};
 $("firme").onclick = async () => {
   if (!doc.firme) try { avvisa("Controllo le firme…"); doc.firme = await chiedi("/leggi/firme", {}); avvisa(""); } catch (e) { if (e.message !== "vecchio") avvisa(spiega(e)); return; }
   mostraFirme();

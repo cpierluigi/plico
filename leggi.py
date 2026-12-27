@@ -84,7 +84,19 @@ def firme_digitali(id_):
     info = _info(id_)
     with _blocco_pdf:
         doc = _doc(id_)
-    return firme.controlla(doc, info["pdf"], lambda dati: salva_pdf.apri(dati, info["nome"]), _blocco_pdf)
+    fuori = firme.controlla(doc, info["pdf"], lambda dati: salva_pdf.apri(dati, info["nome"]), _blocco_pdf)
+    info["prove"] = [f.pop("prova", None) for f in fuori]
+    for f, prova in zip(fuori, info["prove"]):
+        f["verificabile"] = prova is not None
+    return fuori
+
+
+def identita_firme(id_):
+    """Con internet, solo quando l'utente lo chiede: chi ha firmato e' davvero lui? (vedi identita.py)"""
+    import identita
+    if "prove" not in _info(id_):
+        firme_digitali(id_)
+    return identita.verifica(_info(id_)["prove"])
 
 
 def immagine(id_, n, zoom):

@@ -1085,6 +1085,89 @@ class Lettore(unittest.TestCase):
 
         self.assertFalse(leggi.carica("a.pdf", finti.lettera())["firmato"])
 
+    def test_identita_firme(self):
+        """Con un'Europa inventata (niente internet): gestore riconosciuto, revoche, scadenze, elenchi falsi, e nessun indirizzo sconosciuto contattato."""
+        import tempfile
+        from datetime import datetime, timedelta, timezone
+        from pathlib import Path
+        from unittest import mock
+        import cartella_dati
+        import identita
+        import leggi
+        from cryptography.hazmat.primitives.serialization import Encoding
+        ora = datetime.now(timezone.utc)
+        der = lambda *certi: [c.public_bytes(Encoding.DER) for c in certi]
+
+        def prova(g, chi, altri=(), cartella=None, **resto):
+            base = {"tipo": "firma", "cert": der(chi[1])[0], "altri": der(*altri), "qualificato": True, "quando": ora - timedelta(days=30)}
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(cartella_dati, "cartella", lambda: Path(cartella or t)), mock.patch.object(identita, "_scarica", g.scarica):
+                return identita.verifica([base | resto])[0]
+
+        g = finti.Gestori()
+        maria = g.rilascia("Maria Prova")
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(cartella_dati, "cartella", lambda: Path(t)), mock.patch.object(identita, "_scarica", g.scarica):
+            letto = leggi.carica("a.pdf", finti.firmato(chi=maria))["id"]      # dal PDF fino alla risposta
+            (f,) = leggi.firme_digitali(letto)
+            self.assertNotIn("prova", f)
+            self.assertEqual(g.chiesti, [])                                    # finche' nessuno lo chiede, niente internet
+            (r,) = leggi.identita_firme(letto)
+        self.assertEqual((f["verificabile"], r["esito"], r["gestore"]), (True, "confermata", "Gestore Inventato"))
+        self.assertEqual(g.chiesti, [identita.ELENCO_EUROPEO, "https://prova.test/it.xml", "http://ocsp.test/"])
+
+        g.revocati[maria[1].serial_number] = (ora - timedelta(days=10)).replace(tzinfo=None, microsecond=0)
+        self.assertEqual(prova(g, maria)["esito"], "revocata")                 # la data la dice solo il PC di chi firma
+        marca = g.rilascia("Marca", g.marche)
+        self.assertEqual(prova(g, maria, marcatore=der(marca[1])[0], altri_marca=[])["esito"], "confermata")      # firmato prima, ora certificata
+        self.assertEqual(prova(g, maria, marcatore=der(marca[1])[0], altri_marca=[], quando=ora - timedelta(days=2))["esito"], "revocata")
+        finta = g.rilascia("Marca", None)                                      # una marca fatta in casa non certifica niente
+        self.assertEqual(prova(g, maria, marcatore=der(finta[1])[0], altri_marca=[])["esito"], "revocata")
+        self.assertEqual(prova(g, marca, tipo="marca")["esito"], "confermata")
+        self.assertEqual(prova(g, finta, tipo="marca")["esito"], "sconosciuta")
+        g.revocati.clear()
+
+        g.chiesti.clear()                                                      # stesso nome del gestore, chiave diversa: niente contatti con l'indirizzo scritto dentro
+        falso = g._ente("Gestore Inventato CA")
+        self.assertEqual(prova(g, g.rilascia("Maria Prova", falso), altri=[falso[1]])["esito"], "sconosciuta")
+        self.assertNotIn("http://ocsp.test/", g.chiesti)
+
+        sotto = g.rilascia("Gestore sotto", ca=True)                           # un passaggio in mezzo
+        g.ocsp_di = sotto
+        self.assertEqual(prova(g, g.rilascia("Luca Finto", sotto), altri=[sotto[1]])["esito"], "confermata")
+        semplice = g.rilascia("Non e' un gestore")                             # chi ha un certificato qualsiasi non puo' farne altri
+        self.assertEqual(prova(g, g.rilascia("Luca Finto", semplice), altri=[semplice[1]])["esito"], "sconosciuta")
+        self.assertEqual(prova(g, maria)["esito"], "dubbia")                   # sulla revoca risponde qualcun altro
+        g.ocsp_di = g.ca
+
+        self.assertEqual(prova(g, maria, qualificato=False)["esito"], "dubbia")
+        scaduto = g.rilascia("Maria Prova", giorni=(-3000, -1))
+        self.assertEqual(prova(g, scaduto)["esito"], "dubbia")
+        self.assertEqual(prova(g, scaduto, marcatore=der(marca[1])[0], altri_marca=[])["esito"], "confermata")
+        g.guasti = {"http://ocsp.test/"}
+        self.assertEqual(prova(g, maria)["esito"], "dubbia")
+
+        chiuso = finti.Gestori("withdrawn", (ora - timedelta(days=100)).strftime("%Y-%m-%dT%H:%M:%SZ"), [("granted", "2015-01-01T00:00:00Z")])
+        chi = chiuso.rilascia("Maria Prova")                                   # il gestore ha smesso: conta il giorno della firma
+        self.assertEqual(prova(chiuso, chi)["esito"], "dubbia")
+        self.assertEqual(prova(chiuso, chi, quando=ora - timedelta(days=200))["esito"], "confermata")
+
+        g.guasti = {"tutto"}
+        self.assertEqual(prova(g, maria)["esito"], "senza_internet")
+        with tempfile.TemporaryDirectory() as t:                               # la copia di prima serve anche senza internet, se nessuno l'ha toccata
+            g.guasti = set()
+            prova(g, maria, cartella=t)
+            g.guasti = {identita.ELENCO_EUROPEO, "https://prova.test/it.xml"}
+            for x in Path(t).rglob("*.xml"):
+                os.utime(x, (1, 1))
+            self.assertEqual(prova(g, maria, cartella=t)["esito"], "confermata")
+            italiano = next(Path(t).rglob("IT.xml"))
+            italiano.write_bytes(italiano.read_bytes().replace(b"Gestore Inventato<", b"Gestore Cambiato<"))
+            self.assertEqual(prova(g, maria, cartella=t)["esito"], "senza_internet")
+        g.guasti = set()
+        for cattivo in (g.italiano.replace(b"granted", b"grantee"), b"<html>pagina d'errore</html>", g.firma_xml(g._elenco(""), g.firma_europea),
+                        g.firma_xml(g._elenco("", "2020-01-01T00:00:00Z"), g.firma_italiana)):      # alterato, un'altra cosa, firmato da altri, vecchio
+            with mock.patch.object(g, "italiano", cattivo):
+                self.assertEqual(prova(g, maria)["esito"], "senza_internet")
+
     def test_trattino_invisibile(self):
         """Il trattino scritto come U+00AD si vede nella pagina: selezionandolo si copia un trattino vero."""
         import pymupdf

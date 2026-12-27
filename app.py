@@ -440,6 +440,8 @@ class Gestore(BaseHTTPRequestHandler):
             return self._json(200, leggi.testo(id_, r.get("pagina", 0)))
         if cosa == "firme":
             return self._json(200, leggi.firme_digitali(id_))
+        if cosa == "identita":                   # va su internet: solo se lo chiede la nostra pagina
+            return self._json(200, leggi.identita_firme(id_)) if self._dalla_pagina() else self._json(403, {"errore": "Richiesta non valida."})
         if cosa == "cerca":
             return self._json(200, leggi.cerca(id_, r.get("testo"), r.get("da")))
         if cosa == "scansioni":

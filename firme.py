@@ -1,8 +1,8 @@
 """Le firme digitali di un PDF: chi ha firmato, quando, e se il documento e' cambiato dopo.
 
 Si controlla la matematica della firma (impronta dei byte firmati, firma dell'impronta, marca temporale) e si confrontano le pagine
-di adesso con quelle firmate. NON si controlla l'identita': per dire che un certificato e' di un gestore riconosciuto, o che non e'
-stato revocato, servono elenchi aggiornati da internet. La pagina lo scrive sempre.
+di adesso con quelle firmate. L'identita' di chi firma e' un'altra cosa: servono elenchi da internet, e la controlla identita.py se
+l'utente lo chiede. Qui si prepara quello che le serve («prova»).
 """
 import hashlib
 import re
@@ -129,6 +129,12 @@ def _busta(der, contenuto=None):
     return cert, firmante, dentro
 
 
+def _tutti(der):
+    """I certificati dentro la busta: quello di chi firma e, di solito, quelli di chi li ha rilasciati."""
+    from asn1crypto import cms
+    return [c.chosen.dump() for c in cms.ContentInfo.load(der)["content"]["certificates"] or [] if c.name == "certificate"][:20]
+
+
 def _certificato_senza_controllo(der):
     """Il certificato piu' probabile, per dire almeno il nome quando la firma non torna."""
     from asn1crypto import cms
@@ -238,14 +244,17 @@ def _una(dati, voce):
 
     if not quando and "signing_time" in _attributi(firmante["signed_attrs"]):
         quando = _attributi(firmante["signed_attrs"])["signing_time"][0].native
+    prova = {"tipo": voce["tipo"], "cert": cert.dump(), "altri": _tutti(der), "qualificato": _qualificato(cert)}
     for busta in _attributi(firmante["unsigned_attrs"]).get("signature_time_stamp_token", []):
         try:                                     # l'ora certificata da un terzo vale piu' di quella del PC di chi firma
             marcatore, _, dentro = _busta(busta.dump())
             quando = _marca(dentro, firmante["signature"].native)
             voce["marca"] = _nome(marcatore.subject)[0]
+            prova |= {"marcatore": marcatore.dump(), "altri_marca": _tutti(busta.dump())}
         except Exception:
             voce["marca_rotta"] = True
     voce |= _descrivi_certificato(cert, quando)
+    voce["prova"] = prova | {"quando": quando}
     voce |= {"stato": "integra", "quando": _ora(quando) if quando else "", "metodo": firmante["digest_algorithm"]["algorithm"].native.upper().replace("SHA", "SHA-")}
     return voce
 
@@ -261,7 +270,7 @@ def _marca(dentro, dati):
 
 
 def controlla(doc, dati, riapri, blocco):
-    """Tutte le firme del PDF, in ordine di tempo. dati: i byte del file; riapri(byte) apre una versione precedente; blocco: quello di PyMuPDF."""
+    """Tutte le firme del PDF, in ordine di tempo; «prova» serve a identita.py e non va alla pagina. dati: i byte del file; riapri(byte) apre una versione precedente; blocco: quello di PyMuPDF."""
     try:
         import asn1crypto  # noqa: F401
         import cryptography  # noqa: F401

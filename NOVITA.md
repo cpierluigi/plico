@@ -1,5 +1,6 @@
 # Novità di Plico
 
+- **Versione 1.16**: in Leggi, tra i dettagli delle firme digitali, c’è **Verifica identità**: con internet, e solo quando lo premi, controlla negli elenchi ufficiali europei che il certificato venga da un gestore autorizzato e chiede al gestore se è stato revocato. Il PDF resta sul tuo computer.
 - **Versione 1.15**: Leggi mostra i dettagli delle firme digitali: a nome di chi, quando, chi ha rilasciato il certificato e se il documento è cambiato dopo la firma. L’identità non viene verificata.
 - In Modifica, da «Esporta», c’è il **PDF/A** (2b): la copia da conservare o da mandare agli uffici che la chiedono, con dentro tutti i caratteri. Ogni pagina viene confrontata con l’originale; quelle che non si possono convertire diventano immagini, e il programma dice quali.
 - **Versione 1.14.3**: la pagina Aggiornamenti mostra i passaggi uno per uno, con le spunte e il tempo trascorso, e permette di eliminare le copie delle versioni di prima; in Leggi il testo selezionato ha un colore uniforme, senza strisce scure, e i trattini si copiano sempre; tolti gli ultimi viola rimasti.

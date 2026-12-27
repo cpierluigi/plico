@@ -63,6 +63,25 @@ class Pagine(unittest.TestCase):
         s.js("document.activeElement.select()")
         s.scrivi(nuovo)
 
+    def test_verifica_identita(self):
+        """Il pulsante chiede l'identita' solo se premuto, mostra la risposta e, se manca internet, si puo' riprovare (le risposte sono inventate)."""
+        (self.dir / "firmato.pdf").write_bytes(finti.firmato(finti.firmato(), finti.certificato("Luca Finto")))
+        s = self.apri("/leggi")
+        s.js("""(()=>{window.chieste=0;window.risposta=[{esito:"senza_internet",gestore:"",perche:["Non riesco."]},{esito:"senza_internet",gestore:"",perche:["Non riesco."]}];const vera=fetch;
+             window.fetch=(u,o)=>String(u).endsWith("/leggi/identita")?(chieste++,Promise.resolve(new Response(JSON.stringify(risposta),{headers:{"Content-Type":"application/json"}}))):vera(u,o)})()""")
+        s.file("#file", self.dir / "firmato.pdf")
+        s.aspetta("document.querySelector('#firme').dataset.tono")
+        s.js("document.querySelector('#firme').click()")
+        self.assertEqual(s.js("[chieste,document.querySelector('#verificaIdentita').hidden]"), [0, False])
+        s.js("document.querySelector('#verificaIdentita').click()")
+        s.aspetta("document.querySelector('.elencoFirme').innerText.includes('Identità non verificata')")
+        self.assertFalse(s.js("document.querySelector('#verificaIdentita').hidden"))
+        s.js("""risposta=[{esito:"confermata",gestore:"<b>Gestore</b>",perche:["Tutto bene."]},{esito:"revocata",gestore:"Gestore",perche:["Revocato."]}];document.querySelector('#verificaIdentita').click()""")
+        s.aspetta("document.querySelector('.elencoFirme').innerText.includes('Identità confermata')")
+        self.assertEqual(s.js("[chieste,document.querySelector('#verificaIdentita').hidden,document.querySelector('#firme').dataset.tono,[...document.querySelectorAll('.elencoFirme section')].map(x=>x.dataset.tono).join()]"),
+                         [2, True, "male", "attento,male"])
+        self.assertIn("<b>Gestore</b>", s.js("document.querySelector('.elencoFirme').innerText"))
+
     def test_caratteri_e_colori_originali(self):
         (self.dir / "raro.pdf").write_bytes(finti.carattere_raro())
         s = self.apri("/modifica")

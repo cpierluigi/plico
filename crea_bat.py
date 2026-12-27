@@ -401,8 +401,11 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      informazioni sul PDF;
    - «Leggi le scansioni»: riconosce il testo delle pagine fotografate, per cercarlo e copiarlo;
    - FIRME DIGITALI: se il PDF e' firmato lo dice in alto, e il pulsante «Firme» mostra a nome di chi,
-     quando, chi ha rilasciato il certificato e se il documento e' cambiato dopo la firma. NON verifica
-     l'identita': non controlla se il gestore e' riconosciuto ne' se il certificato e' stato revocato.
+     quando, chi ha rilasciato il certificato e se il documento e' cambiato dopo la firma.
+     «Verifica identita'», solo quando lo premi, usa internet: controlla negli elenchi ufficiali europei
+     che il certificato venga da un gestore autorizzato e chiede al gestore se e' stato revocato. Il PDF
+     non esce dal PC; il gestore vede solo che qualcuno controlla quel certificato. Se il certificato e'
+     scaduto e manca la marca temporale, lo dice: la data della firma non e' sicura.
      Per un controllo con valore legale usa il programma di un gestore accreditato;
    - FILE RECENTI: riaprendo un PDF riparti da dove eri. Si ricordano nome, pagina e segnalibri, non il
      contenuto, e solo in questo browser: «Svuota recenti» cancella l'elenco, la spunta lo spegne.

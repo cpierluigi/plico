@@ -29,6 +29,10 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
 - Il programma lavora **solo sul tuo computer**: i documenti non vengono inviati a nessun server.
   Internet serve solo per installare/aggiornare il programma, scaricare il modello e le lingue OCR,
   o quando chiedi il controllo degli aggiornamenti dalla pagina o tramite AGGIORNA.bat.
+- In Leggi, «Verifica identità» usa internet solo quando lo premi: scarica gli elenchi dei gestori
+  dal sito della Commissione europea e da quello del Paese che ha rilasciato il certificato, e chiede
+  al gestore se è stato revocato. Il gestore riceve il numero del certificato e l'indirizzo internet
+  del tuo PC, mai il documento. Il risultato è un aiuto, non una verifica con valore legale.
 - Il confronto usa le revisioni pubbliche del programma e le note di GitHub. I file locali sono
   confrontati sul PC. Se serve, il codice della versione installata viene comunicato a GitHub.
   Data e revisione dell’ultimo controllo del programma sono conservate in LOCALAPPDATA, per copia.

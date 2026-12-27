@@ -288,3 +288,96 @@ def firmato(dati=None, chi=None, attributi=True):
     scelte = [pkcs7.PKCS7Options.DetachedSignature, pkcs7.PKCS7Options.Binary] + ([] if attributi else [pkcs7.PKCS7Options.NoAttributes])
     firma = pkcs7.PKCS7SignatureBuilder().set_data(fuori[:a] + fuori[b:]).add_signer(cert, chiave, hashes.SHA256()).sign(Encoding.DER, scelte)
     return fuori[:a + 1] + firma.hex().encode().ljust(len(vuoto), b"0") + fuori[b - 1:]
+
+
+class Gestori:
+    """Un'Europa inventata: elenco europeo ed elenco italiano firmati, un gestore, e il suo servizio che dice se un certificato e' revocato.
+    scarica() prende il posto di identita._scarica: nessuna prova usa internet."""
+    def __init__(self, stato="granted", dal="2015-01-01T00:00:00Z", storia=()):
+        self.firma_europea, self.firma_italiana, self.ca, self.marche = (self._ente(n) for n in ("Elenco europeo", "Elenco italiano", "Gestore Inventato CA", "Marche Inventate CA"))
+        self.revocati, self.chiesti, self.guasti, self.ocsp_di = {}, [], set(), self.ca
+        servizi = self._servizio("CA/QC", self.ca[1], stato, dal, storia) + self._servizio("TSA/QTST", self.marche[1], "granted", "2015-01-01T00:00:00Z", ())
+        self.italiano = self.firma_xml(self._elenco(f"<TrustServiceProviderList><TrustServiceProvider><TSPInformation><TSPName><Name xml:lang='it'>Gestore Inventato</Name></TSPName>"
+                                                    f"</TSPInformation><TSPServices>{servizi}</TSPServices></TrustServiceProvider></TrustServiceProviderList>"), self.firma_italiana)
+        punta = lambda dove, url, cert: f"<OtherTSLPointer>{self._b64(cert)}<TSLLocation>{url}</TSLLocation><AdditionalInformation><SchemeTerritory>{dove}</SchemeTerritory></AdditionalInformation></OtherTSLPointer>"
+        self.europeo = self.firma_xml(self._elenco("<PointersToOtherTSL>" + punta("EU", "https://prova.test/eu.xml", self.firma_europea[1]) + punta("IT", "https://prova.test/it.xml", self.firma_italiana[1])
+                                                   + "</PointersToOtherTSL>"), self.firma_europea)
+
+    @staticmethod
+    def _b64(cert):
+        import base64
+        from cryptography.hazmat.primitives.serialization import Encoding
+        return "<ServiceDigitalIdentity><DigitalId><X509Certificate>" + base64.b64encode(cert.public_bytes(Encoding.DER)).decode() + "</X509Certificate></DigitalId></ServiceDigitalIdentity>"
+
+    @staticmethod
+    def _elenco(dentro, scade="2099-01-01T00:00:00Z"):
+        return f"<TrustServiceStatusList xmlns='http://uri.etsi.org/02231/v2#'><SchemeInformation><NextUpdate><dateTime>{scade}</dateTime></NextUpdate></SchemeInformation>{dentro}</TrustServiceStatusList>"
+
+    def _servizio(self, tipo, cert, stato, dal, storia):
+        voce = lambda s, d: f"<ServiceTypeIdentifier>http://uri.etsi.org/TrstSvc/Svctype/{tipo}</ServiceTypeIdentifier>{self._b64(cert)}<ServiceStatus>http://uri.etsi.org/TrstSvc/TrustedList/Svcstatus/{s}</ServiceStatus><StatusStartingTime>{d}</StatusStartingTime>"
+        return f"<TSPService><ServiceInformation>{voce(stato, dal)}</ServiceInformation><ServiceHistory>" + "".join(f"<ServiceHistoryInstance>{voce(*v)}</ServiceHistoryInstance>" for v in storia) + "</ServiceHistory></TSPService>"
+
+    def _ente(self, nome):
+        return self.rilascia(nome, None, ca=True)
+
+    def rilascia(self, nome, da="ca", giorni=(-3000, 300), qualificato=True, ca=False):
+        """(chiave, certificato) rilasciato dal gestore, o da chi si vuole; da=None: fatto in proprio."""
+        from datetime import datetime, timedelta, timezone
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.x509.oid import AuthorityInformationAccessOID as AIA, NameOID
+        ora, chiave = datetime.now(timezone.utc), ec.generate_private_key(ec.SECP256R1())
+        n = x509.Name([x509.NameAttribute(NameOID.COUNTRY_NAME, "IT"), x509.NameAttribute(NameOID.COMMON_NAME, nome)])
+        capo = self.ca if da == "ca" else da
+        b = x509.CertificateBuilder().subject_name(n).issuer_name(capo[1].subject if capo else n).public_key(chiave.public_key()).serial_number(x509.random_serial_number()) \
+            .not_valid_before(ora + timedelta(days=giorni[0])).not_valid_after(ora + timedelta(days=giorni[1])).add_extension(x509.BasicConstraints(ca, None), True)
+        if not ca:
+            b = b.add_extension(x509.AuthorityInformationAccess([x509.AccessDescription(AIA.OCSP, x509.UniformResourceIdentifier("http://ocsp.test/"))]), False)
+            if qualificato:
+                b = b.add_extension(x509.UnrecognizedExtension(x509.ObjectIdentifier("1.3.6.1.5.5.7.1.3"), b"\x30\x0a\x30\x08\x06\x06\x04\x00\x8e\x46\x01\x01"), False)
+        return chiave, b.sign(capo[0] if capo else chiave, hashes.SHA256())
+
+    @staticmethod
+    def firma_xml(testo, chi):
+        import base64
+        import hashlib
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+        from lxml import etree
+        radice, canone = etree.fromstring(testo), "http://www.w3.org/2001/10/xml-exc-c14n#"
+        forma = lambda e: etree.tostring(e, method="c14n", exclusive=True)
+        impronta = base64.b64encode(hashlib.sha256(forma(radice)).digest()).decode()
+        firma = etree.fromstring(f"""<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="{canone}"/>
+<SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha256"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+<Transform Algorithm="{canone}"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>{impronta}</DigestValue></Reference></SignedInfo><SignatureValue/></Signature>""")
+        r, s = decode_dss_signature(chi[0].sign(forma(firma[0]), ec.ECDSA(hashes.SHA256())))
+        firma[1].text = base64.b64encode(r.to_bytes(32, "big") + s.to_bytes(32, "big")).decode()
+        radice.append(firma)
+        return etree.tostring(radice)
+
+    def scarica(self, url, dati=None, tipo=None, massimo=0, firmato=False):
+        import identita
+        self.chiesti.append(url)
+        if url in self.guasti or "tutto" in self.guasti:
+            raise identita.NienteInternet(url)
+        if url == identita.ELENCO_EUROPEO:
+            return self.europeo
+        if url == "https://prova.test/it.xml":
+            return self.italiano
+        if url == "http://ocsp.test/":
+            return self._ocsp(dati)
+        raise identita.NienteInternet(url)
+
+    def _ocsp(self, dati):
+        from datetime import datetime, timedelta, timezone
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.serialization import Encoding
+        from cryptography.x509 import ocsp
+        q, ora = ocsp.load_der_ocsp_request(dati), datetime.now(timezone.utc)
+        quando = self.revocati.get(q.serial_number)
+        return ocsp.OCSPResponseBuilder().add_response_by_hash(
+            q.issuer_name_hash, q.issuer_key_hash, q.serial_number, q.hash_algorithm, ocsp.OCSPCertStatus.REVOKED if quando else ocsp.OCSPCertStatus.GOOD,
+            ora - timedelta(minutes=5), ora + timedelta(days=1), quando, None).responder_id(ocsp.OCSPResponderEncoding.HASH, self.ocsp_di[1]) \
+            .sign(self.ocsp_di[0], hashes.SHA256()).public_bytes(Encoding.DER)

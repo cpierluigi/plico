@@ -119,6 +119,8 @@ class Server(unittest.TestCase):
         self.assertEqual([t[0] for t in chiedi("cerca", {"id": id_, "testo": "pagina"})["trovati"]], [1, 2])
         for x in (f"n=99&id={id_}", f"n=boh&id={id_}", f"z=boh&id={id_}"):
             self.assertEqual(self.p.chiedi("/leggi/pagina?" + x)[0], 422, x)
+        self.assertEqual(self.p.chiedi("/leggi/identita", {"id": id_})[0], 403)          # va su internet: la chiede solo la nostra pagina
+        self.assertEqual(chiedi("identita", {"id": id_}), [])                          # niente firme, niente internet
         for x in ("/leggi/pagina?id=000000000000&n=0", "/leggi/pdf?id=../app.py", "/leggi/pdf"):
             c, h, _ = self.p.chiedi(x)
             self.assertEqual((c, h["X-Scaduto"]), (404, "1"), x)
