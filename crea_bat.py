@@ -97,6 +97,7 @@ echo  [2/3] OpenAI Privacy Filter...
 echo  [3/3] Lettori di PDF e Word...
 "%PY%" -m pip install pymupdf==2.3 python-docx pillow || goto errore
 "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet || echo  Il lettore nuovo delle scansioni non si e' installato: uso quello di riserva.
+"%PY%" -m pip install asn1crypto cryptography --quiet || echo  La libreria per controllare le firme digitali non si e' installata: ci riprovo al prossimo avvio.
 if not exist "modello\config.json" (
   echo  Scarico il modello ^(2,7 GB^)...
   "%PY%" scarica_modello.py || goto errore
@@ -160,6 +161,11 @@ rem Lettore delle scansioni (PP-OCRv6): se manca si usa Tesseract, meno preciso.
 "%PY%" -c "import importlib.metadata as m, importlib.util as u; assert m.version('rapidocr') == '3.10.1' and u.find_spec('onnxruntime') and u.find_spec('cv2')" >nul 2>nul || (
   echo  Installo il lettore nuovo delle scansioni ^(circa 80 MB, una volta sola^)...
   "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet
+)
+rem Per controllare le firme digitali in Leggi (se manca, il resto funziona lo stesso)
+"%PY%" -c "import importlib.util as u; assert u.find_spec('asn1crypto') and u.find_spec('cryptography')" >nul 2>nul || (
+  echo  Aggiungo la libreria per controllare le firme digitali ^(una volta sola^)...
+  "%PY%" -m pip install asn1crypto cryptography --quiet
 )
 rem Se il programma e' sul NAS, il modello letto dalla rete e' lento (oltre 2 minuti):
 rem lo copio su questo PC (solo la prima volta o se e' cambiato) e lo uso da qui.
@@ -390,6 +396,10 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - «Vista»: due pagine affiancate o come un libro, carta seppia o scura, pagine girate, lettura comoda,
      informazioni sul PDF;
    - «Leggi le scansioni»: riconosce il testo delle pagine fotografate, per cercarlo e copiarlo;
+   - FIRME DIGITALI: se il PDF e' firmato lo dice in alto, e il pulsante «Firme» mostra a nome di chi,
+     quando, chi ha rilasciato il certificato e se il documento e' cambiato dopo la firma. NON verifica
+     l'identita': non controlla se il gestore e' riconosciuto ne' se il certificato e' stato revocato.
+     Per un controllo con valore legale usa il programma di un gestore accreditato;
    - FILE RECENTI: riaprendo un PDF riparti da dove eri. Si ricordano nome, pagina e segnalibri, non il
      contenuto, e solo in questo browser: «Svuota recenti» cancella l'elenco, la spunta lo spegne.
      Con Firefox il file va scelto di nuovo, poi la pagina e' quella giusta;

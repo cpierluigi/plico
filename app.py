@@ -438,6 +438,8 @@ class Gestore(BaseHTTPRequestHandler):
         id_, cosa = r.get("id"), self.path.rsplit("/", 1)[1]
         if cosa == "testo":
             return self._json(200, leggi.testo(id_, r.get("pagina", 0)))
+        if cosa == "firme":
+            return self._json(200, leggi.firme_digitali(id_))
         if cosa == "cerca":
             return self._json(200, leggi.cerca(id_, r.get("testo"), r.get("da")))
         if cosa == "scansioni":

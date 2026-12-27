@@ -231,3 +231,60 @@ def paragrafi():
     for i, t in enumerate(("Istituto Inventato", "Via dei Test 12", "00100 Roma")):
         p.insert_text((400, 500 + i * 14), t, fontsize=11)
     return d.tobytes()
+
+
+# ------------------------------------------------------------ firme digitali: tutto inventato, certificati compresi
+def accoda(dati, oggetti):
+    """Aggiunge al PDF gli oggetti {numero: byte} in fondo, senza toccare quello che c'e' (come fanno i programmi che firmano)."""
+    import re
+    import pymupdf
+    with pymupdf.open(stream=dati, filetype="pdf") as d:
+        radice, quanti = d.pdf_catalog(), max(d.xref_length(), max(oggetti) + 1)
+    prima, fuori, posti = int(re.findall(rb"startxref\s+(\d+)", dati)[-1]), bytearray(dati + b"\n"), {}
+    for n, corpo in oggetti.items():
+        posti[n] = len(fuori)
+        fuori += b"%d 0 obj\n" % n + corpo + b"\nendobj\n"
+    inizio = len(fuori)
+    fuori += b"xref\n" + b"".join(b"%d 1\n%010d 00000 n \n" % (n, p) for n, p in sorted(posti.items()))
+    return bytes(fuori + b"trailer\n<</Size %d/Root %d 0 R/Prev %d>>\nstartxref\n%d\n%%%%EOF\n" % (quanti, radice, prima, inizio))
+
+
+def certificato(nome="Maria Prova", giorni=(-30, 300)):
+    from datetime import datetime, timedelta, timezone
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+    ora, chiave = datetime.now(timezone.utc), rsa.generate_private_key(65537, 2048)
+    n = lambda t: x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, t)])
+    return chiave, x509.CertificateBuilder().subject_name(n(nome)).issuer_name(n("Autorità inventata")).public_key(chiave.public_key()).serial_number(x509.random_serial_number()) \
+        .not_valid_before(ora + timedelta(days=giorni[0])).not_valid_after(ora + timedelta(days=giorni[1])).sign(chiave, hashes.SHA256())
+
+
+def firmato(dati=None, chi=None, attributi=True):
+    """Il PDF firmato davvero, con un aggiornamento in coda; si puo' ripetere per avere piu' firme."""
+    import re
+    import pymupdf
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.serialization import Encoding, pkcs7
+    dati = dati or lettera()
+    chiave, cert = chi or certificato()
+    with pymupdf.open(stream=dati, filetype="pdf") as d:
+        n, radice, pagina = d.xref_length(), d.pdf_catalog(), d.page_xref(0)
+        catalogo = d.xref_object(radice, compressed=True)
+        altri = re.findall(r"\d+ 0 R", d.xref_get_key(radice, "AcroForm/Fields")[1])
+    catalogo = re.sub(r"/AcroForm<<.*?>>", "", catalogo)
+    modulo = "/AcroForm<</SigFlags 3/Fields[%s]>>" % " ".join(altri + [f"{n} 0 R"])
+    vuoto = b"0" * 6000
+    fuori = accoda(dati, {radice: (catalogo[:-2] + modulo + ">>").encode(),
+                          n: b"<</FT/Sig/T(Firma%d)/Type/Annot/Subtype/Widget/Rect[0 0 0 0]/P %d 0 R/V %d 0 R>>" % (n, pagina, n + 1),
+                          n + 1: b"<</Type/Sig/Filter/Adobe.PPKLite/SubFilter/adbe.pkcs7.detached/Reason(Approvo)/M(D:20260102101500+01'00')"
+                                 b"/ByteRange[0 1111111111 2222222222 3333333333]/Contents<" + vuoto + b">>>"})
+    a = fuori.rindex(vuoto) - 1
+    b = a + len(vuoto) + 2
+    tratti = b"/ByteRange[0 %d %d %d]" % (a, b, len(fuori) - b)
+    segnaposto = b"/ByteRange[0 1111111111 2222222222 3333333333]"
+    fuori = fuori.replace(segnaposto, tratti.ljust(len(segnaposto)))
+    scelte = [pkcs7.PKCS7Options.DetachedSignature, pkcs7.PKCS7Options.Binary] + ([] if attributi else [pkcs7.PKCS7Options.NoAttributes])
+    firma = pkcs7.PKCS7SignatureBuilder().set_data(fuori[:a] + fuori[b:]).add_signer(cert, chiave, hashes.SHA256()).sign(Encoding.DER, scelte)
+    return fuori[:a + 1] + firma.hex().encode().ljust(len(vuoto), b"0") + fuori[b - 1:]

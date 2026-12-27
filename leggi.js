@@ -31,7 +31,7 @@ function rimanda() {
   return rimando ||= manda(doc.file, doc.id).then(r => r.json()).then(r => { if (r.errore) throw new Error(r.errore); }).finally(() => rimando = null);
 }
 function avvisa(testo, nome, fai) {
-  $("notizia").hidden = !testo;
+  $("notizia").hidden = !testo; delete $("notizia").dataset.tono;
   $("notizia").firstElementChild.textContent = testo || "";
   const b = $("notizia").querySelector("[data-fai]");
   b.hidden = !fai; b.textContent = nome || ""; b.onclick = fai || null;
@@ -147,6 +147,7 @@ async function apri(file, { maniglia, da, passato } = {}) {
     if (suo.pagina) avvisa(`Riprendi da pagina ${suo.pagina + 1}.`, "Torna all’inizio", () => { vai(0); avvisa(""); });
     scorri.focus({ preventScroll: true });
     ricordaPoi();
+    leggiFirme();
   } catch (e) {
     if (mio !== apertura) return;
     if (doc) { dillo(""); avvisa(spiega(e)); } else dillo(spiega(e));
@@ -517,10 +518,61 @@ $("comoda").onclick = async () => {
   } catch (e) { if (e.message !== "vecchio") avvisa(spiega(e)); }
 };
 for (const b of document.querySelectorAll("dialog [data-esci]")) b.onclick = () => b.closest("dialog").close();
+// ------------------------------------------------------------ firme digitali
+const SEGNI = { bene: "M12 3a9 9 0 1 0 .01 0M8 12l3 3 5-6", attento: "M12 9v4M12 16.5v.01M12 3 2 20h20z", male: "M12 3a9 9 0 1 0 .01 0M9 9l6 6M15 9l-6 6" };
+const dellePagine = f => f.diverse.length === 1 ? "alla pagina " + f.diverse[0] : "alle pagine " + f.diverse.slice(0, 12).join(", ") + (f.diverse.length > 12 ? "…" : "");
+const ESITI = {                                                                           // [tono, titolo, spiegazione]
+  integra: () => ["bene", "Il documento non è cambiato dopo la firma", ""],
+  aggiunte: f => f.tutte ? ["bene", "Le pagine sono uguali a quelle firmate", "Dopo la firma è stato aggiunto qualcosa al file, per esempio un’altra firma, ma le pagine si vedono come prima."]
+    : ["attento", "Dopo la firma è stato aggiunto qualcosa", "La parte firmata è intatta, ma non sono riuscito a confrontare tutte le pagine: potrebbero esserci differenze."],
+  cambiato: f => ["male", "Il documento è cambiato dopo la firma", `Quello che vedi ${dellePagine(f)} è diverso da ciò che è stato firmato.`],
+  rotta: () => ["male", "Firma non valida", "Il contenuto firmato è stato alterato, oppure la firma è rovinata."],
+  ignota: () => ["attento", "Firma non controllata", "È di un tipo che Plico non sa verificare."],
+  senza: () => ["attento", "Firma non controllata", "Manca la libreria che legge i certificati: chiudi Plico e riaprilo con internet acceso, si installa da sola."],
+};
+const PESO = { bene: 0, attento: 1, male: 2 };
+function esito(f) {                                                                       // il documento puo' essere a posto e il certificato no
+  const [tono, titolo, spiega] = ESITI[f.stato](f);
+  const dubbio = f.stato === "rotta" ? "" : f.da_solo ? "Il certificato è fatto in proprio: quel nome può averlo scritto chiunque." : f.fuori ? "Al momento della firma il certificato era scaduto, o non ancora valido." : "";
+  return [dubbio && tono === "bene" ? "attento" : tono, titolo, [spiega, dubbio].filter(Boolean).join(" ")];
+}
+async function leggiFirme() {
+  $("firme").hidden = !doc.firmato; delete $("firme").dataset.tono;
+  if (!doc.firmato) return;
+  const mio = apertura;
+  try {
+    const lette = await chiedi("/leggi/firme", {});
+    if (mio !== apertura || !lette.length) return;
+    doc.firme = lette;
+  } catch { return; }                                                                     // il clic su «Firme» riprova e dice che cosa non va
+  const tono = doc.firme.map(f => esito(f)[0]).sort((a, b) => PESO[b] - PESO[a])[0];
+  $("firme").dataset.tono = tono;
+  if (!$("notizia").hidden && tono === "bene") return;
+  const f = doc.firme.find(f => esito(f)[0] === tono), chi = [...new Set(doc.firme.filter(f => f.tipo === "firma").map(f => f.nome).filter(Boolean))];
+  avvisa((chi.length ? `Firma a nome di ${chi.slice(0, 3).join(", ")}${chi.length > 3 ? ` e altri ${chi.length - 3}` : ""} (identità non verificata). ` : "") + ESITI[f.stato](f)[1] + ".", "Dettagli", mostraFirme);
+  $("notizia").dataset.tono = tono;
+}
+function mostraFirme() {
+  const righe = f => [["Firmato il", f.tipo === "firma" && f.quando && f.quando + (f.marca ? "" : " (ora del PC di chi ha firmato)")], ["Ora certificata da", f.marca], ["Data del documento", f.tipo === "marca" && f.quando],
+    ["Marca temporale", f.marca_rotta && "presente, ma non valida"], ["Per conto di", f.ente], ["Codice", f.codice], ["Motivo", f.motivo], ["Luogo", f.luogo], ["Riquadro della firma", f.pagina && "pagina " + f.pagina],
+    ["Certificato rilasciato da", f.da_solo ? "chi ha firmato" : f.emesso], ["Certificato valido", f.dal && `dal ${f.dal} al ${f.al}`],
+    ["Tipo", f.stato !== "rotta" && f.qualificato && "si presenta come firma qualificata (non verificato)"], ["Metodo", f.metodo && `${f.chiave}, ${f.metodo}`]];
+  $("dlgFirme").querySelector(".elencoFirme").innerHTML = doc.firme.map(f => {
+    const [tono, titolo, spiega] = esito(f);
+    return `<section data-tono="${tono}"><h3>${f.tipo === "marca" ? "Marca temporale" : esc(f.nome || "Senza nome")}</h3>
+      <p class="esito"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${SEGNI[tono]}"/></svg><b>${titolo}</b></p>${spiega ? `<p>${esc(spiega)}</p>` : ""}
+      <dl>${righe(f).filter(v => v[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl></section>`;
+  }).join("");
+  $("dlgFirme").showModal(); $("dlgFirme").scrollTop = 0;
+}
+$("firme").onclick = async () => {
+  if (!doc.firme) try { avvisa("Controllo le firme…"); doc.firme = await chiedi("/leggi/firme", {}); avvisa(""); } catch (e) { if (e.message !== "vecchio") avvisa(spiega(e)); return; }
+  mostraFirme();
+};
 $("informazioni").onclick = () => {
   const [w, h] = doc.pagine[attuale], mm = v => Math.round(v / 72 * 25.4), p = doc.proprieta, g = p.creato.match(/^D:(\d{4})(\d\d)(\d\d)/);
   const peso = doc.peso > 1e6 ? (doc.peso / 1e6).toLocaleString("it-IT", { maximumFractionDigits: 1 }) + " MB" : Math.ceil(doc.peso / 1e3) + " kB";
-  $("dlgInfo").querySelector("dl").innerHTML = [["File", doc.nome], ["Titolo", p.titolo], ["Autore", p.autore], ["Argomento", p.argomento], ["Creato il", g && `${g[3]}/${g[2]}/${g[1]}`], ["Creato con", p.programma], ["Pagine", doc.pagine.length], ["Questa pagina", `${mm(w)} × ${mm(h)} mm`], ["Peso", peso], ["Firma digitale", doc.firmato && "Presente (qui non viene verificata)"]]
+  $("dlgInfo").querySelector("dl").innerHTML = [["File", doc.nome], ["Titolo", p.titolo], ["Autore", p.autore], ["Argomento", p.argomento], ["Creato il", g && `${g[3]}/${g[2]}/${g[1]}`], ["Creato con", p.programma], ["Pagine", doc.pagine.length], ["Questa pagina", `${mm(w)} × ${mm(h)} mm`], ["Peso", peso], ["Firma digitale", doc.firmato && "Presente: i dettagli sono nel pulsante «Firme»"]]
     .filter(v => v[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("");
   $("dlgInfo").showModal();
 };

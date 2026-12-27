@@ -944,6 +944,40 @@ class Esporta(unittest.TestCase):
 
 
 class Lettore(unittest.TestCase):
+    def test_firme_digitali(self):
+        """Firma buona, seconda firma, pagina cambiata dopo, byte alterati, buco allargato, certificato scaduto."""
+        import re
+        import pymupdf
+        import leggi
+        guarda = lambda dati: leggi.firme_digitali(leggi.carica("a.pdf", dati)["id"])
+        chi = finti.certificato()
+        una = finti.firmato(chi=chi)
+        (f,) = guarda(una)
+        self.assertEqual((f["stato"], f["nome"], f["emesso"], f["motivo"], f["quando"], f["pagina"], f["fuori"], f["da_solo"]),
+                         ("integra", "Maria Prova", "Autorità inventata", "Approvo", "02/01/2026 alle 10:15", 1, True, False))
+        self.assertEqual(guarda(finti.firmato(attributi=False))[0]["stato"], "integra")
+
+        due = guarda(finti.firmato(una, finti.certificato("Luca Finto")))
+        self.assertEqual([(v["stato"], v["nome"]) for v in due], [("aggiunte", "Maria Prova"), ("integra", "Luca Finto")])
+        self.assertTrue(due[0]["tutte"])
+
+        with pymupdf.open(stream=una, filetype="pdf") as d:                 # dopo la firma cambia la seconda pagina
+            testo = d[1].get_contents()[0]
+            corpo = d.xref_stream(testo) + b"\n0 0 200 200 re f\n"
+        dopo = finti.accoda(una, {testo: b"<</Length %d>>stream\n" % len(corpo) + corpo + b"\nendstream"})
+        (f,) = guarda(dopo)
+        self.assertEqual((f["stato"], f["diverse"]), ("cambiato", [2]))
+
+        posto = una.index(b"Autore Inventato") if b"Autore Inventato" in una else 20     # un byte alterato nella parte firmata
+        (f,) = guarda(una[:posto] + bytes([una[posto] ^ 1]) + una[posto + 1:])
+        self.assertEqual((f["stato"], f["nome"]), ("rotta", "Maria Prova"))
+
+        a, b, c = map(int, re.search(rb"ByteRange\[0 (\d+) (\d+) (\d+)\]", una).groups())     # qualcosa resta fuori dal controllo
+        largo = una.replace(b"[0 %d %d %d]" % (a, b, c), b"[0 %d %d %d]" % (a, b + 1, c - 1))
+        self.assertEqual(guarda(largo)[0]["stato"], "rotta")
+
+        self.assertFalse(leggi.carica("a.pdf", finti.lettera())["firmato"])
+
     def test_trattino_invisibile(self):
         """Il trattino scritto come U+00AD si vede nella pagina: selezionandolo si copia un trattino vero."""
         import pymupdf

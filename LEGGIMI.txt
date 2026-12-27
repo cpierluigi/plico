@@ -161,6 +161,10 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
    - «Vista»: due pagine affiancate o come un libro, carta seppia o scura, pagine girate, lettura comoda,
      informazioni sul PDF;
    - «Leggi le scansioni»: riconosce il testo delle pagine fotografate, per cercarlo e copiarlo;
+   - FIRME DIGITALI: se il PDF e' firmato lo dice in alto, e il pulsante «Firme» mostra a nome di chi,
+     quando, chi ha rilasciato il certificato e se il documento e' cambiato dopo la firma. NON verifica
+     l'identita': non controlla se il gestore e' riconosciuto ne' se il certificato e' stato revocato.
+     Per un controllo con valore legale usa il programma di un gestore accreditato;
    - FILE RECENTI: riaprendo un PDF riparti da dove eri. Si ricordano nome, pagina e segnalibri, non il
      contenuto, e solo in questo browser: «Svuota recenti» cancella l'elenco, la spunta lo spegne.
      Con Firefox il file va scelto di nuovo, poi la pagina e' quella giusta;

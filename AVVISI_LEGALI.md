@@ -57,6 +57,8 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
 | [OpenCV](https://opencv.org) (`opencv-python-headless`) | OpenCV e contributori | Apache 2.0 (pacchetto: MIT) | installato con `pip` |
 | [PyTorch](https://pytorch.org) | Linux Foundation e contributori | BSD 3-Clause | installato con `pip` |
 | [python-docx](https://github.com/python-openxml/python-docx) | Steve Canny e contributori | MIT | installato con `pip` |
+| [cryptography](https://github.com/pyca/cryptography) | The Python Cryptographic Authority | Apache 2.0 o BSD 3-Clause | installato con `pip` |
+| [asn1crypto](https://github.com/wbond/asn1crypto) | Will Bond | MIT | installato con `pip` |
 | [Pillow](https://python-pillow.org) | Jeffrey A. Clark e contributori | MIT-CMU (HPND) | installato con `pip` |
 | [huggingface_hub](https://github.com/huggingface/huggingface_hub) | Hugging Face | Apache 2.0 | installato con `pip` |
 | [safetensors](https://github.com/huggingface/safetensors) | Hugging Face | Apache 2.0 | installato con `pip` |

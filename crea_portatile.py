@@ -19,7 +19,7 @@ from pathlib import Path
 QUI = Path(__file__).resolve().parent
 NUMERO = ".".join(map(str, sys.version_info[:3]))
 INDIRIZZO = f"https://www.python.org/ftp/python/{NUMERO}/python-{NUMERO}-embed-amd64.zip"
-LIBRERIE = ["pymupdf==2.3", "python-docx", "pillow", "rapidocr==3.10.1", "onnxruntime", "opencv-python-headless",
+LIBRERIE = ["pymupdf==2.3", "python-docx", "pillow", "rapidocr==3.10.1", "onnxruntime", "opencv-python-headless", "asn1crypto", "cryptography",
             "msvc-runtime"]                       # le librerie Microsoft che su un PC appena installato possono mancare
 FIRMA = "$f=Get-AuthenticodeSignature -LiteralPath $env:FILE; if ($f.Status -ne 'Valid' -or $f.SignerCertificate.Subject -notmatch 'O=Python Software Foundation') { exit 1 }"
 

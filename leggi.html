@@ -161,6 +161,7 @@ document.getElementById("spegni").onclick = async () => {
     <span class="gruppo cercaBox"><input type="search" id="cerca" placeholder="Cerca nel PDF" aria-label="Cerca nel PDF" autocomplete="off"><span id="quanti" role="status"></span>
       <button type="button" id="trovaPrima" title="Risultato precedente (Maiusc e Invio)" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg></button><button type="button" id="trovaDopo" title="Risultato successivo (Invio)" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></span>
     <span class="gruppo destra">
+      <button type="button" id="firme" hidden title="Firme digitali"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM9 12l2 2 4-4"/></svg><span>Firme</span></button>
       <button type="button" id="segna" aria-pressed="false" title="Metti un segnalibro a questa pagina"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button>
       <details class="tendina"><summary title="Come mostrare le pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 .01 0"/></svg><span>Vista</span></summary><div>
         <label>Pagine<select id="disposizione"><option value="una">Una sotto l’altra</option><option value="due">Due affiancate</option><option value="libro">Come un libro, con copertina</option></select></label>
@@ -190,6 +191,9 @@ document.getElementById("spegni").onclick = async () => {
   <select aria-label="Colore della carta"><option value="bianca">Carta bianca</option><option value="seppia">Carta seppia</option><option value="scura">Carta scura</option></select>
   <button type="button" data-esci>Chiudi</button></div><article tabindex="0"></article></dialog>
 <dialog id="dlgInfo" aria-labelledby="titoloInfo"><h2 id="titoloInfo">Informazioni sul PDF</h2><dl></dl><button type="button" class="primario" data-esci>Chiudi</button></dialog>
+<dialog id="dlgFirme" aria-labelledby="titoloFirme"><h2 id="titoloFirme" tabindex="-1" autofocus>Firme digitali</h2><div class="elencoFirme"></div>
+  <p class="notaFirme">Plico controlla la firma e il documento, <b>non l’identità</b>: non verifica con internet che chi ha rilasciato il certificato sia un gestore riconosciuto, né che il certificato sia stato revocato. Per un controllo con valore legale usa il programma o il sito di un gestore accreditato.</p>
+  <button type="button" class="primario" data-esci>Chiudi</button></dialog>
 <script src="/leggi.js"></script>
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>

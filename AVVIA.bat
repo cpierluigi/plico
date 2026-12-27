@@ -40,6 +40,11 @@ rem Lettore delle scansioni (PP-OCRv6): se manca si usa Tesseract, meno preciso.
   echo  Installo il lettore nuovo delle scansioni ^(circa 80 MB, una volta sola^)...
   "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet
 )
+rem Per controllare le firme digitali in Leggi (se manca, il resto funziona lo stesso)
+"%PY%" -c "import importlib.util as u; assert u.find_spec('asn1crypto') and u.find_spec('cryptography')" >nul 2>nul || (
+  echo  Aggiungo la libreria per controllare le firme digitali ^(una volta sola^)...
+  "%PY%" -m pip install asn1crypto cryptography --quiet
+)
 rem Se il programma e' sul NAS, il modello letto dalla rete e' lento (oltre 2 minuti):
 rem lo copio su questo PC (solo la prima volta o se e' cambiato) e lo uso da qui.
 set "CARTELLA=%~dp0"
