@@ -360,7 +360,7 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
    - LEGGI IL TESTO: nelle scansioni riconosce le parole e te le mostra in risalto. Trascina sopra
      per sceglierle: poi le copi, le cerchi nel PDF o su Google (escono dal PC solo le parole scelte).
      Il foglio resta uguale. Ci vogliono circa 5 secondi a pagina;
-   - ALTRO: qui trovi penna, forme, link, ritaglio, estrai, numeri di pagina, filigrana e password;
+   - ALTRO: qui trovi penna, forme, link, QR code, ritaglio, estrai, numeri di pagina, filigrana e password;
    - TASTO DESTRO sul foglio, su un oggetto o su una miniatura: i comandi adatti a quel punto
      (c'e' anche in «Moduli» e in «Pagine»);
    - PAGINE: con i pulsanti sopra le miniature, o col tasto destro, aggiungi una pagina bianca o le pagine
