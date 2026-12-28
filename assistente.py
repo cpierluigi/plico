@@ -153,7 +153,7 @@ def _spiega(s, codice, corpo):
         return f"{s['nome']} non accetta la chiave: controllala nelle impostazioni."
     if codice in (400, 403) and "free tier" in basso:             # lo decide Google progetto per progetto; una chiave nuova dello stesso progetto non cambia niente
         return (f"La chiave è giusta, ma {s['nome']} non concede l'uso gratuito al progetto a cui appartiene. Guarda lo stato del progetto su aistudio.google.com: "
-                "se chiede una verifica, basta farla con il telefono. Altrimenti usa la chiave di un altro progetto, attiva la fatturazione lì, "
+                "se chiede una verifica, basta farla con il telefono. Altrimenti prova una chiave fatta con un altro account Google, attiva la fatturazione, "
                 f"oppure scegli OpenRouter, che ha modelli gratuiti. (Risposta di {s['nome']}: {detto})")
     if codice == 404 and "data policy" in basso:
         return "Con questo modello nessun fornitore promette di non conservare i testi: scegline un altro, oppure togli quella spunta nelle impostazioni."
