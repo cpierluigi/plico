@@ -317,6 +317,9 @@ class Gestore(BaseHTTPRequestHandler):
                     return self._json(200, modifica.figura(r.get("id", ""), r.get("pagina", 0), r.get("indice", 0)))
                 return self._json(200, modifica.sfondo(r.get("id", ""), r.get("pagina", 0), r.get("righe") or [], r.get("figure") or [],
                                                        r.get("zoom") or 1.8, r.get("codici") or [], r.get("mossi") or None))
+            if self.path == "/modifica/colore":
+                r = self._leggi_json(1000) or {}
+                return self._json(200, modifica.colore(r.get("id", ""), r.get("pagina", 0), r.get("indice", -1)))
             if self.path in ("/modifica/oggetti", "/modifica/leggi"):
                 r = self._leggi_json(1000) or {}
                 fai = modifica.oggetti_pagina if self.path.endswith("oggetti") else modifica.leggi_scansione

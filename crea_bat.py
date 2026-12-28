@@ -335,7 +335,9 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
    - clicca una riga del PDF per riscriverla, trascinala per spostarla; le immagini del PDF si
      spostano, si ridimensionano e si tolgono. Quello che togli sparisce davvero dal file;
    - CARATTERI E COLORI ORIGINALI: a destra vedi quelli del PDF. Se un carattere manca su questo PC
-     te lo dice col suo nome; «Cerca» lo cerca su Internet. Dopo averlo installato riapri il PDF;
+     te lo dice col suo nome; «Cerca» lo cerca su Internet. Dopo averlo installato riapri il PDF.
+     Di ogni scritta vedi il codice del colore, da copiare o cambiare, e i valori da stampa (CMYK, Pantone):
+     se il colore non lo tocchi, nel file salvato restano gli stessi;
    - aggiungi testo, LOGO o immagini (sfondo trasparente se vuoi), FILIGRANA (testo o immagine),
      numeri di pagina, evidenziature, riquadri; anche su tutte le pagine insieme;
    - PENNA: disegni a mano libera; a destra scegli colore e spessore. Esc per smettere;

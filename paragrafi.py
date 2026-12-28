@@ -174,6 +174,7 @@ def _pulita(riga, quanti):
 def scrivi(p, c, font, colori, numero):
     """font e colori: uno per stile. numero(chiave, minimo, massimo, altrimenti) legge un valore controllato."""
     import pymupdf
+    import colori as colori_veri
     x0, x1 = numero("x0", -5000, 5000, 0), numero("x1", -5000, 5000, 100)
     base, passo, rientro = numero("base", -5000, 5000, 0), numero("passo", 1, 900, 14), numero("rientro", -500, 500, 0)
     dim = [min(300, max(2, float(s.get("dim") or 12))) for s in c["stili"]]
@@ -217,4 +218,4 @@ def scrivi(p, c, font, colori, numero):
                     metti(x, base + i * passo, w, s)
                     x += largo(w, s) + (extra if w.endswith(" ") and extra else 0)
     for _, tw, colore in penne:
-        tw.write_text(p, color=colore)
+        colori_veri.scrivi(tw, p, colore)

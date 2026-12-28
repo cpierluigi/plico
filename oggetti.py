@@ -9,6 +9,8 @@ Codici degli oggetti (valgono sul PDF di partenza, pagina gia' raddrizzata):
 """
 import re
 
+import colori
+
 MASSIMO = 12_000_000            # comandi di una pagina, in byte: oltre (mappe enormi) ci vorrebbe troppo
 _PEZZI = re.compile(rb"""[\x00\t\n\x0c\r ]+|%[^\r\n]*|(?P<num>[+-]?(?:\d+\.?\d*|\.\d+)(?=[\x00\t\n\x0c\r ()<>\[\]{}/%]|$))|/(?P<nome>[^\x00\t\n\x0c\r ()<>\[\]{}/%]*)
 |(?P<str>\()|<<|>>|<[^<>]*>|[\[\]{}]|(?P<op>[^\x00\t\n\x0c\r ()<>\[\]{}/%]+)|.""", re.X | re.S)
@@ -118,6 +120,23 @@ class _Risorse:
         t, v = self.doc.xref_get_key(g[0], g[1] + nome)
         return int(v.split()[0]) if t == "xref" else 0
 
+    def spazio(self, nome):
+        """Uno spazio di colore come sta scritto nel PDF; None se non c'e'."""
+        g, nome = self.posto and self._grafici("ColorSpace"), _nome(nome)
+        if self.posto is None:
+            return self.sopra.spazio(nome.encode("latin-1")) if self.sopra else None
+        t, v = self.doc.xref_get_key(g[0], g[1] + nome) if g and "/" not in nome else ("null", "")
+        return v if t in ("xref", "array", "name") else None
+
+    def metti_spazio(self, nome, valore):
+        if self.posto is None:
+            raise ValueError("pagina senza risorse")
+        g = self._grafici("ColorSpace")
+        if g:
+            self.doc.xref_set_key(g[0], g[1] + nome, valore)
+        else:
+            self.doc.xref_set_key(self.posto[0], self.posto[1] + "ColorSpace", f"<</{nome} {valore}>>")
+
     def segna(self, nome, tolto):
         if self.posto is None:
             return self.sopra and self.sopra.segna(nome, tolto)
@@ -201,6 +220,7 @@ class _Lettore:
         # corsa = un pezzo di testo scritto di seguito: (punto di partenza, direzione, altezza delle lettere)
         self.foglio = None
         self.corse, self.corse_mosse, self.corse_via = [], corse_mosse or {}, set(corse_via)
+        self.tinte = []                                    # per ogni corsa i colori che usa (colori.py)
 
     def _sposta(self, m, quanto, livelli, comandi, adesso=None):
         """Lo stesso oggetto un po' piu' in la', allo stesso livello di prima: esce dai ritagli in corso, si disegna, e rimette tutto."""
@@ -220,11 +240,11 @@ class _Lettore:
         return (b" " + b"Q " * len(livelli) + b"q 1 0 0 1 %.4f %.4f cm " % _verso(base, quanto) + tutto + b" " + comandi + b" Q "
                 + self._riapri(livelli))
 
-    def leggi(self, dati, risorse, m, clip, dentro=()):
+    def leggi(self, dati, risorse, m, clip, dentro=(), tinta=colori.NERO):
         """Aggiunge gli oggetti a self.trovati e restituisce i comandi senza quelli da togliere."""
         base, foglio = m, self.foglio or clip
         tm, tlm, scrive, corsa = None, None, [0.0, 1.0], None      # testo: dove si scrive, inizio riga, [interlinea, misura], corsa aperta
-        motivi, pila_testo = {}, []                                # motivi: il colore di riempimento e di contorno, se e' una sfumatura
+        motivi, pila_testo = {"tinta": tinta}, []                  # motivi: il colore di riempimento e di contorno, se e' una sfumatura
 
         def chiudi_corsa():
             nonlocal corsa, spostato
@@ -257,6 +277,8 @@ class _Lettore:
                     elif op in _COLORI:
                         motivi[op.islower()] = \
                             a[0] if op in (b"scn", b"SCN") and len(a) == 1 and isinstance(a[0], bytes) else None
+                        if op.islower():
+                            motivi["tinta"] = colori.cambia(motivi["tinta"], op, a, risorse)
                 elif op in (b"m", b"l", b"c", b"v", b"y", b"re", b"h") and inizio is None:
                     inizio = da
                 if op == b"q":
@@ -288,6 +310,7 @@ class _Lettore:
                         q = _per(tm, m)
                         s = -1 if scrive[1] < 0 else 1
                         self.corse.append(((q[4], q[5]), (q[0] * s, q[1] * s), abs(scrive[1]) * (q[2] ** 2 + q[3] ** 2) ** .5))
+                        self.tinte.append([])
                         corsa = {"n": len(self.corse) - 1, "da": da, "inizio": da, "tm": tm, "prima": b"", "stati": [], "attesa": [],
                                  "livelli": [list(x) for x in livelli] if self.corse_mosse else []}
                         if op in (b"'", b'"'):               # «a capo e scrivi»: a capo ci sono gia'; con " prima ci sono due spaziature
@@ -299,6 +322,7 @@ class _Lettore:
                                 testo = testo[_DUE_NUMERI.match(testo).end():]
                             corsa["prima"] += testo + b" Tj "
                             corsa["inizio"] = fine
+                    self.tinte[corsa["n"]].append(motivi["tinta"])
                     corsa["stati"] += corsa["attesa"]
                     corsa["attesa"], corsa["fine"] = [], fine
                 elif op == b"cm":
@@ -378,7 +402,7 @@ class _Lettore:
                         c = _taglia(clip, _cassa(n, [(cassa[i], cassa[j]) for i in (0, 2) for j in (1, 3)])) if cassa else clip
                         vecchi = self.doc.xref_stream(x) or b""
                         sue, prima = _Risorse(self.doc, x, risorse), len(self.arrivi)
-                        nuovi = self.leggi(vecchi, sue, n, c, (*dentro, x))
+                        nuovi = self.leggi(vecchi, sue, n, c, (*dentro, x), motivi["tinta"])
                         risorse.segna(a[-1], nuovi != vecchi)
                         if nuovi != vecchi:                  # una copia: lo stesso modulo puo' servire anche altrove
                             y = self.doc.get_new_xref()
@@ -435,6 +459,16 @@ def _leggi_pagina(p, via=(), mossi=None, corse_mosse=None, corse_via=()):
     if nuovi != dati:
         risorse.isola(p.xref)
     return l.trovati, dati, nuovi, l.corse
+
+
+def corse_con_tinte(p):
+    """Le corse di testo della pagina, come sono scritte: [(punto di partenza, direzione, colori)]."""
+    dati, r = p.read_contents(), p.rect
+    if len(dati) > MASSIMO:
+        return []
+    l = _Lettore(p.parent)
+    l.leggi(dati, _Risorse(p.parent, p.xref), tuple(p.transformation_matrix), (r.x0, r.y0, r.x1, r.y1))
+    return [(da, verso, tinte) for (da, verso, _), tinte in zip(l.corse, l.tinte)]
 
 
 def testo_del_foglio(p, come, flags):

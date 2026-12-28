@@ -889,6 +889,37 @@ class Modifica(unittest.TestCase):
         self.assertEqual(self.m.crea(r["id"], {"nome": "a.pdf", "oggetti": [riga]})[1]["sostituiti"], [("Inventato", riga["font"])])
         self.assertEqual(self.m.crea(r["id"], {"nome": "a.pdf", "oggetti": [{**riga, "fontScelto": True}]})[1]["sostituiti"], [])
 
+    def test_colori_da_stampa(self):
+        """Riscritta, una riga tiene il suo colore da stampa; se il colore si cambia vale quello scelto."""
+        import pymupdf
+        r = self.m.carica("t.pdf", finti.da_tipografia())
+        righe = r["pagine"][0]["righe"]
+        per = {x["testo"].split()[0]: i for i, x in enumerate(righe)}
+        self.assertEqual({k: self.m.colore(r["id"], 0, i)["stampa"] for k, i in per.items()}, {
+            "Titolo": "CMYK 10 / 90 / 80 / 5", "Scritta": "tinta piatta «PANTONE 185 C» 100%", "Testo": "solo nero 100%", "e": "",
+            "Rosso": "tinta piatta «PANTONE 185 C» 50%"})
+        riga = lambda k, **altro: {**righe[per[k]], "uid": per[k], "tipo": "riga", "pagina": 0, "indice": per[k], "testo": k + " nuovo", **altro}
+        dati = self.m.crea(r["id"], {"oggetti": [riga(k) for k in per]})[0]
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            c = d[0].read_contents()
+            for comando in (rb"0\.1 0\.9 0\.8 0\.05 k", rb"/Plico\w+ cs 1 scn", rb"/Plico\w+ cs 0\.5 scn", rb"(?m)^0 g$", rb"1 0 0 rg"):
+                self.assertRegex(c, comando)
+            nuove = {x["testo"].split()[0]: x["colore"] for x in self.m._righe(d[0])}
+            self.assertEqual(nuove, {k: righe[i]["colore"] for k, i in per.items()})            # e a schermo non cambia niente
+        dati = self.m.crea(r["id"], {"oggetti": [riga("Titolo", colore="#0000ff")]})[0]
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            self.assertNotRegex(d[0].read_contents(), rb"0\.8 0\.05 k")
+            self.assertIn("#0000ff", [x["colore"] for x in self.m._righe(d[0])])
+        # anche nei paragrafi, dove ogni stile ha il suo
+        q = righe[per["Scritta"]]
+        par = {"uid": 9, "tipo": "paragrafo", "pagina": 0, "indici": [per["Scritta"]], "testo": "Prima dopo", "x0": q["x"], "x1": 500, "base": q["base"], "passo": 16,
+               "rientro": 0, "allinea": 0, "stili": [{**q, "riga": per["Scritta"]}, {**q, "riga": per["Scritta"], "colore": "#00ff00"}],
+               "mappa": [[0, 6], [1, 4]], "righe": [{"p": [["Prima ", 0], ["dopo", 1]], "fine": True}]}
+        with pymupdf.open(stream=self.m.crea(r["id"], {"oggetti": [par]})[0], filetype="pdf") as d:
+            self.assertRegex(d[0].read_contents(), rb"/Plico\w+ cs 1 scn")
+            self.assertRegex(d[0].read_contents(), rb"0 1 0 rg")
+            self.assertIn("Prima dopo", d[0].get_text())
+
     def test_testo_cambiato(self):
         t = finti.testo(self.m.crea(self.r["id"], {"nome": "lettera.pdf", "oggetti": [self.riga("Importo", testo="Importo totale 999 euro")]})[0])
         self.assertIn("Importo totale 999 euro", t)

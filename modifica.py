@@ -391,6 +391,16 @@ def oggetti_pagina(id_, pagina):
 
 
 @_serializza_pdf
+def colore(id_, pagina, indice):
+    """Com'e' fatto nel PDF il colore di una riga: {"stampa": "CMYK …"}, vuoto se e' un normale RGB."""
+    import colori
+    doc = _apri(id_)
+    p, n = _pagina(doc, pagina), int(_num(indice, -1, 1e6, -1))
+    trovata = colori.tinte(p, _righe(p), [n]).get(n)
+    return {"stampa": colori.descrivi(doc, trovata) if trovata else ""}
+
+
+@_serializza_pdf
 def parole(id_, r):
     """Le parole di una pagina, anche quelle invisibili messe sopra le scansioni: [[parola, x0, y0, x1, y1, riga], …] nell'ordine di lettura."""
     doc = _apri(id_)
@@ -531,6 +541,13 @@ def _colore(c, altrimenti=(0, 0, 0)):
     return tuple(int(m[1][i:i + 2], 16) / 255 for i in (0, 2, 4)) if m else altrimenti
 
 
+def _come_prima(c, vecchia, tinta):
+    """Il colore scelto; se e' ancora quello del PDF, con lo stesso comando: il nero e i colori da stampa restano tali."""
+    import colori
+    rgb = _colore(c.get("colore"))
+    return colori.Vero(rgb, tinta) if tinta and vecchia and str(c.get("colore")).lower() == vecchia["colore"] else rgb
+
+
 def _num(v, minimo, massimo, altrimenti):
     try:
         v = float(v)
@@ -552,6 +569,7 @@ def _rettangolo(c):
 
 def _scrivi(p, font, dim, colore, pezzi, opacita=1, sopra=True, morph=None):
     """pezzi = [(x, y di base, testo)]"""
+    import colori
     import pymupdf
     if not any(t.strip() for _, _, t in pezzi):
         return
@@ -559,14 +577,14 @@ def _scrivi(p, font, dim, colore, pezzi, opacita=1, sopra=True, morph=None):
     for x, y, t in pezzi:
         if t.strip():
             tw.append((x, y), t, font=font, fontsize=dim)
-    tw.write_text(p, color=colore, opacity=opacita, overlay=sopra, morph=morph)
+    colori.scrivi(tw, p, colore, opacity=opacita, overlay=sopra, morph=morph)
 
 
 def _una_riga(c):
     return re.sub(r"[\r\n\t]+", " ", str(c.get("testo") or "")).rstrip()
 
 
-def _riga_nuova(p, caratteri, vecchia, c):
+def _riga_nuova(p, caratteri, vecchia, c, tinta=None):
     testo = _una_riga(c)
     if not testo.strip():
         return
@@ -586,7 +604,7 @@ def _riga_nuova(p, caratteri, vecchia, c):
             for parola in parole:
                 pezzi.append((x, y, parola))
                 x += font.text_length(parola + " ", dim) + extra
-    _scrivi(p, font, dim, _colore(c.get("colore")), pezzi)
+    _scrivi(p, font, dim, _come_prima(c, vecchia, tinta), pezzi)
 
 
 def _indici(c):
@@ -927,6 +945,7 @@ def _ordine(r, tot):
 
 
 def _costruisci(id_, r):
+    import colori
     import fogli
     import paragrafi
     import pymupdf
@@ -972,6 +991,8 @@ def _costruisci(id_, r):
                                         or c.get("tipo") == "figura" and not 0 <= _indice(c) < len(info)
                                         or c.get("tipo") == "paragrafo" and not (_indici(c) and all(0 <= x < len(vecchie) for x in _indici(c))))]
         stili = {id(c): _stili(p, caratteri, c, vecchie) for c in miei if c.get("tipo") == "paragrafo" and str(c.get("testo") or "").strip()}
+        tinte = colori.tinte(p, vecchie, {_indice(c) for c in miei if c.get("tipo") == "riga"}
+                             | {int(_num(s.get("riga"), -1, 1e6, -1)) for c in miei if id(c) in stili for s in c["stili"]})
         for c in miei:
             if c.get("tipo") == "riga":
                 caratteri.originale(p, vecchie[_indice(c)]["carattere"], _una_riga(c))
@@ -1009,9 +1030,11 @@ def _costruisci(id_, r):
         for c in miei:
             tipo = c.get("tipo")
             if tipo == "riga":
-                _riga_nuova(p, caratteri, vecchie[_indice(c)], c)
+                _riga_nuova(p, caratteri, vecchie[_indice(c)], c, tinte.get(_indice(c)))
             elif tipo == "paragrafo" and id(c) in stili:
-                paragrafi.scrivi(p, c, stili[id(c)], [_colore(s.get("colore")) for s in c["stili"]], lambda k, a, b, d, c=c: _num(c.get(k), a, b, d))
+                di = [int(_num(s.get("riga"), -1, 1e6, -1)) for s in c["stili"]]
+                suoi = [_come_prima(s, vecchie[k] if 0 <= k < len(vecchie) else None, tinte.get(k)) for s, k in zip(c["stili"], di)]
+                paragrafi.scrivi(p, c, stili[id(c)], suoi, lambda k, a, b, d, c=c: _num(c.get(k), a, b, d))
             elif tipo == "testo":
                 primo = c.get("primo")
                 if primo in (None, ""):

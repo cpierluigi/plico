@@ -836,6 +836,22 @@ class Pagine(unittest.TestCase):
         self.assertIn("Importo totale 250 euro", r)
         self.assertIn("Terza pagina", r)
 
+    def test_codice_del_colore(self):
+        """Si clicca una scritta e si legge il suo colore, anche com'e' fatto per la stampa; scrivendo un codice lo si cambia."""
+        (self.dir / "tipografia.pdf").write_bytes(finti.da_tipografia())
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "tipografia.pdf")
+        s.aspetta("typeof doc!=='undefined'&&doc&&document.querySelector('.pagina img')")
+        self.cambia_riga(s, "tinta piatta", "Scritta cambiata")
+        s.aspetta("$('t_rgb').textContent.includes('PANTONE 185 C')")
+        self.assertRegex(s.js("$('t_codice').value"), "^#[0-9A-F]{6}$")
+        self.assertRegex(s.js("$('t_rgb').textContent"), r"^RGB \d+, \d+, \d+ · nel PDF: tinta piatta «PANTONE 185 C» 100%$")
+        prima = s.js("oggetti[0].colore")
+        for scritto, vale in (("0a7", "#00aa77"), ("non un colore", "#00aa77"), (prima, prima)):
+            s.js(f"$('t_codice').value={json.dumps(scritto)};$('t_codice').dispatchEvent(new Event('change'))")
+            self.assertEqual(s.js("[oggetti[0].colore,$('t_codice').value]"), [vale, vale.upper()])
+            self.assertEqual(s.js("$('t_rgb').textContent.includes('PANTONE')"), vale == prima)
+
     def test_qr_code(self):
         """Le impronte sono di codici letti davvero da un altro programma, e le stesse dell'app Android."""
         import pymupdf

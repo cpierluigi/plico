@@ -105,6 +105,7 @@
   .editor #pannello { position:static; width:clamp(280px,23vw,360px); max-height:none; padding:16px; margin:0; border:0; border-left:1px solid #d6dbe7; border-radius:0; }
   #pannello h2 { font-size:1.04rem; margin:0 0 12px; }
   #pannello .riga > * { min-width:0; }
+  #pannello #t_codici { align-items:flex-end; } #t_codici button { width:100%; margin:0; font-size:.875rem; }
   #pannello :is(input,select) { accent-color:#007d74; }
   #pannello hr { border:0; border-top:1px solid #e0e4ef; }
   .schermo .editor header { display:none; }
@@ -647,6 +648,9 @@ document.getElementById("spegni").onclick = async () => {
           <p id="t_origine" class="piccolo" hidden></p>
           <div class="riga"><div><label for="t_dim">Dimensione</label><input type="number" id="t_dim" min="4" max="200" step="0.5"></div>
             <div><label for="t_colore">Colore</label><input type="color" id="t_colore"></div></div>
+          <div class="riga" id="t_codici"><div><label for="t_codice">Codice del colore</label><input type="text" id="t_codice" maxlength="7" spellcheck="false" autocomplete="off" title="Scrivi un codice, per esempio #007D74"></div>
+            <div><button type="button" id="t_copia" class="secondario">Copia</button></div></div>
+          <p id="t_rgb" class="piccolo" aria-live="polite"></p>
           <div class="scelte stile"><button id="t_grassetto" aria-pressed="false"><b>Grassetto</b></button><button id="t_corsivo" aria-pressed="false"><i>Corsivo</i></button></div>
           <div id="g_riga"><label class="spunta"><input type="checkbox" id="t_giustifica"> Tieni la larghezza di prima (testo giustificato)</label>
             <div class="scelte"><button id="t_paragrafo" title="Il testo lungo va a capo da solo, dentro i margini">Fai andare a capo</button></div></div>
@@ -2059,7 +2063,7 @@ function pannello(){
     if(o&&!o.presente)$("t_font").prepend(new Option(o.nome+" (originale, manca)","originale"));
     $("t_font").value=o&&!o.presente&&!S.fontScelto&&S.font===vera.font?"originale":S.font;
     $("t_origine").hidden=!o;if(o)$("t_origine").innerHTML=aspettoPDF.origine(vera);
-    if(document.activeElement!==$("t_dim"))$("t_dim").value=S.dim;$("t_colore").value=S.colore;aspettoPDF.segna($("t_colore"));
+    if(document.activeElement!==$("t_dim"))$("t_dim").value=S.dim;$("t_colore").value=S.colore;aspettoPDF.segna($("t_colore"));mostraCodice(S.colore,T==="riga"?c.indice:par?S.riga:null,c.pagina);
     for(const k of ["grassetto","corsivo"]){$("t_"+k).classList.toggle("attivo",!!S[k]);$("t_"+k).setAttribute("aria-pressed",String(!!S[k]))}
     if(par){$("t_allinea").value=c.allinea;if(document.activeElement!==$("t_interlinea"))$("t_interlinea").value=+(c.passo/c.dim).toFixed(2)}
     $("t_giustifica").checked=!!c.giustifica;
@@ -2093,6 +2097,27 @@ const cambiaFont=()=>cambia(c=>{
 });
 const stileO=(fn,fine=true)=>{if(!cambiaStile(fn,fine))cambia(fn,fine)};
 $("t_dim").onchange=()=>{const v=Math.max(4,Math.min(200,+$("t_dim").value||0)),c=trova(scelto);if(+$("t_dim").value&&c)stileO(s=>s.dim=v)};
+const daStampa=new Map();                                   // colori da stampa gia' chiesti: PDF, pagina e riga
+function mostraCodice(colore,riga,pagina){
+  if(document.activeElement!==$("t_codice"))$("t_codice").value=colore.toUpperCase();
+  const rgb="RGB "+[1,3,5].map(i=>parseInt(colore.slice(i,i+2),16)).join(", "),k=[doc.id,pagina,riga].join(),vera=riga!=null&&doc.pagine[pagina].righe[riga];
+  $("t_rgb").textContent=rgb;$("t_rgb").dataset.di=k;
+  if(!vera||vera.colore!==colore)return;                     // cambiato: e' un RGB
+  const scrivi=t=>{if(t&&$("t_rgb").dataset.di===k&&$("t_rgb").textContent===rgb)$("t_rgb").textContent=rgb+" · nel PDF: "+t};
+  if(daStampa.has(k))return scrivi(daStampa.get(k));
+  daStampa.set(k,"");posta("/modifica/colore",{id:doc.id,pagina,indice:riga}).then(r=>{daStampa.set(k,r.stampa);scrivi(r.stampa)}).catch(()=>daStampa.delete(k));
+}
+$("t_codice").onchange=()=>{
+  const v=$("t_codice").value.trim().replace(/^#?([\da-f]{3}|[\da-f]{6})$/i,(_,x)=>"#"+(x.length===3?x.replace(/./g,"$&$&"):x).toLowerCase());
+  if(/^#[\da-f]{6}$/.test(v)){$("t_colore").value=v;$("t_colore").oninput();$("t_colore").onchange()}
+  $("t_codice").value=$("t_colore").value.toUpperCase();
+};
+$("t_codice").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("t_codice").blur()}};
+$("t_copia").onclick=async()=>{
+  const v=$("t_colore").value.toUpperCase();
+  try{await navigator.clipboard.writeText(v);$("t_copia").textContent="Copiato"}catch(_){$("t_codice").select()}
+  setTimeout(()=>$("t_copia").textContent="Copia",1500);
+};
 $("t_colore").oninput=()=>stileO(c=>c.colore=$("t_colore").value,false);$("t_colore").onchange=registra;
 for(const k of ["grassetto","corsivo"])$("t_"+k).onclick=()=>{const c=trova(scelto);if(!c)return;const v=!(c.tipo==="paragrafo"?stileMostrato(c):c)[k];stileO(s=>s[k]=v)};
 $("t_paragrafo").onclick=()=>{

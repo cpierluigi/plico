@@ -1,6 +1,8 @@
 # Novità di Plico
 
 - **Versione 1.20**: in Modifica, da «Altro» o col tasto destro sul foglio, c’è il **QR code**: scrivi un testo, un link, un contatto o i dati di una rete Wi-Fi e il codice compare subito, da mettere sul foglio, spostare e ingrandire. Si crea sul tuo computer, senza internet.
+- Cliccando una scritta vedi il **codice del suo colore**, da copiare o da cambiare scrivendolo, i valori RGB e, se è un colore da stampa, com’è fatto nel PDF: CMYK, solo nero o tinta piatta (per esempio un Pantone).
+- Riscrivendo una riga i **colori da stampa** restano identici: prima diventavano RGB, e in tipografia potevano uscire un po’ diversi.
 - **Versione 1.19**: quando esce una **versione nuova** Plico te lo dice, con un riquadro in basso e un segno sul logo; «Vedi e aggiorna» porta alla pagina Aggiornamenti. Per saperlo chiede a GitHub, una volta al giorno, solo il numero dell’ultima versione: se non vuoi, togli la spunta «Avvisami» in Aggiornamenti.
 - **Assistente e chiave** è una voce del menu del logo: servizio, chiave e modello si impostano lì, da qualsiasi pagina e senza aprire un PDF.
 - Corretto: nell’assistente «Scrivi il nome di un altro…» non funzionava, e il modello non si riusciva a cambiare quando il servizio non mandava l’elenco.

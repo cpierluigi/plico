@@ -35,6 +35,33 @@ def carattere_raro():
     return doc.tobytes()
 
 
+def da_tipografia():
+    """Scritte in CMYK, con una tinta piatta (anche dentro un modulo grafico), in solo nero e in RGB, tutte di Helvetica."""
+    import pymupdf
+    doc = pymupdf.open()
+    p = doc.new_page(width=595, height=842)
+    p.insert_font("helv")
+
+    def nuovo(testo, dati=None):
+        x = doc.get_new_xref()
+        doc.update_object(x, testo)
+        if dati is not None:
+            doc.update_stream(x, dati)
+        return x
+    tinta = nuovo("[/Separation/PANTONE#20185#20C/DeviceCMYK<</FunctionType 2/Domain[0 1]/C0[0 0 0 0]/C1[0 0.93 0.79 0]/N 1>>]")
+    x = int(doc.xref_get_key(p.xref, "Resources")[1].split()[0])
+    font = doc.xref_get_key(x, "Font")[1]
+    modulo = nuovo(f"<</Type/XObject/Subtype/Form/BBox[0 0 595 842]/Resources<</Font {font}/ColorSpace<</Rosso {tinta} 0 R>>>>>>",
+                   b"BT /helv 14 Tf /Rosso cs 0.5 scn 1 0 0 1 72 600 Tm (Rosso nel modulo) Tj ET")
+    doc.xref_set_key(x, "ColorSpace", f"<</T1 {tinta} 0 R>>")
+    doc.xref_set_key(x, "XObject", f"<</M1 {modulo} 0 R>>")
+    c = nuovo("<<>>", b"BT /helv 14 Tf 0.1 0.9 0.8 0.05 k 1 0 0 1 72 740 Tm (Titolo in quadricromia) Tj ET "
+              b"BT /helv 14 Tf /T1 cs 1 scn 1 0 0 1 72 700 Tm (Scritta con tinta piatta) Tj ET "
+              b"BT /helv 14 Tf 0 g 1 0 0 1 72 660 Tm (Testo in solo nero ) Tj 1 0 0 rg (e rosso acceso) Tj ET q /M1 Do Q")
+    doc.xref_set_key(p.xref, "Contents", f"{c} 0 R")
+    return doc.tobytes()
+
+
 def lettera():
     return pdf([(72, 100, "Gentile cliente, il preventivo scade domani."), (72, 130, "Importo totale 250 euro")],
                [(72, 100, "Seconda pagina del documento")], [(72, 100, "Terza pagina del documento")], titolo="Autore Inventato")
