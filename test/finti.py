@@ -261,6 +261,27 @@ def certificato(nome="Maria Prova", giorni=(-30, 300)):
         .not_valid_before(ora + timedelta(days=giorni[0])).not_valid_after(ora + timedelta(days=giorni[1])).sign(chiave, hashes.SHA256())
 
 
+def p7m(dati=None, *chi, staccata=False):
+    """Una busta firmata con dentro i dati; piu' persone firmano la stessa busta."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.serialization import Encoding, pkcs7
+    b = pkcs7.PKCS7SignatureBuilder().set_data(dati or lettera())
+    for chiave, cert in chi or [certificato()]:
+        b = b.add_signer(cert, chiave, hashes.SHA256())
+    return b.sign(Encoding.DER, [pkcs7.PKCS7Options.Binary] + ([pkcs7.PKCS7Options.DetachedSignature] if staccata else []))
+
+
+def p7m_a_pezzi(dati, chi=None, pezzo=1000):
+    """La stessa busta come la scrivono molti programmi di firma: lunghezze non dichiarate e documento a pezzi (BER)."""
+    from asn1crypto import cms
+    c = cms.ContentInfo.load(p7m(dati, *([chi] if chi else [])))["content"]
+    tlv = lambda segno, corpo: segno + (bytes([len(corpo)]) if len(corpo) < 128 else b"\x82" + len(corpo).to_bytes(2, "big")) + corpo
+    aperto = lambda segno, *parti: segno + b"\x80" + b"".join(parti) + b"\0\0"
+    pezzi = [tlv(b"\x04", dati[i:i + pezzo]) for i in range(0, len(dati), pezzo)]
+    dentro = aperto(b"\x30", c["encap_content_info"]["content_type"].dump(), aperto(b"\xa0", aperto(b"\x24", *pezzi)))
+    return aperto(b"\x30", cms.ContentType("signed_data").dump(), aperto(b"\xa0", aperto(b"\x30", c["version"].dump(), c["digest_algorithms"].dump(), dentro, c["certificates"].dump(), c["signer_infos"].dump())))
+
+
 def firmato(dati=None, chi=None, attributi=True):
     """Il PDF firmato davvero, con un aggiornamento in coda; si puo' ripetere per avere piu' firme."""
     import re

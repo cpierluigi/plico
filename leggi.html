@@ -81,6 +81,7 @@
 <link rel="stylesheet" href="/interfaccia.css">
 <link rel="stylesheet" href="/leggi.css">
 <script src="/password.js"></script>
+<script src="/p7m.js"></script>
 </head>
 <body>
 <header>
@@ -136,7 +137,7 @@ document.getElementById("spegni").onclick = async () => {
     <p>Il PDF si apre nel programma, su questo PC, e non viene cambiato. Se lo riapri, ritrovi la pagina a cui eri arrivato e i tuoi segnalibri.
       Dei file recenti si ricordano solo il nome e il punto di lettura, in questo browser: non se ne fa nessuna copia.
       Per riaprirli con un clic servono Chrome o Edge, che possono chiederti il permesso.</p>
-    <div id="zona"><b>Trascina qui un PDF</b><br><span class="piccolo">resta tutto su questo PC</span></div>
+    <div id="zona"><b>Trascina qui un PDF</b>, anche firmato (.p7m)<br><span class="piccolo">resta tutto su questo PC</span></div>
     <input type="file" id="file" accept=".pdf" hidden>
     <div id="messaggio" role="status"></div>
   </div>
@@ -162,6 +163,7 @@ document.getElementById("spegni").onclick = async () => {
       <button type="button" id="trovaPrima" title="Risultato precedente (Maiusc e Invio)" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg></button><button type="button" id="trovaDopo" title="Risultato successivo (Invio)" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button></span>
     <span class="gruppo destra">
       <button type="button" id="firme" hidden title="Firme digitali"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM9 12l2 2 4-4"/></svg><span>Firme</span></button>
+      <button type="button" id="senzaFirma" hidden title="Salva il PDF com’era prima della firma"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg><span>Salva senza firma</span></button>
       <button type="button" id="segna" aria-pressed="false" title="Metti un segnalibro a questa pagina"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button>
       <details class="tendina"><summary title="Come mostrare le pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 .01 0"/></svg><span>Vista</span></summary><div>
         <label>Pagine<select id="disposizione"><option value="una">Una sotto l’altra</option><option value="due">Due affiancate</option><option value="libro">Come un libro, con copertina</option></select></label>
@@ -191,7 +193,7 @@ document.getElementById("spegni").onclick = async () => {
   <select aria-label="Colore della carta"><option value="bianca">Carta bianca</option><option value="seppia">Carta seppia</option><option value="scura">Carta scura</option></select>
   <button type="button" data-esci>Chiudi</button></div><article tabindex="0"></article></dialog>
 <dialog id="dlgInfo" aria-labelledby="titoloInfo"><h2 id="titoloInfo">Informazioni sul PDF</h2><dl></dl><button type="button" class="primario" data-esci>Chiudi</button></dialog>
-<dialog id="dlgFirme" aria-labelledby="titoloFirme"><h2 id="titoloFirme" tabindex="-1" autofocus>Firme digitali</h2><div class="azioniFirme"><button type="button" id="verificaIdentita">Verifica identità</button><span id="statoIdentita" role="status"></span></div><div class="elencoFirme"></div>
+<dialog id="dlgFirme" aria-labelledby="titoloFirme"><h2 id="titoloFirme" tabindex="-1" autofocus>Firme digitali</h2><div class="azioniFirme"><button type="button" id="verificaIdentita">Verifica identità</button><span id="statoIdentita" role="status"></span></div><div id="contenutoBusta" hidden><p></p><button type="button" id="salvaContenuto">Salva senza firma</button></div><div class="elencoFirme"></div>
   <p class="notaFirme"><b>«Verifica identità» usa internet</b>: scarica gli elenchi ufficiali europei dei gestori e chiede al gestore se il certificato è stato revocato. Il PDF resta sul tuo computer; il gestore vede solo che qualcuno controlla quel certificato. Per un controllo con valore legale usa il programma o il sito di un gestore accreditato.</p>
   <button type="button" class="primario" data-esci>Chiudi</button></dialog>
 <script src="/leggi.js"></script>

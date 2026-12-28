@@ -407,6 +407,10 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      non esce dal PC; il gestore vede solo che qualcuno controlla quel certificato. Se il certificato e'
      scaduto e manca la marca temporale, lo dice: la data della firma non e' sicura.
      Per un controllo con valore legale usa il programma di un gestore accreditato;
+   - FILE .P7M: sono buste firmate con dentro un documento. Trascinali come un PDF: vedi le pagine e chi ha
+     firmato. «Salva senza firma» ti da' il documento originale, identico a prima della firma, anche quando
+     dentro c'e' un Word o un XML; il .p7m resta com'e'. Li aprono anche gli altri strumenti, ma le copie che
+     fai da li' non sono piu' firmate. Plico controlla le firme, non ne mette di nuove;
    - FILE RECENTI: riaprendo un PDF riparti da dove eri. Si ricordano nome, pagina e segnalibri, non il
      contenuto, e solo in questo browser: «Svuota recenti» cancella l'elenco, la spunta lo spegne.
      Con Firefox il file va scelto di nuovo, poi la pagina e' quella giusta;

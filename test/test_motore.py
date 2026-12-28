@@ -1085,6 +1085,55 @@ class Lettore(unittest.TestCase):
 
         self.assertFalse(leggi.carica("a.pdf", finti.lettera())["firmato"])
 
+    def test_p7m(self):
+        """Il documento esce identico; due buste, due firme insieme, lettere, pezzi, alterazioni, firma staccata, file che non c'entrano."""
+        import base64
+        import busta
+        import leggi
+        import salva_pdf
+        maria, luca = finti.certificato(), finti.certificato("Luca Finto")
+        pdf = finti.lettera()
+
+        def guarda(dati, nome="contratto.pdf.p7m"):
+            id_, dentro, documento = busta.carica(nome, dati)
+            self.assertEqual(documento, pdf)
+            letto = leggi.carica(dentro, documento, id_busta=id_)
+            self.assertTrue(letto["firmato"])
+            return [(f["stato"], f["nome"], f.get("busta")) for f in leggi.firme_digitali(letto["id"])]
+
+        una = finti.p7m(pdf, maria)
+        bene = [("integra", "Maria Prova", None)]
+        self.assertEqual(guarda(una), bene)
+        self.assertEqual(guarda(base64.encodebytes(una)), bene)
+        self.assertEqual(guarda(b"-----BEGIN PKCS7-----\r\n" + base64.encodebytes(una) + b"-----END PKCS7-----\r\n"), bene)
+        self.assertEqual(guarda(finti.p7m_a_pezzi(pdf, maria)), bene)
+        grande, t = bytes(range(256)) * 40000, time.time()                   # 10 MB in 10 mila pezzi: la libreria da sola ci metterebbe minuti
+        self.assertEqual(busta.sbuccia(finti.p7m_a_pezzi(grande, maria))[0], grande)
+        self.assertLess(time.time() - t, 15)
+        self.assertEqual(sorted(guarda(finti.p7m(pdf, maria, luca))), [("integra", "Luca Finto", None), ("integra", "Maria Prova", None)])
+        self.assertEqual(guarda(finti.p7m(una, luca), "contratto.pdf.p7m.p7m"), [("integra", "Maria Prova", "1 di 2"), ("integra", "Luca Finto", "2 di 2")])
+
+        firmato = finti.firmato(pdf, luca)                                   # firmato dentro e fuori
+        id_, nome, dentro = busta.carica("a.p7m", finti.p7m(firmato, maria))
+        self.assertEqual((nome, dentro), ("a.pdf", firmato))
+        self.assertEqual([f["nome"] for f in leggi.firme_digitali(leggi.carica(nome, dentro, id_busta=id_)["id"])], ["Maria Prova", "Luca Finto"])
+
+        posto = una.index(pdf) + pdf.index(b"%PDF") + 6                      # un byte del documento cambiato dopo la firma
+        id_, nome, dentro = busta.carica("a.pdf.p7m", una[:posto] + bytes([una[posto] ^ 1]) + una[posto + 1:])
+        (f,) = leggi.firme_digitali(leggi.solo_firme(id_)["id"])
+        self.assertEqual((f["stato"], f["nome"], f["verificabile"]), ("rotta", "Maria Prova", False))
+
+        id_, nome, dentro = busta.carica("fattura.xml.p7m", finti.p7m(b"<fattura/>", maria))
+        self.assertEqual((nome, dentro), ("fattura.xml", b"<fattura/>"))
+        self.assertTrue(leggi.firme_digitali(leggi.solo_firme(id_)["id"])[0]["verificabile"])
+
+        for dati, frase in ((finti.p7m(pdf, maria, staccata=True), "senza il documento"), (pdf, "non è un file firmato"), (b"", "non è un file firmato"),
+                            (una[:3000], "p7m"), (b"\x30\x80", "non è un file firmato")):
+            with self.assertRaisesRegex(ValueError, frase):
+                busta.carica("contratto.pdf.p7m", dati)
+        with self.assertRaises(salva_pdf.Scaduto):
+            leggi.carica("a.pdf", pdf, id_busta="mai_vista")
+
     def test_identita_firme(self):
         """Con un'Europa inventata (niente internet): gestore riconosciuto, revoche, scadenze, elenchi falsi, e nessun indirizzo sconosciuto contattato."""
         import tempfile

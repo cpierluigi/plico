@@ -43,6 +43,7 @@ import sblocca  # noqa: E402
 import immagini  # noqa: E402
 import modifica  # noqa: E402
 import leggi  # noqa: E402
+import busta  # noqa: E402
 import esporta  # noqa: E402
 import moduli  # noqa: E402
 import bozze  # noqa: E402
@@ -155,7 +156,7 @@ class Gestore(BaseHTTPRequestHandler):
                   "/modifica": "modifica.html", "/leggi": "leggi.html", "/moduli": "moduli.html"}
         if url.path in ("/favicon.ico", "/logo.png"):
             return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/leggi.js", "/interfaccia.css", "/leggi.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/menu.js", "/leggi.js", "/interfaccia.css", "/leggi.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -270,6 +271,9 @@ class Gestore(BaseHTTPRequestHandler):
                 fatto = collegamento.crea(forza=True)
                 return self._json(200, {"messaggio": "Fatto: l’icona è sul Desktop e nel menu Start." if len(fatto) == 2 else
                                         "Icona creata solo in parte: guarda sul Desktop e nel menu Start." if fatto else "Non sono riuscito a creare l’icona."})
+            if self.path == "/p7m":              # il documento che sta dentro la busta firmata
+                id_, nome, dati = busta.carica(self._nome(), self._leggi_o_errore())
+                return self._file(dati, nome, "application/octet-stream", {"id": id_, "pdf": b"%PDF-" in dati[:1024]})
             if self.path == "/sblocca/analizza":
                 return self._json(200, sblocca.analizza(self._nome(), self._leggi_o_errore()))
             if self.path == "/sblocca":
@@ -433,11 +437,13 @@ class Gestore(BaseHTTPRequestHandler):
     def _lettore(self):
         if self.path == "/leggi/carica":
             dati = self._leggi_o_errore()
-            return self._json(200, leggi.carica(self._nome(), dati, self._id_richiesto()))
+            return self._json(200, leggi.carica(self._nome(), dati, self._id_richiesto(), self.headers.get("X-Busta")))
         r = self._leggi_json(80 * 1024 * 1024)
         id_, cosa = r.get("id"), self.path.rsplit("/", 1)[1]
         if cosa == "testo":
             return self._json(200, leggi.testo(id_, r.get("pagina", 0)))
+        if cosa == "solo_firme":
+            return self._json(200, leggi.solo_firme(r.get("busta")))
         if cosa == "firme":
             return self._json(200, leggi.firme_digitali(id_))
         if cosa == "identita":                   # va su internet: solo se lo chiede la nostra pagina

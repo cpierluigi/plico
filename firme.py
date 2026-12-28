@@ -1,4 +1,4 @@
-"""Le firme digitali di un PDF: chi ha firmato, quando, e se il documento e' cambiato dopo.
+"""Le firme digitali di un PDF, o della busta .p7m che lo contiene (busta.py): chi ha firmato, quando, e se il documento e' cambiato dopo.
 
 Si controlla la matematica della firma (impronta dei byte firmati, firma dell'impronta, marca temporale) e si confrontano le pagine
 di adesso con quelle firmate. L'identita' di chi firma e' un'altra cosa: servono elenchi da internet, e la controlla identita.py se
@@ -90,12 +90,12 @@ def _attributi(insieme):
     return {a["type"].native: a["values"] for a in insieme} if insieme else {}
 
 
-def _busta(der, contenuto=None):
-    """Apre la busta della firma (CMS) e la controlla. contenuto: i byte firmati, se non sono gia' dentro la busta.
+def _busta(der, contenuto=None, quale=0):
+    """Apre la busta della firma (CMS) e controlla la firma numero «quale». contenuto: i byte firmati, se non sono gia' dentro la busta.
     Restituisce (certificato, firmante, contenuto della busta); _Diversa se qualcosa non torna."""
     from asn1crypto import cms, tsp  # noqa: F401  (tsp insegna a cms che cos'e' una marca temporale)
     busta = cms.ContentInfo.load(der)["content"]
-    firmante = busta["signer_infos"][0]
+    firmante = busta["signer_infos"][quale]
     dentro = busta["encap_content_info"]["content"]
     dentro = bytes(dentro) if dentro.native is not None else None
     chi = firmante["sid"]
@@ -135,15 +135,15 @@ def _tutti(der):
     return [c.chosen.dump() for c in cms.ContentInfo.load(der)["content"]["certificates"] or [] if c.name == "certificate"][:20]
 
 
-def _certificato_senza_controllo(der):
-    """Il certificato piu' probabile, per dire almeno il nome quando la firma non torna."""
+def _rotta(der, quale=0):
+    """Una firma che non torna: si dice almeno il nome scritto nel certificato piu' probabile, se si legge."""
     from asn1crypto import cms
     try:
         busta = cms.ContentInfo.load(der)["content"]
-        numero = busta["signer_infos"][0]["sid"].chosen["serial_number"].native
-        return next(c.chosen for c in busta["certificates"] if c.chosen.serial_number == numero)
+        numero = busta["signer_infos"][quale]["sid"].chosen["serial_number"].native
+        return _descrivi_certificato(next(c.chosen for c in busta["certificates"] if c.chosen.serial_number == numero), None) | {"stato": "rotta"}
     except Exception:
-        return None
+        return {"stato": "rotta"}
 
 
 # ------------------------------------------------------------ cose da leggere
@@ -237,11 +237,15 @@ def _una(dati, voce):
         else:
             return voce | {"stato": "ignota", "quando": _ora(quando) if quando else ""}
     except _Diversa:
-        cert = _certificato_senza_controllo(der)
-        return voce | (_descrivi_certificato(cert, None) if cert else {}) | {"stato": "rotta", "quando": _ora(quando) if quando else ""}
+        return voce | _rotta(der) | {"quando": _ora(quando) if quando else ""}
     except Exception:                            # busta scritta in un modo che non conosciamo
         return voce | {"stato": "ignota", "quando": _ora(quando) if quando else ""}
 
+    return _descrivi(voce, der, cert, firmante, quando)
+
+
+def _descrivi(voce, der, cert, firmante, quando):
+    """Una firma che torna: chi, quando, con quale marca temporale."""
     if not quando and "signing_time" in _attributi(firmante["signed_attrs"]):
         quando = _attributi(firmante["signed_attrs"])["signing_time"][0].native
     prova = {"tipo": voce["tipo"], "cert": cert.dump(), "altri": _tutti(der), "qualificato": _qualificato(cert)}
@@ -257,6 +261,26 @@ def _una(dati, voce):
     voce["prova"] = prova | {"quando": quando}
     voce |= {"stato": "integra", "quando": _ora(quando) if quando else "", "metodo": firmante["digest_algorithm"]["algorithm"].native.upper().replace("SHA", "SHA-")}
     return voce
+
+
+def controlla_buste(buste):
+    """Le firme di un .p7m, dalla busta piu' interna; una busta puo' averne piu' d'una. Come controlla(), con «prova»."""
+    from asn1crypto import cms
+    risposta = []
+    for n, der in enumerate(buste, 1):
+        for quale in range(len(cms.ContentInfo.load(der)["content"]["signer_infos"])):
+            voce = {"tipo": "firma", "nome": ""} | ({"busta": f"{n} di {len(buste)}"} if len(buste) > 1 else {})
+            try:
+                cert, firmante, _ = _busta(der, quale=quale)
+                voce = _descrivi(voce, der, cert, firmante, None)
+            except ImportError:
+                voce["stato"] = "senza"
+            except _Diversa:
+                voce |= _rotta(der, quale)
+            except Exception:                    # firma scritta in un modo che non conosciamo
+                voce["stato"] = "ignota"
+            risposta.append(voce)
+    return risposta
 
 
 def _marca(dentro, dati):

@@ -25,10 +25,15 @@ async function chiedi(url, dati) {
     return j;
   }
 }
-const manda = (file, id) => fetch("/leggi/carica", { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream", "X-Anonimizzatore": "1", "X-Nome": encodeURIComponent(file.name), ...(id && { "X-Id": id }) } });
+const manda = (file, id, busta) => fetch("/leggi/carica", { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream", "X-Anonimizzatore": "1", "X-Nome": encodeURIComponent(file.name), ...(id && { "X-Id": id }), ...(busta && { "X-Busta": busta.id }) } });
 let rimando = null;                                                                       // il programma si e' riavviato, o e' passata un'ora
 function rimanda() {
-  return rimando ||= manda(doc.file, doc.id).then(r => r.json()).then(r => { if (r.errore) throw new Error(r.errore); }).finally(() => rimando = null);
+  const { file, id, busta } = doc;
+  return rimando ||= Promise.resolve(busta && p7mPDF.rinnova(busta)).then(() => manda(file, id, busta)).then(r => r.json()).then(r => { if (r.errore) throw new Error(r.errore); }).finally(() => rimando = null);
+}
+function scarica(file, nome = file.name) {
+  const a = document.createElement("a"), u = URL.createObjectURL(file);
+  a.href = u; a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 function avvisa(testo, nome, fai) {
   $("notizia").hidden = !testo; delete $("notizia").dataset.tono;
@@ -114,7 +119,7 @@ $("ricorda").onchange = async e => {
 function ricorda() {
   if (!doc?.impronta) return;
   const p = posizione();
-  return memoria.metti({ impronta: doc.impronta, nome: doc.nome, pagine: doc.pagine.length, pagina: p.n, punto: p.y, quando: Date.now(), maniglia: doc.maniglia, segnalibri: doc.segnalibri, vista: { zoom, giro, disposizione: $("disposizione").value } });
+  return memoria.metti({ impronta: doc.impronta, nome: doc.busta?.nome || doc.nome, pagine: doc.pagine.length, pagina: p.n, punto: p.y, quando: Date.now(), maniglia: doc.maniglia, segnalibri: doc.segnalibri, vista: { zoom, giro, disposizione: $("disposizione").value } });
 }
 const ricordaPoi = ritarda(ricorda, 600);
 addEventListener("pagehide", ricorda);
@@ -124,22 +129,27 @@ async function apri(file, { maniglia, da, passato } = {}) {
   const mio = ++apertura;
   dillo("⏳ Apro il PDF…", "avviso"); if (doc) avvisa("Apro il PDF…");
   try {
+    const scelto = file;
+    if (p7mPDF.e(file)) file = await p7mPDF.apri(file);
+    if (mio !== apertura) return;
+    const busta = p7mPDF.busta(file);
+    if (busta && !busta.pdf) return await apriSenzaPDF(file, busta, mio);
     if (!/\.pdf$/i.test(file.name)) throw new Error(`«${file.name}» non è un PDF.`);
-    const chiave = passato ? null : await impronta(file);
-    const r = await (await manda(file)).json();
+    const chiave = passato ? null : await impronta(scelto);
+    const r = await (await manda(file, null, busta)).json();
     if (mio !== apertura) return;
     if (r.errore) throw new Error(r.errore);
     const suo = chiave && await memoria.prendi(chiave) || da || {};
     if (da && da.impronta !== chiave) await memoria.togli(da.impronta);                   // il file e' cambiato: segnalibri e pagina passano al nuovo
     ricordaPoi.ferma(); if (doc) await ricorda();
     if (mio !== apertura) return;
-    doc = { ...r, file: window.passwordPDF.aperto(file), impronta: chiave, maniglia: maniglia || suo.maniglia, segnalibri: (suo.segnalibri || []).filter(n => n < r.pagine.length) };
+    doc = { ...r, busta, contenuto: file, file: window.passwordPDF.aperto(file), impronta: chiave, maniglia: maniglia || suo.maniglia, segnalibri: (suo.segnalibri || []).filter(n => n < r.pagine.length) };
     zoom = suo.vista?.zoom || localStorage.getItem("leggi_zoom") || "largo"; giro = suo.vista?.giro || 0;
     if (!isNaN(zoom)) zoom = Number(zoom);
     $("disposizione").value = suo.vista?.disposizione || localStorage.getItem("leggi_disposizione") || "una";
     parole = new Map(); indietro = []; $("torna").hidden = true; $("cerca").value = ""; azzeraRicerca();
     corpo.classList.add("leggendo"); lettore.hidden = false; dillo(""); avvisa("");
-    $("nomeFile").textContent = $("nomeFile").title = doc.nome; document.title = doc.nome + " - Leggi";
+    $("nomeFile").textContent = $("nomeFile").title = busta?.nome || doc.nome; document.title = doc.nome + " - Leggi"; $("senzaFirma").hidden = !busta;
     $("diQuante").textContent = "di " + doc.pagine.length;
     window.passaggioPDF?.reset(); window.passaggioPDF?.risultato(doc.file, doc.nome);
     costruisci(); preparaPannello();
@@ -156,7 +166,7 @@ async function apri(file, { maniglia, da, passato } = {}) {
 async function scegliFile() {
   if (!window.showOpenFilePicker) return $("file").click();
   try {
-    const [m] = await showOpenFilePicker({ types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }] });
+    const [m] = await showOpenFilePicker({ types: [{ description: "PDF, anche firmati (.p7m)", accept: { "application/pdf": [".pdf"], "application/pkcs7-mime": [".p7m"] } }] });
     apri(await m.getFile(), { maniglia: m });
   } catch (e) { if (e.name !== "AbortError") $("file").click(); }
 }
@@ -495,9 +505,7 @@ async function leggiScansioni() {
     for (const n in letto) { parole.delete(Number(n)); const f = elementi[n]; if (f.firstChild) { f.replaceChildren(); f._z = f._attesa = 0; } }
     servi();
     cercato = ""; if ($("cerca").value) cerca();
-    avvisa(info.parole ? `Fatto: ora puoi cercare e copiare il testo delle scansioni (${Object.keys(letto).length} pagin${Object.keys(letto).length === 1 ? "a" : "e"}). Il riconoscimento può sbagliare qualche parola.` : "Nelle foto non ho trovato testo.", info.parole && "Salva una copia", () => {
-      const a = document.createElement("a"), u = URL.createObjectURL(b); a.href = u; a.download = doc.nome.replace(/\.pdf$/i, "") + "_ricercabile.pdf"; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
-    });
+    avvisa(info.parole ? `Fatto: ora puoi cercare e copiare il testo delle scansioni (${Object.keys(letto).length} pagin${Object.keys(letto).length === 1 ? "a" : "e"}). Il riconoscimento può sbagliare qualche parola.` : "Nelle foto non ho trovato testo.", info.parole && "Salva una copia", () => scarica(b, doc.nome.replace(/\.pdf$/i, "") + "_ricercabile.pdf"));
   } catch (e) { if (mio === apertura) avvisa(spiega(e)); } finally { leggendoFoto = false; }
 }
 $("riconosci").onclick = leggiScansioni;
@@ -558,46 +566,59 @@ async function leggiFirme() {
   $("firme").dataset.tono = tono;
   if (!$("notizia").hidden && tono === "bene") return;
   const f = doc.firme.find(f => esito(f)[0] === tono), chi = [...new Set(doc.firme.filter(f => f.tipo === "firma").map(f => f.nome).filter(Boolean))];
-  avvisa((chi.length ? `Firma a nome di ${chi.slice(0, 3).join(", ")}${chi.length > 3 ? ` e altri ${chi.length - 3}` : ""} (identità non verificata). ` : "") + ESITI[f.stato](f)[1] + ".", "Dettagli", mostraFirme);
+  avvisa((chi.length ? `Firma a nome di ${chi.slice(0, 3).join(", ")}${chi.length > 3 ? ` e altri ${chi.length - 3}` : ""} (identità non verificata). ` : "") + ESITI[f.stato](f)[1] + ".", "Dettagli", () => mostraFirme(doc));
   $("notizia").dataset.tono = tono;
 }
-function mostraFirme() {
-  const righe = f => [["Firmato il", f.tipo === "firma" && f.quando && f.quando + (f.marca ? "" : " (ora del PC di chi ha firmato)")], ["Ora certificata da", f.marca], ["Data del documento", f.tipo === "marca" && f.quando],
+async function apriSenzaPDF(file, busta, mio) {                                           // dentro il .p7m c'e' un Word, un XML…: si vedono le firme e si salva
+  const manda = async (url, dati) => { const j = await (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-Anonimizzatore": "1" }, body: JSON.stringify(dati) })).json(); if (j.errore) throw new Error(j.errore); return j; };
+  const { id } = await manda("/leggi/solo_firme", { busta: busta.id }), firme = await manda("/leggi/firme", { id });
+  if (mio !== apertura) return;
+  dillo(""); avvisa("");
+  mostraFirme({ id, firme, busta, contenuto: file, chiedi: url => manda(url, { id }) });
+}
+let nelDialogo = null;                                                                    // il documento di cui si vedono le firme
+function mostraFirme(d) {
+  nelDialogo = d;
+  $("contenutoBusta").hidden = !d.busta; $("contenutoBusta").querySelector("p").textContent = !d.busta ? "" : d.busta.pdf ? `«${d.busta.nome}» è una busta firmata con dentro il PDF.` : `Dentro «${d.busta.nome}» non c’è un PDF: qui non si può leggere, ma lo puoi salvare e aprire con il suo programma.`;
+  const righe = f => [["Busta", f.busta && f.busta + (f.busta.startsWith("1 ") ? " (la più interna)" : "")], ["Firmato il", f.tipo === "firma" && f.quando && f.quando + (f.marca ? "" : " (ora del PC di chi ha firmato)")], ["Ora certificata da", f.marca], ["Data del documento", f.tipo === "marca" && f.quando],
     ["Marca temporale", f.marca_rotta && "presente, ma non valida"], ["Per conto di", f.ente], ["Codice", f.codice], ["Motivo", f.motivo], ["Luogo", f.luogo], ["Riquadro della firma", f.pagina && "pagina " + f.pagina],
     ["Certificato rilasciato da", f.da_solo ? "chi ha firmato" : f.emesso], ["Certificato valido", f.dal && `dal ${f.dal} al ${f.al}`],
     ["Tipo", f.stato !== "rotta" && f.qualificato && (f.identita?.gestore ? "certificato qualificato" : "si presenta come firma qualificata (non verificato)")], ["Metodo", f.metodo && `${f.chiave}, ${f.metodo}`]];
-  $("dlgFirme").querySelector(".elencoFirme").innerHTML = doc.firme.map(f => {
+  $("dlgFirme").querySelector(".elencoFirme").innerHTML = d.firme.map(f => {
     const [tono, titolo, spiega] = esito(f), v = f.identita, riga = (tono, titolo) => `<p class="esito" data-tono="${tono}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${SEGNI[tono]}"/></svg><b>${titolo}</b></p>`;
     return `<section data-tono="${tonoDi(f)}"><h3>${f.tipo === "marca" ? "Marca temporale" : esc(f.nome || "Senza nome")}</h3>
       ${riga(tono, titolo)}${spiega ? `<p>${esc(spiega)}</p>` : ""}
       ${v ? riga(IDENTITA[v.esito][0], IDENTITA[v.esito][1](f)) + `<p>${esc([v.gestore && `Gestore: ${v.gestore.replace(/\.$/, "")}.`, ...v.perche].filter(Boolean).join(" "))}</p>` : ""}
       <dl>${righe(f).filter(v => v[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl></section>`;
   }).join("");
-  $("verificaIdentita").hidden = !doc.firme.some(f => f.verificabile && (!f.identita || f.identita.esito === "senza_internet"));
+  $("verificaIdentita").hidden = !d.firme.some(f => f.verificabile && (!f.identita || f.identita.esito === "senza_internet"));
   if ($("dlgFirme").open) return;
   $("dlgFirme").showModal(); $("dlgFirme").scrollTop = 0;
 }
 $("verificaIdentita").onclick = async () => {                                             // l’unica cosa del lettore che usa internet, e solo da qui
-  const b = $("verificaIdentita"), scritta = b.textContent, mio = apertura, stato = $("statoIdentita");
+  const b = $("verificaIdentita"), scritta = b.textContent, mio = apertura, stato = $("statoIdentita"), d = nelDialogo;
   b.disabled = true; b.textContent = "Verifico…"; stato.textContent = "Chiedo agli elenchi ufficiali e al gestore: la prima volta può volerci mezzo minuto.";
   try {
-    const risposte = await chiedi("/leggi/identita", {});
+    const risposte = await (d.chiedi || chiedi)("/leggi/identita", {});
     if (mio !== apertura) return;
-    doc.firme.forEach((f, i) => { if (risposte[i]) f.identita = risposte[i]; });
-    $("firme").dataset.tono = peggiore(doc.firme.map(tonoDi));
-    mostraFirme(); stato.textContent = "Verifica finita."; $("titoloFirme").focus();
+    d.firme.forEach((f, i) => { if (risposte[i]) f.identita = risposte[i]; });
+    if (d === doc) $("firme").dataset.tono = peggiore(doc.firme.map(tonoDi));
+    mostraFirme(d); stato.textContent = "Verifica finita."; $("titoloFirme").focus();
     $("dlgFirme").scrollTop = 0;
   } catch (e) { stato.textContent = e.message === "vecchio" ? "" : spiega(e); }
   finally { b.disabled = false; b.textContent = scritta; if (mio !== apertura) stato.textContent = ""; }
 };
 $("firme").onclick = async () => {
   if (!doc.firme) try { avvisa("Controllo le firme…"); doc.firme = await chiedi("/leggi/firme", {}); avvisa(""); } catch (e) { if (e.message !== "vecchio") avvisa(spiega(e)); return; }
-  mostraFirme();
+  mostraFirme(doc);
 };
+$("senzaFirma").onclick = () => scarica(doc.contenuto);
+$("salvaContenuto").onclick = () => scarica(nelDialogo.contenuto);
+$("dlgFirme").addEventListener("close", () => $("statoIdentita").textContent = "");
 $("informazioni").onclick = () => {
   const [w, h] = doc.pagine[attuale], mm = v => Math.round(v / 72 * 25.4), p = doc.proprieta, g = p.creato.match(/^D:(\d{4})(\d\d)(\d\d)/);
   const peso = doc.peso > 1e6 ? (doc.peso / 1e6).toLocaleString("it-IT", { maximumFractionDigits: 1 }) + " MB" : Math.ceil(doc.peso / 1e3) + " kB";
-  $("dlgInfo").querySelector("dl").innerHTML = [["File", doc.nome], ["Titolo", p.titolo], ["Autore", p.autore], ["Argomento", p.argomento], ["Creato il", g && `${g[3]}/${g[2]}/${g[1]}`], ["Creato con", p.programma], ["Pagine", doc.pagine.length], ["Questa pagina", `${mm(w)} × ${mm(h)} mm`], ["Peso", peso], ["Firma digitale", doc.firmato && "Presente: i dettagli sono nel pulsante «Firme»"]]
+  $("dlgInfo").querySelector("dl").innerHTML = [["File", doc.busta?.nome || doc.nome], ["Titolo", p.titolo], ["Autore", p.autore], ["Argomento", p.argomento], ["Creato il", g && `${g[3]}/${g[2]}/${g[1]}`], ["Creato con", p.programma], ["Pagine", doc.pagine.length], ["Questa pagina", `${mm(w)} × ${mm(h)} mm`], ["Peso", peso], ["Firma digitale", doc.firmato && "Presente: i dettagli sono nel pulsante «Firme»"]]
     .filter(v => v[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("");
   $("dlgInfo").showModal();
 };

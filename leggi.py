@@ -8,6 +8,7 @@ import time
 import uuid
 from importlib.util import find_spec
 
+import busta
 import firme
 from modifica import _blocco_pdf, _pagina, _semplice, _serializza_pdf, _trova
 
@@ -56,9 +57,11 @@ def _indice(doc):
 
 
 @_serializza_pdf
-def carica(nome, dati, id_=None):
+def carica(nome, dati, id_=None, id_busta=None):
+    """id_busta: il PDF viene da un .p7m gia' aperto (busta.py), e le firme stanno li'."""
     import salva_pdf
     _pulisci_vecchi()
+    buste = busta.buste(id_busta) if id_busta else []
     if not nome.lower().endswith(".pdf"):
         raise ValueError(f"«{nome}»: qui si aprono solo i PDF.")
     doc = salva_pdf.apri(dati, nome)
@@ -73,18 +76,28 @@ def carica(nome, dati, id_=None):
     id_ = id_ or uuid.uuid4().hex[:12]
     if id_ in file_caricati:
         _chiudi(file_caricati[id_])
-    file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time(), "doc": doc}
-    return {"id": id_, "nome": nome, "pagine": fogli, "indice": _indice(doc), "peso": len(dati), "firmato": firme.presenti(doc),
+    file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time(), "doc": doc, "buste": buste}
+    return {"id": id_, "nome": nome, "pagine": fogli, "indice": _indice(doc), "peso": len(dati), "firmato": bool(buste) or firme.presenti(doc),
             "proprieta": {k: str(meta.get(v) or "")[:500] for k, v in (("titolo", "title"), ("autore", "author"), ("argomento", "subject"), ("creato", "creationDate"), ("programma", "creator"))}}
+
+
+def solo_firme(id_busta):
+    """Un .p7m che non contiene un PDF: non c'e' niente da mostrare, ma le firme si controllano lo stesso."""
+    _pulisci_vecchi()
+    id_ = uuid.uuid4().hex[:12]
+    file_caricati[id_] = {"nome": "", "pdf": None, "caricato": time.time(), "buste": busta.buste(id_busta)}
+    return {"id": id_}
 
 
 def firme_digitali(id_):
     """Chi ha firmato e se il documento e' cambiato dopo (vedi firme.py)."""
     import salva_pdf
     info = _info(id_)
-    with _blocco_pdf:
-        doc = _doc(id_)
-    fuori = firme.controlla(doc, info["pdf"], lambda dati: salva_pdf.apri(dati, info["nome"]), _blocco_pdf)
+    fuori = firme.controlla_buste(info["buste"])
+    if info["pdf"] is not None:
+        with _blocco_pdf:
+            doc = _doc(id_)
+        fuori += firme.controlla(doc, info["pdf"], lambda dati: salva_pdf.apri(dati, info["nome"]), _blocco_pdf)
     info["prove"] = [f.pop("prova", None) for f in fuori]
     for f, prova in zip(fuori, info["prove"]):
         f["verificabile"] = prova is not None

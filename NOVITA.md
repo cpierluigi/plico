@@ -1,5 +1,6 @@
 # Novità di Plico
 
+- **Versione 1.17**: si aprono i **file firmati .p7m**. Leggi mostra il PDF che c’è dentro e chi l’ha firmato, anche con più firme, e con **Salva senza firma** ottieni il documento originale, identico a prima della firma, anche se è un Word o un XML. Gli altri strumenti usano direttamente il documento contenuto; il .p7m non viene cambiato.
 - **Versione 1.16**: in Leggi, tra i dettagli delle firme digitali, c’è **Verifica identità**: con internet, e solo quando lo premi, controlla negli elenchi ufficiali europei che il certificato venga da un gestore autorizzato e chiede al gestore se è stato revocato. Il PDF resta sul tuo computer.
 - **Versione 1.15**: Leggi mostra i dettagli delle firme digitali: a nome di chi, quando, chi ha rilasciato il certificato e se il documento è cambiato dopo la firma. L’identità non viene verificata.
 - In Modifica, da «Esporta», c’è il **PDF/A** (2b): la copia da conservare o da mandare agli uffici che la chiedono, con dentro tutti i caratteri. Ogni pagina viene confrontata con l’originale; quelle che non si possono convertire diventano immagini, e il programma dice quali.

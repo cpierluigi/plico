@@ -63,6 +63,50 @@ class Pagine(unittest.TestCase):
         s.js("document.activeElement.select()")
         s.scrivi(nuovo)
 
+    def test_p7m_in_leggi(self):
+        """Un PDF firmato si legge, si vede chi ha firmato e si salva com'era prima; un XML firmato si salva soltanto; il programma riavviato non perde niente."""
+        pdf = (self.dir / "lettera.pdf").read_bytes()
+        (self.dir / "contratto.pdf.p7m").write_bytes(finti.p7m(pdf))
+        (self.dir / "fattura.xml.p7m").write_bytes(finti.p7m(b"<fattura/>"))
+        s = self.apri("/leggi")
+        s.file("#file", self.dir / "contratto.pdf.p7m")
+        s.aspetta("document.querySelector('#firme').dataset.tono&&document.querySelector('.foglio img')")
+        self.assertEqual(s.js("document.querySelector('#nomeFile').textContent"), "contratto.pdf.p7m")
+        self.assertIn("Maria Prova", s.js("document.querySelector('#notizia').textContent"))
+        s.clic("#senzaFirma")
+        self.assertEqual(s.scaricato("contratto.pdf"), pdf)
+        self.p.spegni()
+        self.p.accendi()
+        s.clic("#mostraPannello")
+        s.js("document.querySelector('#comoda').click()")                     # la prima richiesta dopo il riavvio rimanda busta e PDF
+        s.aspetta("document.querySelector('#dlgComoda').open")
+        s.js("document.querySelector('#dlgComoda').close()")
+        s.file("#file", self.dir / "fattura.xml.p7m")
+        s.aspetta("document.querySelector('#dlgFirme').open")
+        self.assertIn("non c’è un PDF", s.js("document.querySelector('#contenutoBusta').textContent"))
+        self.assertIn("Maria Prova", s.js("document.querySelector('.elencoFirme').textContent"))
+        s.clic("#salvaContenuto")
+        self.assertEqual(s.scaricato("fattura.xml"), b"<fattura/>")
+
+    def test_p7m_negli_altri_strumenti(self):
+        """Scelto o trascinato, il .p7m arriva alla pagina come il documento che contiene; se e' rovinato lo dice."""
+        (self.dir / "contratto.pdf.p7m").write_bytes(finti.p7m())
+        (self.dir / "rotto.p7m").write_bytes(b"niente")
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "contratto.pdf.p7m")
+        s.aspetta("doc&&doc.nome==='contratto.pdf'")
+        s = self.apri("/pagine")
+        self.assertIn(".p7m", s.js("document.querySelector('#file').accept"))
+        s.js("window.alert=t=>window.detto=t")
+        s.file("#file", [self.dir / "lettera.pdf", self.dir / "contratto.pdf.p7m", self.dir / "rotto.p7m"])
+        s.aspetta("document.body.textContent.includes('contratto.pdf')&&document.body.textContent.includes('lettera.pdf')")
+        self.assertIn("rotto.p7m", s.js("detto"))
+        s = self.apri("/moduli")
+        dati = base64.b64encode((self.dir / "contratto.pdf.p7m").read_bytes()).decode()
+        s.js("""(b=>{const t=new DataTransfer();t.items.add(new File([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],"contratto.pdf.p7m"));
+             document.querySelector("#zona").dispatchEvent(new DragEvent("drop",{bubbles:true,cancelable:true,dataTransfer:t}))})("%s")""" % dati)
+        s.aspetta("document.querySelector('#zona').getClientRects().length===0||document.body.textContent.includes('contratto.pdf')")
+
     def test_verifica_identita(self):
         """Il pulsante chiede l'identita' solo se premuto, mostra la risposta e, se manca internet, si puo' riprovare (le risposte sono inventate)."""
         (self.dir / "firmato.pdf").write_bytes(finti.firmato(finti.firmato(), finti.certificato("Luca Finto")))
