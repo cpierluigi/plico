@@ -41,6 +41,8 @@ import sblocca  # noqa: E402
 import immagini  # noqa: E402
 import modifica  # noqa: E402
 import leggi  # noqa: E402
+import assistente  # noqa: E402
+import originali  # noqa: E402
 import busta  # noqa: E402
 import esporta  # noqa: E402
 import moduli  # noqa: E402
@@ -126,7 +128,7 @@ class Gestore(BaseHTTPRequestHandler):
                   "/modifica": "modifica.html", "/leggi": "leggi.html", "/moduli": "moduli.html"}
         if url.path in ("/favicon.ico", "/logo.png"):
             return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/menu.js", "/leggi.js", "/interfaccia.css", "/leggi.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/menu.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -285,6 +287,20 @@ class Gestore(BaseHTTPRequestHandler):
                 else:
                     dati, info = immagini.bianco(r.get("formato", "a4"), bool(r.get("orizzontale")), r.get("pagine", 1))
                 return self._file(dati, "nuovo.pdf", "application/pdf", info)
+            if self.path.startswith("/assistente/"):
+                r = self._leggi_json(100_000) or {}
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                cosa = self.path.rsplit("/", 1)[1]
+                if cosa == "impostazioni":
+                    return self._json(200, assistente.impostazioni())
+                if cosa == "salva":
+                    return self._json(200, assistente.salva(r))
+                if cosa == "dimentica":
+                    return self._json(200, assistente.dimentica(r.get("servizio")))
+                if cosa == "modelli":
+                    return self._json(200, assistente.modelli(r.get("servizio")))
+                return self._invia(404, "{}")
             if self.path.startswith("/leggi/"):
                 return self._lettore()
             if self.path == "/modifica/carica":
@@ -429,6 +445,10 @@ class Gestore(BaseHTTPRequestHandler):
             return self._json(200, leggi.firme_digitali(id_))
         if cosa == "identita":                   # va su internet: solo se lo chiede la nostra pagina
             return self._json(200, leggi.identita_firme(id_)) if self._dalla_pagina() else self._json(403, {"errore": "Richiesta non valida."})
+        if cosa == "assistente":                 # va su internet col testo delle pagine: solo se lo chiede la nostra pagina
+            if not self._dalla_pagina():
+                return self._json(403, {"errore": "Richiesta non valida."})
+            return self._json(200, assistente.chiedi(id_, r.get("compito"), r.get("domanda"), r.get("storia"), r.get("da"), r.get("a")))
         if cosa == "cerca":
             return self._json(200, leggi.cerca(id_, r.get("testo"), r.get("da")))
         if cosa == "scansioni":
@@ -499,6 +519,8 @@ class Gestore(BaseHTTPRequestHandler):
         # il file vero si ricontrolla anche con l'OCR (pixel delle pagine scansionate); l'anteprima no, per velocita'
         opzioni = {**(richiesta.get("opzioni") or {}), "controllo_ocr": True}
         dati, nome, tipo, non_trovati, _ = documenti.crea(richiesta["id"], richiesta["elementi"], opzioni)
+        if tipo == "application/pdf":            # prima di consegnare la copia: da adesso l'assistente rifiuta l'originale
+            originali.ricorda(documenti.lavori[richiesta["id"]]["dati"], dati)
         self._invia(200, dati, tipo, {
             "Content-Disposition": f"attachment; filename*=UTF-8''{quote(nome)}",
             "X-Nome-File": quote(nome),

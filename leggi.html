@@ -137,7 +137,7 @@ document.getElementById("spegni").onclick = async () => {
     <p>Il PDF si apre nel programma, su questo PC, e non viene cambiato. Se lo riapri, ritrovi la pagina a cui eri arrivato e i tuoi segnalibri.
       Dei file recenti si ricordano solo il nome e il punto di lettura, in questo browser: non se ne fa nessuna copia.
       Per riaprirli con un clic servono Chrome o Edge, che possono chiederti il permesso.</p>
-    <div id="zona"><b>Trascina qui un PDF</b>, anche firmato (.p7m)<br><span class="piccolo">resta tutto su questo PC</span></div>
+    <div id="zona"><b>Trascina qui un PDF</b>, anche firmato (.p7m)<br><span class="piccolo">resta su questo PC</span></div>
     <input type="file" id="file" accept=".pdf" hidden>
     <div id="messaggio" role="status"></div>
   </div>
@@ -164,6 +164,7 @@ document.getElementById("spegni").onclick = async () => {
     <span class="gruppo destra">
       <button type="button" id="firme" hidden title="Firme digitali"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM9 12l2 2 4-4"/></svg><span>Firme</span></button>
       <button type="button" id="senzaFirma" hidden title="Salva il PDF com’era prima della firma"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg><span>Salva senza firma</span></button>
+      <button type="button" id="apriAssistente" aria-expanded="false" aria-controls="assistente" title="Riassunti e domande sul PDF"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9zM18.5 15.5v5M16 18h5"/></svg><span>Assistente</span></button>
       <button type="button" id="segna" aria-pressed="false" title="Metti un segnalibro a questa pagina"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button>
       <details class="tendina"><summary title="Come mostrare le pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 .01 0"/></svg><span>Vista</span></summary><div>
         <label>Pagine<select id="disposizione"><option value="una">Una sotto l’altra</option><option value="due">Due affiancate</option><option value="libro">Come un libro, con copertina</option></select></label>
@@ -185,6 +186,31 @@ document.getElementById("spegni").onclick = async () => {
       <div id="miniature" data-p="miniature"></div><div data-p="indice" hidden></div><div data-p="segnalibri" hidden></div><div data-p="trovati" hidden></div>
     </aside>
     <div id="scorri" tabindex="0" aria-label="Pagine del PDF"><div id="fogli"></div></div>
+    <aside id="assistente" hidden aria-label="Assistente">
+      <div class="testaAssistente"><b>Assistente</b><button type="button" id="ricomincia" hidden title="Cancella questa conversazione">Ricomincia</button><button type="button" id="ruotaAssistente" aria-expanded="false" title="Servizio, chiave e modello"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 .01 0M9 15a2 2 0 1 0 .01 0"/></svg></button><button type="button" id="chiudiAssistente" title="Chiudi" aria-label="Chiudi l’assistente"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+      <form id="impostaAssistente" autocomplete="off" hidden>
+        <p>Riassunti e risposte li scrive un servizio esterno, con la <b>tua chiave</b>. Il testo del PDF parte solo quando premi un pulsante dell’assistente: tutto il resto di Plico continua a lavorare su questo PC.</p>
+        <label>Servizio<select id="servizioAssistente"><option value="gemini">Google Gemini</option><option value="openrouter">OpenRouter</option><option value="altro">FreeLLM o altro compatibile</option></select></label>
+        <label id="campoIndirizzo">Indirizzo<input id="indirizzoAssistente" spellcheck="false" inputmode="url"></label>
+        <label>Chiave<input type="password" id="chiaveAssistente" autocomplete="new-password" spellcheck="false"></label>
+        <a id="doveChiave" target="_blank" rel="noopener noreferrer">Dove si prende la chiave</a>
+        <div class="azioni"><button class="primario" id="salvaAssistente">Salva e collega</button><button type="button" id="dimenticaAssistente">Cancella la chiave</button></div>
+        <p id="esitoAssistente" role="status"></p>
+        <label>Modello<select id="modelloAssistente"></select></label>
+        <label id="campoRiservati" class="spunta"><input type="checkbox" id="riservatiAssistente"> Solo fornitori che dichiarano di non conservare i testi</label>
+        <button type="button" class="primario" id="iniziaAssistente" hidden>Vai all’assistente</button>
+        <p class="nota">La chiave resta su questo PC, cifrata. Ogni servizio ha le sue regole su come usa i testi che riceve: leggile prima di mandare documenti riservati. Se ci sono nomi di persone, passa prima il PDF da Anonimizza.</p>
+      </form>
+      <div id="parlaAssistente" hidden>
+        <div id="dialogoAssistente" role="log" aria-live="polite"></div>
+        <div id="vuotoAssistente"><b>Che cosa vuoi sapere?</b><button type="button" data-compito="riassunto"><b>Riassumi</b><small>Di che cosa parla e i punti principali</small></button><button type="button" data-compito="scadenze"><b>Date e importi</b><small>Scadenze, cifre e che cosa c’è da fare</small></button><button type="button" data-compito="semplice"><b>Spiega in parole semplici</b><small>Anche i termini difficili</small></button></div>
+        <form id="moduloDomanda">
+          <span class="intervallo">Pagine da <input type="number" id="daPagina" min="1" aria-label="Dalla pagina"> a <input type="number" id="aPagina" min="1" aria-label="Alla pagina"></span>
+          <div class="scriviDomanda"><textarea id="domandaAssistente" rows="2" maxlength="4000" placeholder="Fai una domanda sul documento…" aria-label="Domanda sul documento"></textarea><button class="primario" id="inviaAssistente" title="Invia (Invio)" aria-label="Invia"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button><button type="button" id="fermaAssistente" hidden title="Annulla" aria-label="Annulla"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+          <small id="doveVa"></small><small>Può sbagliare: controlla sulle pagine indicate.</small>
+        </form>
+      </div>
+    </aside>
   </div>
   <button type="button" id="torna" hidden></button>
 </section>
@@ -197,6 +223,7 @@ document.getElementById("spegni").onclick = async () => {
   <p class="notaFirme"><b>«Verifica identità» usa internet</b>: scarica gli elenchi ufficiali europei dei gestori e chiede al gestore se il certificato è stato revocato. Il PDF resta sul tuo computer; il gestore vede solo che qualcuno controlla quel certificato. Per un controllo con valore legale usa il programma o il sito di un gestore accreditato.</p>
   <button type="button" class="primario" data-esci>Chiudi</button></dialog>
 <script src="/leggi.js"></script>
+<script src="/assistente.js"></script>
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>
 <script src="/menu.js"></script>

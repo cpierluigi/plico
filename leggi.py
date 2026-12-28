@@ -10,6 +10,7 @@ from importlib.util import find_spec
 
 import busta
 import firme
+import originali
 from modifica import _blocco_pdf, _pagina, _semplice, _serializza_pdf, _trova
 
 DURATA = 3600
@@ -76,7 +77,7 @@ def carica(nome, dati, id_=None, id_busta=None):
     id_ = id_ or uuid.uuid4().hex[:12]
     if id_ in file_caricati:
         _chiudi(file_caricati[id_])
-    file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time(), "doc": doc, "buste": buste}
+    file_caricati[id_] = {"nome": nome, "pdf": dati, "primo": dati, "caricato": time.time(), "doc": doc, "buste": buste}
     return {"id": id_, "nome": nome, "pagine": fogli, "indice": _indice(doc), "peso": len(dati), "firmato": bool(buste) or firme.presenti(doc),
             "proprieta": {k: str(meta.get(v) or "")[:500] for k, v in (("titolo", "title"), ("autore", "author"), ("argomento", "subject"), ("creato", "creationDate"), ("programma", "creator"))}}
 
@@ -238,6 +239,42 @@ def rendi_ricercabile(id_, letto):
     _chiudi(info)
     info["pdf"] = dati
     return dati, {"parole": parole}
+
+
+def pagine_di_testo(id_, da=None, a=None):
+    """([(pagina contata da 1, testo), …], quante pagine ha il documento), per l'assistente."""
+    quante = len(_doc(id_))
+    try:
+        da, a = int(da or 1), int(a or quante)
+    except (TypeError, ValueError):
+        da = 0
+    if not 1 <= da <= a <= quante:
+        raise ValueError(f"Pagine non valide: il documento va da 1 a {quante}.")
+
+    def una(n):
+        with _blocco_pdf:                        # una alla volta: intanto il lettore continua a mostrare le pagine
+            try:
+                return _pagina(_doc(id_), n - 1).get_text("text", sort=True)
+            except Exception:                    # pagina rovinata
+                return ""
+    return [(n, una(n)) for n in range(da, a + 1)], quante
+
+
+def anonimizzato_altrove(id_):
+    """Vero se di questo PDF e' stata fatta una copia anonimizzata, e qui c'e' l'originale."""
+    info = _info(id_)
+    for quale in ("primo", "pdf"):               # prima e dopo aver letto le scansioni
+        dati, fatte = info[quale], info.setdefault("impronte", {})
+        if quale not in fatte or fatte[quale][0] is not dati:
+            fatte[quale] = (dati, originali.impronte(dati))
+        if originali.e_un_originale(fatte[quale][1]):
+            return True
+    return False
+
+
+def segnaposto(id_):
+    """I dati nascosti all'assistente, uguali per tutta la conversazione su questo documento."""
+    return _info(id_).setdefault("segnaposto", {})
 
 
 @_serializza_pdf

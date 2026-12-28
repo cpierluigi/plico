@@ -20,6 +20,7 @@ html.schermo body.leggendo header { display:none!important; }
 #comandi button, #comandi summary { display:inline-flex; align-items:center; gap:7px; padding:7px 8px; border:0; border-radius:7px; background:none; color:#243f57; cursor:pointer; white-space:nowrap; font:500 13.5px "Segoe UI",sans-serif; list-style:none; }
 #comandi summary::-webkit-details-marker { display:none; }
 #comandi :is(button,summary):not(:disabled):hover { background:#eaf5f3; }
+#comandi [hidden] { display:none!important; }
 #comandi button:disabled { opacity:.36; }
 #comandi :is([aria-pressed=true],[aria-expanded=true]) { background:#e0f5ee; color:#00665f; }
 #segna[aria-pressed=true] .ico { fill:currentColor; }
@@ -101,7 +102,40 @@ html.schermo body.leggendo header { display:none!important; }
 #dlgInfo { width:min(480px,92vw); border:0; border-radius:16px; padding:24px; color:var(--ink); box-shadow:0 12px 64px #12123355; }
 #dlgInfo::backdrop { background:#12123370; } #dlgInfo dl { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; font-size:14.5px; } #dlgInfo dt { color:var(--muted); } #dlgInfo dd { margin:0; overflow-wrap:anywhere; }
 
+/* L'assistente (assistente.js) */
+#assistente { width:380px; flex:none; display:flex; flex-direction:column; min-height:0; background:#fff; border-left:1px solid #d9e3ea; color:var(--ink); font-size:14.5px; line-height:1.5; }
+#assistente [hidden], #assistente[hidden] { display:none!important; }
+.testaAssistente { display:flex; align-items:center; gap:4px; padding:8px 8px 8px 16px; border-bottom:1px solid var(--line); } .testaAssistente b { flex:1; font-size:15.5px; }
+.testaAssistente button { display:inline-flex; padding:8px; background:none; color:#39506a; } .testaAssistente button:hover, .testaAssistente [aria-expanded=true] { background:#e6f5f1; color:#00665f; }
+#assistente .primario { background:#007d74; color:#fff; padding:10px 16px; border-radius:9px; font-weight:600; }
+#impostaAssistente { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:14px; } #impostaAssistente p { margin:0; }
+#impostaAssistente label { display:grid; gap:6px; font-weight:600; font-size:13.5px; color:#39506a; }
+#impostaAssistente :is(input:not([type=checkbox]),select) { width:100%; min-width:0; font:14.5px "Segoe UI",sans-serif; padding:9px 10px; border:1px solid #cedae3; border-radius:8px; background:#fff; color:var(--ink); }
+#impostaAssistente .spunta { grid-template-columns:auto 1fr; align-items:start; font-weight:400; } #impostaAssistente a { color:#00665f; font-weight:600; font-size:13.5px; margin-top:-6px; }
+#impostaAssistente .azioni { display:flex; gap:8px; } #impostaAssistente .azioni button:last-child { background:none; color:#39506a; }
+#esitoAssistente:empty { display:none; } #esitoAssistente { padding:10px 12px; border-radius:8px; background:#f0f4f7; overflow-wrap:anywhere; }
+#esitoAssistente[data-tono=bene] { background:#e6f7f1; color:#0c4a41; } #esitoAssistente[data-tono=male] { background:#fdeceb; color:#7c211a; }
+#assistente .nota { color:var(--muted); font-size:13px; }
+#parlaAssistente { flex:1; min-height:0; display:flex; flex-direction:column; }
+#dialogoAssistente { flex:0 1 auto; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:14px; } #dialogoAssistente:empty { display:none; }
+#dialogoAssistente>div { overflow-wrap:anywhere; flex:none; }
+.mia { align-self:flex-end; max-width:86%; padding:9px 13px; border-radius:12px 12px 3px 12px; background:#e0f5ee; color:#0c4a41; white-space:pre-wrap; }
+.sua>:first-child { margin-top:0; } .sua :is(p,ul,ol) { margin:8px 0; } .sua :is(ul,ol) { padding-left:20px; } .sua li { margin:5px 0; } .sua h4 { margin:14px 0 6px; font-size:15px; }
+.sua.male { padding:10px 13px; border-radius:10px; background:#fdeceb; color:#7c211a; }
+.sua .pagg { white-space:nowrap; font-size:12.5px; color:#00665f; } .sua .pagg button { padding:1px 7px; border-radius:6px; background:#e0f5ee; color:#00665f; font-size:12.5px; font-weight:600; } .sua .pagg button:hover { background:#bfe7df; }
+.sotto { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--muted); } .sotto button { background:none; color:#00665f; padding:5px 8px; }
+.attesa { color:var(--muted); } .righe { display:grid; gap:8px; margin-bottom:10px; } .righe i { height:9px; border-radius:5px; background:linear-gradient(90deg,#e3eaef 30%,#bfe7df 50%,#e3eaef 70%) 100% 0/300% 100%; } .righe i:nth-child(2) { width:88%; } .righe i:nth-child(3) { width:58%; }
+@media(prefers-reduced-motion:no-preference) { .righe i { animation:scorre 1.5s linear infinite; } } @keyframes scorre { to { background-position:0 0; } }
+#vuotoAssistente { padding:20px 16px; display:grid; gap:8px; } #vuotoAssistente>b { font-size:17px; margin-bottom:4px; }
+#vuotoAssistente button { display:grid; gap:2px; text-align:left; padding:11px 14px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); } #vuotoAssistente button:hover { border-color:#7dbeb7; background:#f3fbfa; } #vuotoAssistente small { color:var(--muted); font-size:13px; font-weight:400; }
+#moduloDomanda { margin-top:auto; padding:12px 16px; border-top:1px solid var(--line); display:grid; gap:8px; } #moduloDomanda small { color:var(--muted); font-size:12.5px; line-height:1.4; }
+.intervallo { font-size:13.5px; color:#39506a; } .intervallo input { width:4.6em; padding:5px 6px; border:1px solid #cedae3; border-radius:7px; font:inherit; text-align:center; }
+.scriviDomanda { display:flex; gap:8px; align-items:flex-end; } .scriviDomanda textarea { flex:1; min-width:0; resize:none; padding:9px 11px; border:1px solid #cedae3; border-radius:10px; font:14.5px/1.45 "Segoe UI",sans-serif; color:var(--ink); }
+#assistente .scriviDomanda button { padding:11px; display:inline-flex; } #fermaAssistente { background:#e6ecf1; color:#243f57; }
+
 @media(max-width:1500px) { #comandi:has(#senzaFirma:not([hidden])) .destra :is(summary,#stampa,#vaiModifica) span { display:none; } }
+@media(max-width:1420px) { #comandi .destra :is(#stampa,#vaiModifica,summary) span { display:none; } }
+@media(max-width:1000px) { #assistente { position:absolute; z-index:20; inset:0 0 0 auto; width:min(380px,100%); box-shadow:-4px 0 20px #12324b2b; } #corpo { position:relative; } }
 @media(max-width:1240px) { #comandi .destra span { display:none; } }
 @media(max-width:1120px) { #altro span { display:none; } }
 @media(max-width:1000px) { #comandi { flex-wrap:wrap; } #nomeFile { max-width:45vw; } }

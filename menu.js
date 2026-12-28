@@ -26,7 +26,7 @@
   const voci = {
     info: r => `<h2>Informazioni</h2>
       <div class="ml_testa">${document.querySelector("#logo img").outerHTML}<div><b>Plico - Editor PDF</b><span>Versione ${esc(r.versione)}</span></div></div>
-      <p>Strumenti per PDF e Word che lavorano <b>tutto su questo computer</b>: i tuoi documenti non vanno su Internet.</p>
+      <p>Strumenti per PDF e Word che lavorano <b>tutto su questo computer</b>: i tuoi documenti non vanno su Internet. Fa eccezione l’assistente di Leggi, se lo colleghi a un servizio con la tua chiave: quando gli chiedi qualcosa, il testo delle pagine scelte va a quel servizio.</p>
       <dl><dt>Cartella del programma</dt><dd>${esc(r.cartella)}</dd>
         <dt>Licenza</dt><dd>Software libero, AGPL-3.0, senza alcuna garanzia. <a href="${GITHUB}" target="_blank" rel="noopener">Codice e licenza su GitHub</a></dd>
         <dt>Componenti</dt><dd>OpenAI Privacy Filter (Apache-2.0), PyMuPDF e MuPDF (AGPL-3.0), PyTorch, python-docx, Pillow, Tesseract. <a href="${GITHUB}/blob/main/AVVISI_LEGALI.md" target="_blank" rel="noopener">Avvisi legali</a></dd>

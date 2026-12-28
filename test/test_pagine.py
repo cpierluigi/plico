@@ -126,6 +126,49 @@ class Pagine(unittest.TestCase):
                          [2, True, "male", "attento,male"])
         self.assertIn("<b>Gestore</b>", s.js("document.querySelector('.elencoFirme').innerText"))
 
+    def test_assistente(self):
+        """Dalla chiave alla risposta, con un servizio finto; e il documento non parte se non si preme niente."""
+        from test_motore import ServizioFinto
+        servizio = ServizioFinto()
+        self.addCleanup(servizio.chiudi)
+        s = self.apri("/leggi")
+        (self.dir / "circolare.pdf").write_bytes(finti.pdf([(72, 100, "Gentile cliente, il preventivo scade domani.")], [(72, 100, "Seconda")], [(72, 100, "Terza")]))     # un PDF suo: Leggi ricorda a che pagina si era
+        s.file("#file", self.dir / "circolare.pdf")
+        s.aspetta("document.querySelector('.foglio img')")
+        self.assertEqual(s.js("[...document.querySelectorAll('#firme,#senzaFirma')].map(b=>b.offsetWidth)"), [0, 0])     # PDF senza firma
+        s.js("document.querySelector('#apriAssistente').click()")
+        s.aspetta("!document.querySelector('#impostaAssistente').hidden&&document.querySelector('#servizioAssistente').value==='gemini'")
+        servizio.risposta = {"data": [{"id": "finto-a"}, {"id": "finto-b"}]}
+        s.js(f"""(()=>{{const q=x=>document.querySelector(x),a=q('#servizioAssistente');a.value='altro';a.onchange({{target:a}});
+            q('#indirizzoAssistente').value={json.dumps(servizio.url)};q('#chiaveAssistente').value='chiave-inventata';q('#salvaAssistente').click()}})()""")
+        s.aspetta("document.querySelector('#esitoAssistente').textContent.includes('2 modelli')")
+        self.assertEqual(s.js("document.querySelector('#chiaveAssistente').value"), "")
+        s.js("(()=>{const m=document.querySelector('#modelloAssistente');m.value='finto-b';m.onchange({target:m})})()")
+        s.aspetta("document.querySelector('#esitoAssistente').textContent==='Modello scelto.'")
+        s.js("document.querySelector('#iniziaAssistente').click()")
+        self.assertTrue(all(c[0] == "/v1/models" for c in servizio.chiesti))
+        servizio.dice("## Lettera\n- **Preventivo** in scadenza [pag. 1, 3]\n- <img src=x onerror=alert(1)> [qui](https://cattivo.example)")
+        s.js("document.querySelector('[data-compito=riassunto]').click()")
+        s.aspetta("document.querySelector('.sua:not(.attesa) .sotto')")
+        self.assertEqual(servizio.chiesti[-1][2]["model"], "finto-b")
+        self.assertIn("il preventivo scade domani", servizio.chiesti[-1][2]["messages"][1]["content"])
+        self.assertEqual(s.js("[document.querySelectorAll('.sua li').length,document.querySelector('.sua b').textContent,document.querySelectorAll('.sua :is(img,a)').length]"), [2, "Preventivo", 0])
+        s.js("document.querySelector('.sua [data-pagina=\"3\"]').click()")
+        s.aspetta("leggiPDF.stato().attuale===2")
+        servizio.dice("Domani.")
+        s.js("(()=>{const q=x=>document.querySelector(x);q('#aPagina').value=1;q('#domandaAssistente').value='Quando scade?';q('#moduloDomanda').requestSubmit()})()")
+        s.aspetta("document.querySelectorAll('.sua .sotto').length===2")
+        self.assertEqual([m["role"] for m in servizio.chiesti[-1][2]["messages"]], ["system", "user", "user", "assistant", "user"])
+        self.assertNotIn("pagina 2", servizio.chiesti[-1][2]["messages"][1]["content"])
+        servizio.codice, servizio.risposta = 429, {"error": {"message": "piano"}}
+        s.js("(()=>{const q=x=>document.querySelector(x);q('#domandaAssistente').value='E poi?';q('#moduloDomanda').requestSubmit()})()")
+        s.aspetta("document.querySelector('.sua.male')")
+        self.assertEqual(s.js("document.querySelector('#domandaAssistente').value"), "E poi?")      # la domanda non si perde
+        s.file("#file", self.dir / "verbale.pdf")                                                     # altro PDF: conversazione nuova
+        s.aspetta("leggiPDF.stato().doc.nome==='verbale.pdf'&&!document.querySelector('.sua')")
+        s.js("confirm=()=>true;document.querySelector('#ruotaAssistente').click();document.querySelector('#dimenticaAssistente').click()")
+        s.aspetta("document.querySelector('#esitoAssistente').textContent==='Chiave cancellata.'")
+
     def test_caratteri_e_colori_originali(self):
         (self.dir / "raro.pdf").write_bytes(finti.carattere_raro())
         s = self.apri("/modifica")

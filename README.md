@@ -1,6 +1,7 @@
 # Plico - Editor PDF
 
-Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessun documento va su internet):
+Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessun documento va su internet;
+fa eccezione l'assistente di Leggi, solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa):
 
 - 🕵️ **Anonimizza** PDF (anche scansionati), Word e testi: trova nomi, indirizzi, email, telefoni, codici fiscali,
   IBAN… con un modello di intelligenza artificiale open source ([OpenAI Privacy Filter](https://github.com/openai/privacy-filter))

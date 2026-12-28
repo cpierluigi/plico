@@ -158,6 +158,7 @@ async function apri(file, { maniglia, da, passato } = {}) {
     scorri.focus({ preventScroll: true });
     ricordaPoi();
     leggiFirme();
+    dispatchEvent(new Event("leggi-aperto"));
   } catch (e) {
     if (mio !== apertura) return;
     if (doc) { dillo(""); avvisa(spiega(e)); } else dillo(spiega(e));
@@ -595,7 +596,7 @@ function mostraFirme(d) {
   if ($("dlgFirme").open) return;
   $("dlgFirme").showModal(); $("dlgFirme").scrollTop = 0;
 }
-$("verificaIdentita").onclick = async () => {                                             // l’unica cosa del lettore che usa internet, e solo da qui
+$("verificaIdentita").onclick = async () => {                                             // usa internet, e solo da qui (oltre all’assistente)
   const b = $("verificaIdentita"), scritta = b.textContent, mio = apertura, stato = $("statoIdentita"), d = nelDialogo;
   b.disabled = true; b.textContent = "Verifico…"; stato.textContent = "Chiedo agli elenchi ufficiali e al gestore: la prima volta può volerci mezzo minuto.";
   try {
@@ -647,5 +648,5 @@ addEventListener("keydown", e => {
 });
 
 mostraRecenti();
-window.leggiPDF = { apri, stato: () => ({ attuale, scala, giro, zoom, trovati: trovati.length, questo, doc, cercando }) };
+window.leggiPDF = { apri, chiedi, salta, stato: () => ({ attuale, scala, giro, zoom, trovati: trovati.length, questo, doc, cercando }) };
 })();

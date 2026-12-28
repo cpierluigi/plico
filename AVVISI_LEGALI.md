@@ -26,13 +26,23 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
 
 ## Dati personali (GDPR)
 
-- Il programma lavora **solo sul tuo computer**: i documenti non vengono inviati a nessun server.
+- Il programma lavora **solo sul tuo computer**: i documenti non vengono inviati a nessun server,
+  con la sola eccezione dell'assistente di Leggi, descritta qui sotto.
   Internet serve solo per installare/aggiornare il programma, scaricare il modello e le lingue OCR,
   o quando chiedi il controllo degli aggiornamenti dalla pagina o tramite AGGIORNA.bat.
 - In Leggi, «Verifica identità» usa internet solo quando lo premi: scarica gli elenchi dei gestori
   dal sito della Commissione europea e da quello del Paese che ha rilasciato il certificato, e chiede
   al gestore se è stato revocato. Il gestore riceve il numero del certificato e l'indirizzo internet
   del tuo PC, mai il documento. Il risultato è un aiuto, non una verifica con valore legale.
+- **L'assistente di Leggi** è spento finché non inserisci una tua chiave. Quando gli chiedi qualcosa, il
+  testo delle pagine scelte, la domanda e i messaggi precedenti vanno al servizio che hai indicato
+  (Google Gemini, OpenRouter o l'indirizzo scritto da te), che li tratta secondo le sue condizioni; con
+  OpenRouter arrivano anche a chi fornisce il modello. Email, telefoni, codici fiscali, IBAN, carte e
+  password riconosciuti sono sostituiti da segnaposto prima dell'invio, ma il riconoscimento può
+  sbagliare e **nomi, indirizzi e il resto del testo partono così come sono**: con dati personali di altri
+  verifica di poterlo fare, o anonimizza prima il documento. Dei PDF anonimizzati resta sul PC un'impronta
+  (un codice da cui il documento non si ricostruisce): serve a rifiutare l'originale se lo si dà all'assistente. La chiave è conservata cifrata sul PC. Le
+  risposte sono scritte da un'intelligenza artificiale e possono essere sbagliate.
 - Il confronto usa le revisioni pubbliche del programma e le note di GitHub. I file locali sono
   confrontati sul PC. Se serve, il codice della versione installata viene comunicato a GitHub.
   Data e revisione dell’ultimo controllo del programma sono conservate in LOCALAPPDATA, per copia.

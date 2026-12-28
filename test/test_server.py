@@ -57,12 +57,17 @@ class Server(unittest.TestCase):
         r = json.loads(self.p.chiedi("/documenti/analizza", {"nome": "a.txt", "dati": "YQ=="})[2])
         self.assertTrue(r["senza_modello"] and r["errore"])
 
+    def test_assistente_solo_dalla_pagina(self):
+        for x in ("/assistente/impostazioni", "/assistente/salva", "/assistente/modelli", "/assistente/dimentica", "/leggi/assistente"):
+            self.assertEqual(self.p.chiedi(x, {})[0], 403, x)
+        self.assertEqual(json.loads(self.p.chiedi("/assistente/impostazioni", {}, **NOSTRA)[2])["scelto"], None)
+
     def test_schermo_solo_dalla_pagina(self):
         self.assertEqual(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"})[0], 403)
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)

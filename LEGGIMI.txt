@@ -11,7 +11,8 @@ Se qualcosa non va: nella cartella «strumenti», AVVIA_CON_FINESTRA.bat mostra 
 (che finiscono comunque anche in %LOCALAPPDATA%\Anonimizzatore_personale\registro.txt;
 con il Python del Microsoft Store tutto questo sta invece in Plico_dati, nella cartella utente).
 
-STRUMENTI, tutto su questo PC, nessun file va su internet:
+STRUMENTI, tutto su questo PC: nessun file va su internet. Fa eccezione l'assistente di Leggi,
+solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
 
 1) 🕵️ ANONIMIZZA (pagina principale)
    - trascina un PDF (anche scansionato), un Word .docx o un .txt, oppure incolla un testo;
@@ -172,6 +173,15 @@ STRUMENTI, tutto su questo PC, nessun file va su internet:
      non esce dal PC; il gestore vede solo che qualcuno controlla quel certificato. Se il certificato e'
      scaduto e manca la marca temporale, lo dice: la data della firma non e' sicura.
      Per un controllo con valore legale usa il programma di un gestore accreditato;
+   - ASSISTENTE: riassume il PDF, elenca date e importi, lo spiega in parole semplici e risponde alle
+     domande, con le pagine da cui viene ogni informazione (clicca il numero per andarci). Serve una tua
+     chiave di Google Gemini, OpenRouter o FreeLLM (o di un altro servizio compatibile con OpenAI, anche
+     sul tuo PC): si incolla una volta, resta cifrata su questo PC e si cancella quando vuoi. Il modello si
+     sceglie dall'elenco del servizio. ATTENZIONE: quando gli chiedi qualcosa, il testo delle pagine scelte
+     va a quel servizio, che ha le sue regole e i suoi costi. Email, telefoni, codici fiscali, IBAN e carte
+     riconosciuti vengono sostituiti prima di partire; NOMI E INDIRIZZI NO: per quelli usa prima Anonimizza.
+     Se di un PDF hai creato la copia anonimizzata, l'assistente rifiuta l'originale e accetta solo la copia.
+     Le risposte possono essere sbagliate: controllale sulle pagine;
    - FILE .P7M: sono buste firmate con dentro un documento. Trascinali come un PDF: vedi le pagine e chi ha
      firmato. «Salva senza firma» ti da' il documento originale, identico a prima della firma, anche quando
      dentro c'e' un Word o un XML; il .p7m resta com'e'. Li aprono anche gli altri strumenti, ma le copie che
