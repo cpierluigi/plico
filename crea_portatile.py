@@ -81,7 +81,9 @@ def metti_programma(dest, modello):
 def prova(dest, python):
     """Il modello parte davvero, con quello che c'e' nella cartella e basta? Intanto scarica il vocabolario che gli serve."""
     print("  [4/4] Provo il modello…", flush=True)
-    codice = ("import sys, app, documenti, lettore; app.carica_modello(); sys.exit(app.stato['errore'] or not app.stato['pronto'])")
+    codice = ("import sys, time, app, ia, documenti, lettore; ia.carica(prova=True)\n"
+              "while ia._stato['in_corso']: time.sleep(.2)\n"
+              "sys.exit(ia.stato()['errore'] or not ia.stato()['pronto'])")
     ambiente = {k: v for k, v in os.environ.items() if not k.startswith(("ANON", "PYTHON", "TIKTOKEN"))}
     with tempfile.TemporaryDirectory() as vuota:
         esegui(python, "-X", "utf8", "-c", codice, cwd=dest, env={**ambiente, "ANON_DATI": str(dest / "dati"), "ANON_PORTATILE": "1", "TEMP": vuota, "TMP": vuota})

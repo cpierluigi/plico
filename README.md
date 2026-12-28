@@ -5,6 +5,7 @@ Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessu
 - 🕵️ **Anonimizza** PDF (anche scansionati), Word e testi: trova nomi, indirizzi, email, telefoni, codici fiscali,
   IBAN… con un modello di intelligenza artificiale open source ([OpenAI Privacy Filter](https://github.com/openai/privacy-filter))
   e un filtro a regole; tu controlli l'elenco e scegli pseudonimi, segnaposto o riquadri neri.
+  Il modello (circa 3 GB di memoria) si carica solo quando serve, e si spegne da solo quando chiudi la pagina.
 - 🗜️ **Comprimi** PDF, anche tanti insieme (immagini in JPEG 2000), e mettici una password.
 - 📑 **Pagine**: unisci, dividi, riordina, ruota, togli pagine di PDF e foto.
 - 🧹 **Dati nascosti**: togli autore, commenti, revisioni, allegati e script da PDF e Word.

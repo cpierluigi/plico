@@ -14,6 +14,117 @@ import finti
 QUI = Path(__file__).resolve().parent.parent
 
 
+OPF_FINTO = """import os, sys, time, types
+print("rumore della libreria", flush=True)
+class OPF:
+    def __init__(self, model, device):
+        open(os.path.join(model, "caricati"), "a").write("x")
+        time.sleep(.3)
+        if os.path.exists(os.path.join(model, "guasto")): raise RuntimeError("rovinato")
+    def redact(self, t):
+        if t == "sbaglia": raise ValueError("testo strano")
+        if t == "muori": os._exit(3)
+        i = t.find("Anna")
+        return types.SimpleNamespace(to_dict=lambda: {"text": t, "detected_spans": [{"label": "private_person", "start": i, "end": i + 4, "altro": 1}] if i >= 0 else []})
+"""
+
+
+class Modello(unittest.TestCase):
+    """Il processo e' vero, il modello finto: si carica a richiesta e una volta sola, si spegne quando non serve."""
+    def setUp(self):
+        import ia
+        self.ia = ia
+        t = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+        (self.dir / "opf.py").write_text(OPF_FINTO)
+        (self.dir / "config.json").write_text("{}")
+        for p in (mock.patch.object(ia, "MODELLO", self.dir), mock.patch.object(ia, "print", create=True), mock.patch.object(ia, "_lavori", 0),
+                  mock.patch.dict(ia._stato, caricato=False, in_corso=False, provato=False, errore=None),
+                  mock.patch.dict(os.environ, {"PYTHONPATH": t.name, "TIKTOKEN_CACHE_DIR": t.name})):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(ia.spegni, True)
+
+    def aspetta(self, che):
+        fine = time.time() + 15
+        while not che():
+            self.assertLess(time.time(), fine)
+            time.sleep(.02)
+
+    def carica(self, **k):
+        self.ia.carica(**k)
+        self.aspetta(lambda: not self.ia._stato["in_corso"])
+        return self.ia.stato()
+
+    def volte(self):
+        return len((self.dir / "caricati").read_text())
+
+    def test_una_volta_sola_e_poi_si_spegne(self):
+        self.assertFalse(self.ia.prenota())
+        for _ in range(5):
+            self.ia.carica()
+        self.assertTrue(self.ia.stato()["in_corso"])
+        self.assertTrue(self.carica()["caricato"])
+        self.assertEqual(self.volte(), 1)
+        self.assertEqual(self.ia.cerca("Ciao Anna, è\n«perché»"), {"text": "Ciao Anna, è\n«perché»", "detected_spans": [{"label": "private_person", "start": 5, "end": 9}]})
+        with self.assertRaisesRegex(RuntimeError, "testo strano"):
+            self.ia.cerca("sbaglia")
+        self.assertEqual(self.ia.cerca("ok")["detected_spans"], [])                      # dopo un errore va avanti
+        p = self.ia._processo
+        self.assertTrue(self.ia.prenota())
+        self.assertFalse(self.ia.spegni())                                                # mai durante un'analisi
+        self.ia.libera()
+        self.assertTrue(self.ia.spegni())
+        self.assertIsNotNone(p.poll())
+        self.assertFalse(self.ia.stato()["caricato"])
+        self.assertTrue(self.carica()["caricato"])                                        # e si riaccende
+
+    def test_guasto_spento_o_morto(self):
+        (self.dir / "guasto").touch()
+        self.assertEqual(self.carica()["errore"], "RuntimeError: rovinato")
+        (self.dir / "guasto").unlink()
+        self.ia.carica()
+        self.ia.spegni()                                                                  # spento mentre si carica
+        self.assertEqual((self.ia.stato()["in_corso"], self.ia.stato()["caricato"]), (False, False))
+        self.assertIsNone(self.carica()["errore"])
+        with self.assertRaisesRegex(RuntimeError, "si è chiuso"):
+            self.ia.cerca("muori")
+        self.aspetta(lambda: not self.ia.stato()["caricato"])
+
+    def test_si_spegne_da_solo(self):
+        for quale in ("PAGINA_CHIUSA", "SENZA_LAVORO"):
+            with mock.patch.object(self.ia, "PAGINA_CHIUSA", 1 if quale == "PAGINA_CHIUSA" else 4), mock.patch.object(self.ia, "SENZA_LAVORO", 1 if quale == "SENZA_LAVORO" else 99):
+                self.carica()
+                self.assertTrue(self.ia.prenota())
+                time.sleep(2.2)
+                self.assertTrue(self.ia.stato()["caricato"], quale)                       # c'e' un'analisi: aspetta
+                self.ia.pagina_aperta()
+                self.ia.libera()
+                self.aspetta(lambda: not self.ia.stato()["caricato"])
+                self.assertIsNone(self.ia._processo)
+
+    def test_prova_dopo_un_aggiornamento(self):
+        s = self.carica(prova=True)
+        self.assertEqual((s["pronto"], s["caricato"], self.ia._processo), (True, False, None))      # funziona, e la memoria e' libera
+        self.ia.carica(prova=True)
+        self.assertFalse(self.ia.stato()["in_corso"])                                     # la pagina non mostra la prova…
+        self.ia.carica()
+        self.assertTrue(self.ia.stato()["in_corso"])                                      # …ma se lo chiedi intanto, resta acceso
+        self.assertTrue(self.carica()["caricato"])
+        self.assertEqual(self.volte(), 2)
+
+    def test_analisi_intera(self):
+        import documenti
+        self.carica()
+        self.assertTrue(self.ia.prenota())
+        id_ = documenti.avvia_analisi("a.txt", "Gentile Anna, scriva a anna@example.com".encode(), self.ia)
+        self.aspetta(lambda: documenti.stato(id_)["finito"])
+        self.assertIsNone(documenti.stato(id_)["errore"])
+        self.assertIn("Anna", [t["testo"] for t in documenti.stato(id_)["trovati"]])
+        self.assertEqual(self.ia._lavori, 0)
+
+
 class Icona(unittest.TestCase):
     def test_una_volta_sola(self):
         import os
@@ -119,13 +230,13 @@ class Installazione(unittest.TestCase):
             self.assertEqual([esito("a.bat"), esito("strumenti/b.bat")], [atteso, atteso])
 
     def test_vocabolario_fuori_dalla_cartella_temporanea(self):
-        import app
+        import ia
         with tempfile.TemporaryDirectory(prefix="anonimizzatore_test_") as t, mock.patch.dict(os.environ, {"ANON_DATI": str(Path(t) / "dati")}), \
                 mock.patch.object(tempfile, "gettempdir", lambda: t):
             os.environ.pop("TIKTOKEN_CACHE_DIR", None)
             (Path(t) / "data-gym-cache").mkdir()
             (Path(t) / "data-gym-cache" / "abc").write_text("x")
-            app._vocabolario()
+            ia._vocabolario()
             self.assertEqual((Path(os.environ["TIKTOKEN_CACHE_DIR"]) / "abc").read_text(), "x")
             self.assertEqual(Path(os.environ["TIKTOKEN_CACHE_DIR"]), Path(t) / "dati" / "vocabolario")
 
@@ -166,7 +277,7 @@ class Anonimizza(unittest.TestCase):
     def lavora(self, nome, dati, opzioni=None):
         import documenti
         with mock.patch.object(documenti, "carica_liste", return_value={"sempre": ["Zanzibarri"], "mai": []}):
-            id_ = documenti.avvia_analisi(nome, dati, None, None)
+            id_ = documenti.avvia_analisi(nome, dati, None)
             while not documenti.stato(id_)["finito"]:
                 time.sleep(.02)
         s = documenti.stato(id_)
@@ -202,7 +313,7 @@ class Nascosti(unittest.TestCase):
     def crea(self, nome, dati, zone=None, atteso="ok"):
         import documenti
         with mock.patch.object(documenti, "carica_liste", return_value={"sempre": ["Zanzibarri"], "mai": []}):
-            id_ = documenti.avvia_analisi(nome, dati, None, None)
+            id_ = documenti.avvia_analisi(nome, dati, None)
             while not documenti.stato(id_)["finito"]:
                 time.sleep(.02)
         s = documenti.stato(id_)

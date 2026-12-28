@@ -27,8 +27,10 @@ if($('#incolla')){
  document.body.classList.add('home');
  const card=$('main>.card'),zone=$('#zona');
  card.querySelector('h2').outerHTML='<div class="intro"><div><h2>Anonimizza un documento</h2><p>Individua i dati personali, controlla cosa nascondere e salva una copia protetta.</p></div><div class="segni"><div class="local">'+lock+' Elaborazione locale</div></div></div>';
- card.querySelector('.segni').prepend($('#stato'));
- zone.innerHTML=art+'<strong>Trascina qui il documento</strong><span>PDF, Word o testo · Fino a 40 MB</span><span id="attesa">Sto preparando l’intelligenza artificiale: di solito meno di un minuto.</span><div class="pick">'+icon('M3 19v-14h7l2 3h9v3M3 19l3-8h16l-3 8z')+'Scegli file</div>';
+ card.querySelector('.segni').prepend($('#stato'),$('#spegni-modello'));
+ zone.innerHTML=art+'<strong>Trascina qui il documento</strong><span>PDF, Word o testo · Fino a 40 MB</span><div class="pick">'+icon('M3 19v-14h7l2 3h9v3M3 19l3-8h16l-3 8z')+'Scegli file</div>';
+ card.querySelector('.intro').after($('#modello'));
+ $('#modello').addEventListener('transitionend',e=>{if(e.target===e.currentTarget&&e.propertyName==='height')e.target.hidden=true});
  const paste=$('#incolla').parentElement;
  paste.classList.add('paste');paste.insertAdjacentHTML('afterbegin','<div class="cap">'+icon('M8 5H5v16h14V5h-3M9 3h6v4H9zM8 12h8m-8 4h5',21)+'Incolla un testo</div>');
  $('#incolla').placeholder='Scrivi o incolla qui un’email, un verbale o un messaggio…';

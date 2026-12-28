@@ -183,10 +183,40 @@ class Pagine(unittest.TestCase):
         s = self.apri("/")
         self.assertTrue(s.js("!!document.querySelector('main .segni #stato')&&!document.querySelector('header #stato')"))
         s.aspetta("document.body.dataset.modello==='errore'")                 # nelle prove il modello non c'e'
-        s.js("statoModello('⏳','Caricamento del modello…')")
-        self.assertTrue(s.js("$('attesa').offsetHeight>0&&getComputedStyle(document.querySelector('.lettura')).animationName==='leggi'"))
-        s.js("pronto=true;statoModello('✅','Modello pronto')")
-        self.assertTrue(s.js("$('attesa').offsetHeight===0&&$('stato').innerText.includes('Modello pronto')"))
+        self.assertEqual(s.js("$('carica-modello').textContent"), "Riprova")
+        self.assertTrue(s.js("!$('errore-modello').hidden"))
+
+    def test_modello_a_richiesta(self):
+        """Pagina vera e programma finto: spento, si carica, è pronto (se è solo provato, dopo un aggiornamento, resta spento); un documento scelto prima aspetta e parte da solo."""
+        s = self.apri("/")
+        s.aspetta("document.body.dataset.modello==='errore'")
+        s.js("""window.finto={pronto:true}; window.chiesti=[]; window.vera=fetch;
+          window.fetch=(u,o)=>{const r=x=>Promise.resolve(new Response(JSON.stringify(x)));
+            if(u==='/stato?pagina')return r(finto);
+            if(u==='/modello/spegni'){finto={};return r({})}
+            if(u==='/modello/carica'){chiesti.push(o.headers['X-Anonimizzatore']);finto={in_corso:true};return r({})}
+            if(u==='/documenti/analizza'){chiesti.push(JSON.parse(o.body).nome);return finto.perso?(finto={},r({senza_modello:true,errore:'x'})):r({errore:'basta così'})}
+            return vera(u,o)};controllaStato();0""")
+        s.aspetta("document.body.dataset.modello==='fermo'")
+        self.assertTrue(s.js("$('modello').offsetHeight>0&&$('carica-modello').textContent==='Carica'&&$('errore-modello').hidden"))
+        self.assertEqual(s.js("chiesti.length"), 0)                            # aprire la pagina non carica niente
+        s.js("$('incolla').value='Ciao Anna';$('vai-testo').click()")
+        s.aspetta("document.body.dataset.modello==='attesa'&&$('carica-modello').offsetHeight===0")
+        self.assertEqual(s.js("getComputedStyle(document.querySelector('.giro')).animationName"), "gira")
+        self.assertIn("comincio da solo", s.js("$('avanzamento').textContent"))
+        s.js("finto={caricato:true};0")
+        s.aspetta("$('msg-analisi').textContent.includes('basta così')")
+        s.aspetta("$('modello').hidden")                                       # dopo la spunta il pannello si chiude
+        self.assertEqual(s.js("chiesti.join()"), "1,testo_incollato.txt")
+        s.js("$('spegni-modello').click()")
+        s.aspetta("document.body.dataset.modello==='fermo'&&$('modello').offsetHeight>0&&$('spegni-modello').hidden")
+        s.js("finto={caricato:true};controllaStato()")
+        s.aspetta("document.body.dataset.modello==='pronto'&&!$('spegni-modello').hidden")
+        s.js("finto={perso:true,caricato:true};$('vai-testo').click()")                      # spento nel frattempo: si ricarica e si riprende
+        s.aspetta("document.body.dataset.modello==='attesa'&&!$('modello').hidden")
+        s.js("finto={caricato:true};0")
+        s.aspetta("$('msg-analisi').textContent.includes('basta così')")
+        self.assertEqual(s.js("chiesti.join()"), "1,testo_incollato.txt,testo_incollato.txt,1,testo_incollato.txt")
 
     def test_modifica_dall_inizio_alla_fine(self):
         s = self.apri("/modifica")

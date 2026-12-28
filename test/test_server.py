@@ -48,6 +48,15 @@ class Server(unittest.TestCase):
         finally:
             shutil.rmtree(c["cartella"])
 
+    def test_modello_solo_dalla_pagina(self):
+        for x in ("carica", "spegni"):
+            self.assertEqual(self.p.chiedi("/modello/" + x, {})[0], 403)
+        self.assertEqual(self.p.chiedi("/modello/spegni", {}, **NOSTRA)[0], 200)
+        self.assertIn("Manca il modello", json.loads(self.p.chiedi("/modello/carica", {}, **NOSTRA)[2])["errore"])
+        self.assertFalse(json.loads(self.p.chiedi("/stato")[2])["in_corso"])
+        r = json.loads(self.p.chiedi("/documenti/analizza", {"nome": "a.txt", "dati": "YQ=="})[2])
+        self.assertTrue(r["senza_modello"] and r["errore"])
+
     def test_schermo_solo_dalla_pagina(self):
         self.assertEqual(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"})[0], 403)
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})

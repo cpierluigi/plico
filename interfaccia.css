@@ -324,6 +324,7 @@ body.sblocca .attento .ico{margin-top:4px}
 #stato{display:inline-flex;align-items:center;gap:4px;padding:8px 14px;border:1px solid #f0d9a4;border-radius:22px;background:#fff8e6;color:#7a5200;font-size:0;font-weight:600;white-space:nowrap}
 #stato .esteso{font-size:13px;line-height:1.35}
 #stato:before{content:"";width:8px;height:8px;border-radius:50%;background:#e0a100}
+#stato[data-fase=fermo]{border-color:#d5dfe8;background:#f4f7fa;color:#4b6075}#stato[data-fase=fermo]:before{background:#8da0b1}
 #stato[data-fase=attesa]:before{animation:respira 1.4s ease-in-out infinite}
 #stato[data-fase=pronto]{border-color:#bee6dc;background:#e6f7f1;color:#106d61}
 #stato[data-fase=pronto]:before{background:#12a88f}
@@ -335,9 +336,25 @@ body.sblocca .attento .ico{margin-top:4px}
 /* Mentre il modello si carica il disegno lavora: il foglio viene letto, i dati si coprono, alla fine arriva la spunta */
 .lettura{opacity:0}
 body.home #zona{position:relative}
-#zona #attesa{display:none;position:absolute;left:8px;right:8px;bottom:7px;margin:0;text-align:center;color:#00665f;font-weight:600;font-size:12.5px}
-body[data-modello=attesa] #zona #attesa{display:block}
-@media(max-width:560px){body #zona #attesa{display:none!important}}
+/* Il pannello per caricare il modello (interfaccia.js, anonimizza.html) */
+#modello{height:98px;margin-bottom:22px;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:white;box-sizing:border-box;box-shadow:0 8px 24px #19314d06}
+#modello[hidden]{display:none}
+.dentroModello{display:flex;align-items:center;gap:18px;height:100%;padding:0 22px;box-sizing:border-box}
+.segnoModello{flex:none;stroke-linecap:round;stroke-linejoin:round}
+.binario{stroke:#e1eaf0;stroke-width:3}.giro{stroke:#007d74;stroke-width:3;stroke-dasharray:28 72;opacity:0;transform-origin:center}
+.scudetto{fill:#eaf1f5;stroke:#7c93a7;stroke-width:1.8;transition:fill .4s,stroke .4s}.spuntaModello{stroke:white;stroke-width:3;stroke-dasharray:1 2;stroke-dashoffset:1.1}
+.paroleModello{flex:1;min-width:0;display:grid;gap:4px}.paroleModello b{font-size:16.5px;color:var(--ink)}.paroleModello span{font-size:14px;line-height:1.45;color:var(--muted)}
+#carica-modello{flex:none;min-width:112px;margin:0}#tempo-modello,.frase{display:none}
+#tempo-modello{flex:none;max-width:230px;text-align:right;color:#00665f;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.frase i{position:relative;font-style:normal;color:var(--ink)}
+.frase i:after{content:"";position:absolute;inset:1px -3px;border-radius:4px;background:#12324b;transform:scaleX(0);transform-origin:left}
+[data-modello=attesa] #tempo-modello,[data-modello=attesa] .frase{display:block}[data-modello=attesa] :is(#carica-modello,#testo-modello),[data-modello=pronto] #carica-modello{display:none}
+:is([data-modello=attesa],[data-modello=pronto]) .scudetto{fill:#0a9688;stroke:#007d74}
+[data-modello=attesa] .giro{opacity:1}[data-modello=pronto] .giro{opacity:1;stroke-dasharray:100 0}[data-modello=pronto] .spuntaModello{stroke-dashoffset:0}
+#spegni-modello{margin:0;padding:8px 13px;border:1px solid #bfe7df;border-radius:22px;background:white;color:#006e65;font:600 13px/1.35 "Segoe UI"}
+#spegni-modello[hidden]{display:none}
+#modello.fatto{height:0;margin-bottom:0;opacity:0;border-width:0;transition:height .45s 1.6s ease,margin .45s 1.6s ease,opacity .35s 1.6s ease,border-width .1s 2s}
+@media(max-width:640px){#modello{height:auto}#modello.fatto{display:none}.dentroModello{flex-wrap:wrap;padding:18px}.paroleModello{flex-basis:60%}#tempo-modello{text-align:left}}
 @media(prefers-reduced-motion:no-preference){
 [data-modello=attesa] .lettura{animation:leggi 3.6s ease-in-out infinite}
 [data-modello=attesa] .coperta{stroke-dasharray:1 2;animation:copri 3.6s ease-in-out infinite}
@@ -345,12 +362,19 @@ body[data-modello=attesa] #zona #attesa{display:block}
 [data-modello=attesa] .orbite{animation:orbita 1.6s linear infinite}
 [data-modello=attesa] .scudo{transform-box:fill-box;transform-origin:center;animation:pulsa 1.8s ease-in-out infinite}
 [data-modello=attesa] .spunta{opacity:0}
+[data-modello=attesa] .giro{animation:gira 1.3s linear infinite}
+[data-modello=attesa] .scudetto{transform-origin:center;animation:pulsa 1.8s ease-in-out infinite}
+[data-modello=attesa] .frase i:after{animation:censura 6s ease-in-out infinite}
+[data-modello=attesa] .frase i:nth-child(2):after{animation-delay:.7s}[data-modello=attesa] .frase i:nth-child(3):after{animation-delay:1.4s}
+[data-modello=pronto] .spuntaModello{animation:spunta .5s .1s ease-out both}
 [data-modello=pronto] .spunta{stroke-dasharray:1 2;animation:spunta .55s .15s ease-out both}
 [data-modello=pronto] .scudo{transform-box:fill-box;transform-origin:center;animation:arriva .6s cubic-bezier(.3,1.6,.5,1)}
 }
 @keyframes leggi{0%{opacity:0;transform:none}12%{opacity:.95}55%{opacity:.95;transform:translateY(88px)}66%,100%{opacity:0;transform:translateY(88px)}}
 @keyframes copri{0%,20%{stroke-dashoffset:1.1}40%,88%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes copri2{0%,32%{stroke-dashoffset:1.1}50%,88%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes censura{0%,8%{transform:scaleX(0);transform-origin:left}20%,62%{transform:scaleX(1);transform-origin:left}63%{transform:scaleX(1);transform-origin:right}75%,100%{transform:scaleX(0);transform-origin:right}}
 @keyframes orbita{to{stroke-dashoffset:-16}}
 @keyframes pulsa{50%{transform:scale(1.06)}}
 @keyframes spunta{from{stroke-dashoffset:1.1}to{stroke-dashoffset:0}}

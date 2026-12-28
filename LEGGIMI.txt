@@ -222,7 +222,7 @@ VERSIONE PORTATILE (cartella «Plico portatile», circa 4 GB: chiavetta, disco e
 SUL NAS
    Puoi tenere questa cartella sul NAS e avviare AVVIA.bat da qualsiasi PC di casa/scuola:
    l'ambiente Python si crea su ogni PC (in %LOCALAPPDATA%\Anonimizzatore_personale),
-   il programma e il modello restano sul NAS. All'avvio il modello (2,7 GB) viene letto
+   il programma e il modello restano sul NAS. Quando lo carichi da Anonimizza, il modello (2,7 GB) viene letto
    dal NAS: con la rete via cavo ci mette circa mezzo minuto in piu'.
    Il programma gira sul PC che lo avvia (non sul NAS) e risponde solo a quel PC.
 

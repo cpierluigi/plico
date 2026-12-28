@@ -173,7 +173,8 @@ document.getElementById("spegni").onclick = async () => {
 <div id="errore-modello" role="alert" hidden></div>
 <main>
   <div class="card">
-    <span id="stato" role="status" title="Caricamento modello" aria-label="Caricamento modello">⏳<span class="esteso"> Caricamento del modello…</span></span>
+    <span id="stato" role="status"><span class="esteso"></span></span>
+    <button type="button" id="spegni-modello" title="Libera più di 3 GB di memoria" hidden>Spegni</button>
     <h2>1 · Trascina un documento o incolla un testo</h2>
     <div class="due">
       <div id="zona">
@@ -187,6 +188,11 @@ document.getElementById("spegni").onclick = async () => {
     </div>
     <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv" hidden>
     <p class="piccolo">🔒 Il file non lascia questo computer: il modello e la lettura delle scansioni (OCR) girano qui, senza internet.</p>
+    <!-- mentre il modello si prepara, in una frase inventata i dati si coprono uno dopo l'altro (interfaccia.css) -->
+    <section id="modello" aria-label="Intelligenza artificiale"><div class="dentroModello">
+      <svg class="segnoModello" width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true"><circle class="binario" cx="28" cy="28" r="25"/><circle class="giro" cx="28" cy="28" r="25" pathLength="100"/><path class="scudetto" d="M28 14l11 4.2v8.3c0 7.6-4.4 12.5-11 15.5-6.6-3-11-7.9-11-15.5v-8.3z"/><path class="spuntaModello" pathLength="1" d="M22.5 28l4 4 7.5-8"/></svg>
+      <div class="paroleModello"><b id="titolo-modello"></b><span id="testo-modello"></span><span class="frase" aria-hidden="true">Gentile <i>Anna Esempio</i>, il rimborso arriva a <i>Via Inventata 12</i> entro il <i>30 marzo</i>.</span></div>
+      <button type="button" class="primario" id="carica-modello">Carica</button><span id="tempo-modello"></span></div></section>
   </div>
 
   <div class="card">
@@ -270,25 +276,56 @@ const FONTI = { ia: "IA", regole: "regole", te: "te", lista: "lista ⭐", maiusc
 let lavoro = null, tipoFile = "", elementi = [], pronto = false, liste = { sempre: [], mai: [] };
 let zone = {}, disegno = false;   // zone manuali: { pagina: [{x0,y0,x1,y1} in frazioni 0-1] }
 
-function statoModello(icona, testo, errore = "") {
-  const stato = $("stato"), avviso = $("errore-modello");
-  stato.firstChild.nodeValue = icona;
-  document.body.dataset.modello = stato.dataset.fase = errore ? "errore" : pronto ? "pronto" : "attesa";
-  stato.querySelector(".esteso").textContent = " " + testo;
-  stato.title = testo;
-  stato.setAttribute("aria-label", testo);
-  avviso.textContent = errore;
-  avviso.hidden = !errore;
+// --- il modello di intelligenza artificiale: si carica solo quando serve (3 GB di memoria)
+const FASI = { fermo: "IA spenta", attesa: "Preparo l’IA…", pronto: "IA pronta", errore: "IA non disponibile" };
+let daFare = null, partito = 0;   // daFare: il documento scelto prima che il modello fosse pronto
+function statoModello(fase, errore = "") {
+  const prima = document.body.dataset.modello, stato = $("stato"), avviso = $("errore-modello");
+  pronto = fase === "pronto";
+  document.body.dataset.modello = stato.dataset.fase = fase;
+  stato.querySelector(".esteso").textContent = FASI[fase];
+  avviso.textContent = errore; avviso.hidden = !errore;
+  $("spegni-modello").hidden = !pronto;
+  if (fase === prima) return;
+  if (fase === "attesa") partito = Date.now();
+  // chi apre la pagina con il modello gia' pronto non vede il pannello; chi ha aspettato vede la spunta
+  $("modello").hidden = pronto && prima !== "attesa";
+  $("modello").classList.toggle("fatto", pronto);
+  $("titolo-modello").textContent = { attesa: "Preparo l’intelligenza artificiale", pronto: "Pronta", errore: "L’intelligenza artificiale non si è caricata" }[fase] || "Intelligenza artificiale spenta";
+  $("testo-modello").textContent = fase === "pronto" ? "Puoi anonimizzare i tuoi documenti." : "Riconosce nomi, indirizzi e altri dati. Occupa circa 3 GB di memoria, quindi si accende solo quando serve.";
+  $("carica-modello").textContent = fase === "errore" ? "Riprova" : "Carica";
 }
 async function controllaStato() {
   try {
-    const r = await (await fetch("/stato")).json();
-    if (r.pronto) { pronto = true; statoModello("✅", "Modello pronto"); return; }
-    if (r.errore) statoModello("❌", "Errore modello", r.errore);
-    else statoModello("⏳", "Caricamento del modello…");
-  } catch { statoModello("❌", "Disconnesso", "Programma chiuso. Riapri AVVIA.bat."); return; }
-  setTimeout(controllaStato, 2000);
+    const r = await (await fetch("/stato?pagina")).json();
+    statoModello(r.caricato ? "pronto" : r.in_corso ? "attesa" : r.errore ? "errore" : "fermo", r.caricato || r.in_corso ? "" : r.errore || "");
+  } catch { statoModello("errore", "Programma chiuso. Riapri AVVIA.bat."); }
+  const fase = document.body.dataset.modello;
+  if (fase === "attesa") {
+    const s = Math.round((Date.now() - partito) / 1000);
+    $("tempo-modello").textContent = s < 3 ? "Di solito meno di un minuto" : s < 90 ? `${s} secondi` : "Ci mette più del solito: aspetta ancora un po’";
+    clearTimeout(controllaStato.poi); controllaStato.poi = setTimeout(controllaStato, 1000);
+  } else if (daFare && fase !== "fermo") {
+    const f = daFare; daFare = null;
+    if (pronto) carica(f); else $("msg-analisi").innerHTML = '<div class="errore">Non posso analizzare il documento: l’intelligenza artificiale non si è caricata. Il motivo è scritto in cima alla pagina.</div>';
+  }
+  // finche' la pagina e' aperta lo dico al programma: se la chiudi, dopo un paio di minuti il modello si spegne da solo
+  if (pronto) { clearTimeout(controllaStato.poi); controllaStato.poi = setTimeout(controllaStato, 20000); }
 }
+async function caricaModello() {
+  statoModello("attesa");
+  try { await fetch("/modello/carica", { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: "" }); } catch {}
+  controllaStato();
+}
+$("carica-modello").onclick = caricaModello;
+$("spegni-modello").onclick = async () => {
+  try {
+    const r = await (await fetch("/modello/spegni", { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: "" })).json();
+    if (r.errore) alert(r.errore);
+  } catch {}
+  controllaStato();
+};
+addEventListener("focus", () => controllaStato());      // caricato o spento da un'altra scheda, o programma riaperto
 controllaStato();
 
 // --- liste personali
@@ -370,12 +407,18 @@ async function carica(file) {
   ["card-controllo", "card-crea", "box-anteprima"].forEach(id => $(id).classList.add("nascosto"));
   $("card-analisi").classList.remove("nascosto"); $("msg-analisi").innerHTML = ""; $("msg-crea").innerHTML = "";
   $("nome-file").textContent = file.name; $("barra").style.width = "0"; $("barra").textContent = "0%";
-  if (!pronto) { $("msg-analisi").innerHTML = '<div class="avviso">Il modello si sta ancora caricando: aspetta la scritta «Modello pronto» qui sopra e riprova.</div>'; return; }
+  daFare = null; $("avanzamento").textContent = "";
   if (file.size > 40 * 1024 * 1024) { $("msg-analisi").innerHTML = '<div class="errore">File troppo grande (massimo 40 MB).</div>'; return; }
+  if (!pronto) {
+    daFare = file; $("avanzamento").textContent = "Preparo l’intelligenza artificiale, poi comincio da solo.";
+    if (document.body.dataset.modello !== "attesa") caricaModello();
+    return;
+  }
   $("avanzamento").textContent = "Leggo il file…";
   try {
     const r = await (await fetch("/documenti/analizza", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ nome: file.name, dati: await aB64(file) }) })).json();
+    if (r.senza_modello) { statoModello("fermo"); return carica(file); }      // spento nel frattempo: si ricarica e si riprende
     if (r.errore) { $("msg-analisi").innerHTML = `<div class="errore">${esc(r.errore)}</div>`; $("avanzamento").textContent = ""; return; }
     lavoro = r.id; zone = {}; disegno = false; segui();
   } catch (e) { $("msg-analisi").innerHTML = `<div class="errore">Errore: il programma è ancora aperto? (${esc(e.message)})</div>`; }

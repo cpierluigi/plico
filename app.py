@@ -18,9 +18,7 @@ Si avvia con AVVIA.bat. Indirizzo: http://127.0.0.1:8771
 import base64
 import json
 import os
-import shutil
 import sys
-import tempfile
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,10 +26,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 
 QUI = Path(__file__).resolve().parent
-MODELLO = Path(os.environ.get("ANONIMIZZATORE_MODELLO", QUI / "modello"))
 PORTA = int(os.environ.get("ANONIMIZZATORE_PORTA", 8771))
 sys.path.insert(0, str(QUI))
 import documenti  # noqa: E402
+import ia  # noqa: E402
 import lingue_ocr  # noqa: E402
 import comprimi  # noqa: E402
 import gruppo  # noqa: E402
@@ -49,39 +47,11 @@ import moduli  # noqa: E402
 import bozze  # noqa: E402
 import elenco  # noqa: E402
 import schermo  # noqa: E402
-import cartella_dati  # noqa: E402
 import collegamento  # noqa: E402
 from versione import VERSIONE  # noqa: E402
 import salva_pdf  # noqa: E402
 
-stato = {"pronto": False, "errore": None, "opf": None, "versioni": []}
-blocco = threading.Lock()
-
-
-def _vocabolario():
-    """Il vocabolario del modello (3,5 MB) sta con i dati del programma: nella cartella temporanea, dove lo mette la libreria,
-    Windows prima o poi lo cancella, e senza internet il modello non partirebbe piu'."""
-    qui = cartella_dati.cartella() / "vocabolario"
-    if "TIKTOKEN_CACHE_DIR" not in os.environ:
-        prima = Path(tempfile.gettempdir()) / "data-gym-cache"
-        if prima.is_dir() and not qui.is_dir():
-            shutil.copytree(prima, qui)
-        os.environ["TIKTOKEN_CACHE_DIR"] = str(qui)
-
-
-def carica_modello():
-    try:
-        _vocabolario()
-        from opf import OPF
-        m = OPF(model=str(MODELLO), device="cpu")
-        m.redact("Prova di avvio: Mario Rossi, mario@example.com")  # scalda il modello
-        stato["opf"] = m
-        stato["pronto"] = True
-        print("\n  Modello pronto. Puoi usare la pagina nel browser.\n")
-    except Exception as e:  # mostrato nella pagina
-        stato["errore"] = f"{type(e).__name__}: {e}"
-        print("\n  ERRORE nel caricare il modello:", stato["errore"], "\n")
-
+stato = {"versioni": []}
 
 NUMERO = (f' <small title="Versione {VERSIONE}" style="font-size:.62em;font-weight:500;opacity:.75;white-space:nowrap">v{VERSIONE}</small></h1>').encode()
 
@@ -182,7 +152,9 @@ class Gestore(BaseHTTPRequestHandler):
         elif url.path == "/aggiornamenti/stato":
             self._json(200, aggiorna.leggi_stato())
         elif url.path == "/stato":
-            self._json(200, {"pronto": stato["pronto"], "errore": stato["errore"], "pid": os.getpid(), "versione": VERSIONE})
+            if url.query == "pagina":            # Anonimizza e' aperta: il modello non si spegne
+                ia.pagina_aperta()
+            self._json(200, {**ia.stato(), "pid": os.getpid(), "versione": VERSIONE})
         elif url.path == "/documenti/stato":
             self._json(200, documenti.stato(parse_qs(url.query).get("id", [""])[0]))
         elif url.path == "/documenti/controllo":
@@ -271,6 +243,15 @@ class Gestore(BaseHTTPRequestHandler):
                 fatto = collegamento.crea(forza=True)
                 return self._json(200, {"messaggio": "Fatto: l’icona è sul Desktop e nel menu Start." if len(fatto) == 2 else
                                         "Icona creata solo in parte: guarda sul Desktop e nel menu Start." if fatto else "Non sono riuscito a creare l’icona."})
+            if self.path in ("/modello/carica", "/modello/spegni"):
+                self._leggi(1024)
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                if self.path == "/modello/carica":
+                    ia.carica()
+                elif not ia.spegni():
+                    return self._json(200, {"errore": "C’è un’analisi in corso: spegni l’IA quando ha finito."})
+                return self._json(200, {"errore": ia.stato()["errore"]})
             if self.path == "/p7m":              # il documento che sta dentro la busta firmata
                 id_, nome, dati = busta.carica(self._nome(), self._leggi_o_errore())
                 return self._file(dati, nome, "application/octet-stream", {"id": id_, "pdf": b"%PDF-" in dati[:1024]})
@@ -504,9 +485,14 @@ class Gestore(BaseHTTPRequestHandler):
         dati = base64.b64decode(richiesta["dati"])
         if richiesta["nome"].lower().endswith(".pdf"):
             salva_pdf.apri(dati).close()         # se serve, la password si chiede subito
-        if not stato["pronto"]:
-            return self._json(200, {"errore": stato["errore"] or "Il modello si sta ancora caricando: aspetta qualche secondo e riprova."})
-        self._json(200, {"id": documenti.avvia_analisi(richiesta["nome"], dati, stato["opf"], blocco)})
+        if not ia.prenota():
+            return self._json(200, {"senza_modello": True, "errore": ia.stato()["errore"] or "Il modello non è caricato: caricalo da Anonimizza e riprova."})
+        try:
+            lavoro = documenti.avvia_analisi(richiesta["nome"], dati, ia)
+        except BaseException:
+            ia.libera()                          # se parte, la libera l'analisi quando ha finito
+            raise
+        self._json(200, {"id": lavoro})
 
     def _crea_documento(self):
         richiesta = self._leggi_json(5 * 1024 * 1024)
@@ -608,17 +594,15 @@ def main():
             webbrowser.open(url)
         return
     stato["server"] = server
-    if not (MODELLO / "config.json").exists():
-        stato["errore"] = "Manca il modello: esegui INSTALLA.bat (gli altri strumenti funzionano lo stesso)."
-        print(stato["errore"])
-    else:
-        threading.Thread(target=carica_modello, daemon=True).start()
+    if os.environ.get("ANONIMIZZATORE_NO_BROWSER") == "1":       # riaperto da un aggiornamento
+        ia.carica(prova=True)                    # aggiorna.py aspetta di sapere se il modello funziona, se no rimette i file di prima
     threading.Thread(target=collegamento.crea, daemon=True).start()
     print(f"\n  Plico - Editor PDF {VERSIONE}: {url}\n"
-          f"  Il modello si carica (circa 30-60 secondi).\n  Per chiudere: pulsante «Chiudi il programma» nella pagina.\n")
+          f"  Per chiudere: pulsante «Chiudi il programma» nella pagina.\n")
     if os.environ.get("ANONIMIZZATORE_NO_BROWSER") != "1":
         webbrowser.open(url)
     server.serve_forever()
+    ia.spegni(anche_al_lavoro=True)
     print("Programma chiuso.")
 
 

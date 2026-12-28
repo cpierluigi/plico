@@ -361,7 +361,7 @@ def _pezzi(testo):
 
 
 # ---------------------------------------------------------------- analisi
-def avvia_analisi(nome, dati, modello, blocco_modello):
+def avvia_analisi(nome, dati, modello):
     if len(dati) > MAX_BYTES:
         raise ValueError("File troppo grande (massimo 40 MB).")
     tipo = _tipo(nome)
@@ -383,7 +383,7 @@ def avvia_analisi(nome, dati, modello, blocco_modello):
         while len(lavori) >= 5 and finiti:
             lavori.pop(finiti.pop(0), None)
         lavori[lavoro_id] = lavoro
-    threading.Thread(target=_lavora, args=(lavoro, modello, blocco_modello), daemon=True).start()
+    threading.Thread(target=_lavora, args=(lavoro, modello), daemon=True).start()
     return lavoro_id
 
 
@@ -631,7 +631,7 @@ def _fuori_pagina(lavoro):
     return []
 
 
-def _lavora(lavoro, modello, blocco_modello):
+def _lavora(lavoro, modello):
     try:
         pagine = estrai(lavoro["nome"], lavoro["dati"], lavoro)
         lavoro["pagine_lette"] = len(pagine)
@@ -652,8 +652,7 @@ def _lavora(lavoro, modello, blocco_modello):
                 _aggiungi(lavoro, valore, ETICHETTE.get(tipo, tipo), "regole", pagina)
         for pagina, pezzo in pezzi:
             if modello is not None:
-                with blocco_modello:
-                    r = modello.redact(pezzo).to_dict()
+                r = modello.cerca(pezzo)
                 for s in r["detected_spans"]:
                     valore = r["text"][s["start"]:s["end"]]
                     tipo = ETICHETTE.get(s["label"], s["label"].upper())
@@ -670,8 +669,7 @@ def _lavora(lavoro, modello, blocco_modello):
                 # quindi analizzo anche una copia con le Iniziali Maiuscole e prendo i pezzi dall'originale.
                 copia = _iniziali_maiuscole(pezzo) if _quasi_tutto_maiuscolo(pezzo) else None
                 if copia:
-                    with blocco_modello:
-                        r2 = modello.redact(copia).to_dict()
+                    r2 = modello.cerca(copia)
                     for s in r2["detected_spans"]:
                         trovato = pezzo[s["start"]:s["end"]].strip()
                         # prudenza: solo forme da nome e cognome (2-4 parole di sole lettere, niente numeri),
@@ -702,6 +700,8 @@ def _lavora(lavoro, modello, blocco_modello):
         lavoro["mai"] = [m.lower() for m in liste["mai"]]
     except Exception as e:
         lavoro["errore"] = f"{type(e).__name__}: {e}"
+    if modello is not None:
+        modello.libera()
     lavoro["secondi"] = round(time.time() - lavoro["inizio"], 1)
     lavoro["finito"] = True
 
