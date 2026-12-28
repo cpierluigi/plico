@@ -72,7 +72,7 @@ class Server(unittest.TestCase):
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/collega.js", "/avviso.js", "/interfaccia.css"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/qr.js", "/menu.js", "/collega.js", "/avviso.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)

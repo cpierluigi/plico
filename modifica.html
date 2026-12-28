@@ -350,6 +350,13 @@
   .finestra label { display:block; font-weight:600; font-size:.9rem; margin:12px 0 3px; }
   .finestra label.spunta { font-weight:400; }
   .finestra input:is([type=text],[type=password]) { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; }
+  .finestra textarea { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; resize:vertical; }
+  #qr_vista { display:flex; align-items:center; justify-content:center; width:190px; height:190px; box-sizing:border-box; margin:12px auto 14px; padding:8px; border:1px solid #d5dfe8; border-radius:16px; background:#fff; box-shadow:0 6px 18px #19314d14; text-align:center; }
+  #qr_vista canvas { width:100%; height:100%; } #qr_vista :is(canvas,p)[hidden] { display:none; }
+  #qr_tipi { display:flex; flex-wrap:wrap; gap:6px; }
+  #qr_tipi button { padding:7px 14px; border:1px solid #cbd4e4; border-radius:9px; background:#fff; color:#243452; font-weight:600; }
+  #qr_tipi button.attivo { background:#007d74; border-color:#007d74; color:#fff; }
+  #qr_metti:disabled { opacity:.45; }
   .finestra select { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; background:#fff; color:inherit; }
   .finestra input[type=number] { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; }
   #nuovo { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; margin:16px 0 4px; color:#59607a; }
@@ -435,7 +442,7 @@ document.getElementById("spegni").onclick = async () => {
       <button id="btnFirma" title="Firma: Metti la tua firma: lo sfondo della foto si toglie da solo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2"/></svg><span class="et">Firma</span></button>
       <button id="btnSegna" title="Evidenzia: Evidenzia, sottolinea, barra il testo o metti una nota" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M15 4l5 5-8 8H7v-5zM12 7l5 5"/></svg><span class="et">Evidenzia</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
       <button data-modo="cancella" title="Cancella: Trascina sopra quello che vuoi togliere: sparisce davvero dal file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h13M5 14.5 14 5.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.5 20H8l-3-3a1.8 1.8 0 0 1 0-2.5zM9.5 10l6 6"/></svg><span class="et">Cancella</span></button>
-      <button id="btnAltro" title="Altro: Penna, forme, link, filigrana, numeri di pagina, ritaglio, password…" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><path d="M16.750 13.500v6.500M13.500 16.750h6.500"/></svg><span class="et">Altro</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+      <button id="btnAltro" title="Altro: Penna, forme, link, QR code, filigrana, numeri di pagina, ritaglio, password…" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><path d="M16.750 13.500v6.500M13.500 16.750h6.500"/></svg><span class="et">Altro</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
     </div>
     <div class="gruppo">
       <button id="btnPagine" title="Pagine: Mostra o nasconde le miniature: trascinale per cambiare l'ordine" aria-expanded="false" aria-controls="miniature"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1M5.5 12h1M5.5 16h1"/></svg><span class="et">Pagine</span></button>
@@ -469,6 +476,7 @@ document.getElementById("spegni").onclick = async () => {
       <button role="menuitem" data-modo="riquadro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg><span><b>Riquadro</b><small>Vuoto o colorato</small></span></button>
       <button role="menuitem" data-modo="ellisse"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg><span><b>Ellisse</b><small>Per cerchiare</small></span></button>
       <button role="menuitem" data-modo="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3.200-3.200a4.500 4.500 0 0 0-6.400-6.400L12 5.600M14 10a4.500 4.500 0 0 0-6.400 0l-3.200 3.200a4.500 4.500 0 0 0 6.400 6.400L12 18.400"/></svg><span><b>Link</b><small>A un sito o a una pagina</small></span></button>
+      <button role="menuitem" id="btnQr"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM7 7h.01M17 7h.01M7 17h.01M14 14v2.5M14 20h2.5M17.5 14H20v2.5M20 20h.01M17.3 17.3h.01"/></svg><span><b>QR code</b><small>Testo, link, contatto o Wi-Fi</small></span></button>
     </section>
     <section><h3>Pagine</h3>
       <button role="menuitem" id="al_gira"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.5 10A7.5 7.5 0 1 0 19.5 14"/></svg><span><b>Gira la pagina</b><small>Di un quarto, verso destra</small></span></button>
@@ -1318,17 +1326,26 @@ async function leggiImmagine(file){
   }catch(_){avviso("errore","Non riesco a leggere «"+esc(file.name)+"»: usa un’immagine JPG o PNG.");return null}
 }
 async function aggiungiImmagini(lista,e){
+  const dove=puntoSulFoglio(e);
+  for(const [i,f] of lista.entries()){const id=await leggiImmagine(f);if(id)posaImmagine(id,dove,.35,i*14)}
+  fatto();
+}
+function puntoSulFoglio(e){
   let n=paginaOra(),x=null,y=null;
   const sotto=e&&document.elementFromPoint(e.clientX,e.clientY)?.closest(".pagina");
   if(sotto){n=+sotto.dataset.n;const r=sotto.getBoundingClientRect();x=(e.clientX-r.left)/scala;y=(e.clientY-r.top)/scala}
-  for(const [i,f] of lista.entries()){
-    const id=await leggiImmagine(f);if(!id)continue;
-    const m=immagini[id],P=doc.pagine[n],l=Math.min(P.w*.35,P.h*.35*m.w/m.h,m.w*.75),a=l*m.h/m.w,cx=(x??P.w/2)+i*14,cy=(y??P.h/3)+i*14;
-    const c={uid:prossimo++,tipo:"immagine",pagina:n,rect:[cx-l/2,cy-a/2,cx+l/2,cy+a/2],immagine:id,opacita:100,dietro:false,ripeti:""};
-    dentroPagina(c);oggetti.push(c);scelto=c.uid;pannelloFiligrana=false;
-  }
-  fatto();
+  return {n,x,y};
 }
+function posaImmagine(id,{n,x,y},parte,sposta=0){      // parte: quanto del foglio occupa al massimo
+  const m=immagini[id],P=doc.pagine[n],l=Math.min(P.w*parte,P.h*parte*m.w/m.h,m.w*.75),a=l*m.h/m.w,cx=(x??P.w/2)+sposta,cy=(y??P.h/3)+sposta;
+  const c={uid:prossimo++,tipo:"immagine",pagina:n,rect:[cx-l/2,cy-a/2,cx+l/2,cy+a/2],immagine:id,opacita:100,dietro:false,ripeti:""};
+  dentroPagina(c);oggetti.push(c);scelto=c.uid;pannelloFiligrana=false;
+}
+function nuovoQr(e){                                  // qr.js
+  finisciScrittura();impostaModo(null);const dove=puntoSulFoglio(e);
+  apriQr(d=>{const id="i"+numeroImmagine++;immagini[id]={...d,altra:null};posaImmagine(id,dove,.2);fatto()});
+}
+$("btnQr").onclick=()=>nuovoQr();
 function dentroPagina(c){
   const P=doc.pagine[c.pagina],r=c.rect,l=Math.min(r[2]-r[0],P.w),a=Math.min(r[3]-r[1],P.h),x=Math.max(0,Math.min(r[0],P.w-l)),y=Math.max(0,Math.min(r[1],P.h-a));c.rect=[x,y,x+l,y+a];
 }
@@ -1835,7 +1852,7 @@ area.addEventListener("pointerdown",e=>{
   addEventListener("pointermove",muovi);addEventListener("pointerup",su);addEventListener("pointercancel",su);
 });
 area.addEventListener("dblclick",e=>{const og=e.target.closest(".ogg"),c=og&&trova(+og.dataset.uid);if(c?.tipo==="testo"&&!scrivendo)scrivi(c)});
-const ICONE={"cerca": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "testo": "<path d=\"M5 7V4h14v3M12 4v16M9 20h6\"/>", "copia": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "duplica": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "grassetto": "<path d=\"M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z\"/>", "corsivo": "<path d=\"M10 4h8M6 20h8M14 4l-4 16\"/>", "ripristina": "<path d=\"M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5\"/>", "cestino": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5\"/>", "gomma": "<path d=\"M8 20h13M5 14.5 14 5.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.5 20H8l-3-3a1.8 1.8 0 0 1 0-2.5zM9.5 10l6 6\"/>", "livelli": "<path d=\"m12 3 9 5-9 5-9-5zM3 13l9 5 9-5\"/>", "immagine": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.5\"/><path d=\"m21 16-5-5-9 9\"/>", "tutte": "<rect x=\"8\" y=\"3\" width=\"12\" height=\"14\" rx=\"1.5\"/><path d=\"M4 7v13a1 1 0 0 0 1 1h11\"/>", "firma": "<path d=\"M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2\"/>", "goccia": "<path d=\"M12 3s6.5 6.6 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z\"/>", "annulla": "<path d=\"M9 14 4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3\"/>", "ripeti": "<path d=\"m15 14 5-5-5-5M20 9H10a5.5 5.5 0 0 0 0 11h3\"/>", "zoom": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-5-5M8 11h6M11 8v6\"/>", "occhio": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "scarica": "<path d=\"M12 3v12M7 10l5 5 5-5M4 20h16\"/>", "matita": "<path d=\"m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4\"/>", "estrai": "<path d=\"M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3M13 3l6 6M13 3v6h6M10 14h11M18 11l3 3-3 3\"/>", "ritaglia": "<path d=\"M7 2v15h15M2 7h15v15\"/>", "sopra": "<path d=\"M12 20V5M6 11l6-6 6 6\"/>", "sotto": "<path d=\"M12 4v15M6 13l6 6 6-6\"/>"};
+const ICONE={"cerca": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "testo": "<path d=\"M5 7V4h14v3M12 4v16M9 20h6\"/>", "copia": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "duplica": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "grassetto": "<path d=\"M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z\"/>", "corsivo": "<path d=\"M10 4h8M6 20h8M14 4l-4 16\"/>", "ripristina": "<path d=\"M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5\"/>", "cestino": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5\"/>", "gomma": "<path d=\"M8 20h13M5 14.5 14 5.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.5 20H8l-3-3a1.8 1.8 0 0 1 0-2.5zM9.5 10l6 6\"/>", "livelli": "<path d=\"m12 3 9 5-9 5-9-5zM3 13l9 5 9-5\"/>", "immagine": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.5\"/><path d=\"m21 16-5-5-9 9\"/>", "qr": "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM7 7h.01M17 7h.01M7 17h.01M14 14v2.5M14 20h2.5M17.5 14H20v2.5M20 20h.01M17.3 17.3h.01\"/>", "tutte": "<rect x=\"8\" y=\"3\" width=\"12\" height=\"14\" rx=\"1.5\"/><path d=\"M4 7v13a1 1 0 0 0 1 1h11\"/>", "firma": "<path d=\"M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2\"/>", "goccia": "<path d=\"M12 3s6.5 6.6 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z\"/>", "annulla": "<path d=\"M9 14 4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3\"/>", "ripeti": "<path d=\"m15 14 5-5-5-5M20 9H10a5.5 5.5 0 0 0 0 11h3\"/>", "zoom": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-5-5M8 11h6M11 8v6\"/>", "occhio": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "scarica": "<path d=\"M12 3v12M7 10l5 5 5-5M4 20h16\"/>", "matita": "<path d=\"m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4\"/>", "estrai": "<path d=\"M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3M13 3l6 6M13 3v6h6M10 14h11M18 11l3 3-3 3\"/>", "ritaglia": "<path d=\"M7 2v15h15M2 7h15v15\"/>", "sopra": "<path d=\"M12 20V5M6 11l6-6 6 6\"/>", "sotto": "<path d=\"M12 4v15M6 13l6 6 6-6\"/>"};
 // menu del tasto destro: voci = [icona, scritta, funzione, tasti, spenta] oppure null per una riga di separazione
 const menuD=document.createElement("div");menuD.id="menuDestro";menuD.popover="auto";menuD.setAttribute("role","menu");document.body.append(menuD);
 function apriMenu(e,voci){
@@ -1911,6 +1928,7 @@ area.addEventListener("contextmenu",e=>{
       impostaModo("testo");disegnaNuovo(qui,pag,n,punto,x,y);dispatchEvent(new MouseEvent("mouseup",qui));
     }],
     ["immagine","Metti un'immagine qui…",()=>{destinazione="nuova";puntoImmagine=qui;$("fileImmagine").click()}],
+    ["qr","Metti un QR code qui…",()=>nuovoQr(qui)],
     ["firma","Firma…",()=>$("btnFirma").onclick()],
     ["goccia","Filigrana…",()=>$("btnFiligrana").onclick()],...vociLink(n,mx,my),null,
     !P.daLeggere&&["lente","Seleziona il testo",()=>impostaModo("lente")],P.daLeggere&&["lente","Leggi il testo della scansione",rendiRicercabile],
@@ -2734,6 +2752,7 @@ window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pd
 </script>
 <script src="/aspetto.js"></script>
 <script src="/firma.js"></script>
+<script src="/qr.js"></script>
 <script>firmaAMano(f=>{const id="i"+numeroImmagine++;immagini[id]={...f,altra:null};elencoFirme.push(id);usaFirma(id)})</script>
 <script src="/bozze.js"></script>
 <script src="/schermo.js"></script>

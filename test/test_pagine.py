@@ -836,6 +836,37 @@ class Pagine(unittest.TestCase):
         self.assertIn("Importo totale 250 euro", r)
         self.assertIn("Terza pagina", r)
 
+    def test_qr_code(self):
+        """Le impronte sono di codici letti davvero da un altro programma, e le stesse dell'app Android."""
+        import pymupdf
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("typeof doc!=='undefined'&&doc&&document.querySelector('.pagina img')")
+        impronte = s.js("""(vario=>[4,40,300,663].map(n=>{const q=qr(vario.slice(0,n));let r='',h=0;
+            q.neri.forEach((v,i)=>{if(i&&i%q.lato===0)r+='\\n';r+=v?'#':'.'});for(const c of r)h=h*31+c.charCodeAt()|0;return [q.lato,h]}))
+            (Array.from({length:700},(_,i)=>'ABCDEFGHijklmnop0123456789 .,:;/-@'[i*7%34]).join(''))""")
+        self.assertEqual(impronte, [[21, 312807584], [29, -1754495137], [69, -326701720], [97, -1293518978]])
+        self.assertEqual(s.js("[qr(''),qr('x'.repeat(667)),qr('è'.repeat(334)),qr('x'.repeat(666)).lato]"), [None, None, None, 97])
+        self.assertEqual(s.js("['www.esempio.it','a@esempio.it','+39 06 1234','due parole.it','javascript:alert(1)','12'].map(qrTesti.link)"),
+                         ["https://www.esempio.it", "mailto:a@esempio.it", "tel:+39061234", "", "", ""])
+        self.assertEqual(s.js("[qrTesti.wifi('Casa;mia','a:b '),qrTesti.wifi('Bar',''),qrTesti.wifi('','x'),qrTesti.contatto('Rossi; Mario','','a@b.it','')]"),
+                         ["WIFI:T:WPA;S:Casa\\;mia;P:a\\:b ;;", "WIFI:T:nopass;S:Bar;;", "", "BEGIN:VCARD\nVERSION:3.0\nN:;Rossi\\; Mario;;;\nFN:Rossi\\; Mario\nEMAIL:a@b.it\nEND:VCARD"])
+        s.clic("#btnAltro")
+        s.clic("#btnQr")
+        self.assertTrue(s.js("$('dlgQr').open&&$('qr_metti').disabled&&$('qr_tela').hidden"))
+        s.clic("[data-qr=wifi]")
+        s.js("for(const [i,v] of [['qr_rete','Casa'],['qr_password','segreta']]){$(i).value=v;$(i).dispatchEvent(new Event('input',{bubbles:true}))}")
+        s.clic("#qr_metti")
+        s.aspetta("oggetti.length===1&&oggetti[0].tipo==='immagine'&&!$('dlgQr').open")
+        s.aspetta("$('qr_password').value===''")
+        s.js("creaPDF().then(r=>r.blob.arrayBuffer()).then(b=>window.fatto=btoa(Array.from(new Uint8Array(b),c=>String.fromCharCode(c)).join('')))")
+        with pymupdf.open(stream=base64.b64decode(s.aspetta("window.fatto")), filetype="pdf") as d:
+            im = d[0].get_images()
+            self.assertEqual(len(im), 1)
+            self.assertNotEqual(im[0][8], "DCTDecode")                          # nitido: niente compressione delle foto
+            r = d[0].get_image_rects(im[0][0])[0]
+            self.assertAlmostEqual(r.width, r.height, delta=.5)
+
     def test_firma_ripresa(self):
         s = self.apri("/modifica")
         s.file("#file", self.dir / "lettera.pdf")
