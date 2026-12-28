@@ -187,20 +187,10 @@ document.getElementById("spegni").onclick = async () => {
     </aside>
     <div id="scorri" tabindex="0" aria-label="Pagine del PDF"><div id="fogli"></div></div>
     <aside id="assistente" hidden aria-label="Assistente">
-      <div class="testaAssistente"><b>Assistente</b><button type="button" id="ricomincia" hidden title="Cancella questa conversazione">Ricomincia</button><button type="button" id="ruotaAssistente" aria-expanded="false" title="Servizio, chiave e modello"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 .01 0M9 15a2 2 0 1 0 .01 0"/></svg></button><button type="button" id="chiudiAssistente" title="Chiudi" aria-label="Chiudi l’assistente"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
-      <form id="impostaAssistente" autocomplete="off" hidden>
-        <p>Riassunti e risposte li scrive un servizio esterno, con la <b>tua chiave</b>. Il testo del PDF parte solo quando premi un pulsante dell’assistente: tutto il resto di Plico continua a lavorare su questo PC.</p>
-        <label>Servizio<select id="servizioAssistente"><option value="gemini">Google Gemini</option><option value="openrouter">OpenRouter</option><option value="altro">FreeLLM o altro compatibile</option></select></label>
-        <label id="campoIndirizzo">Indirizzo<input id="indirizzoAssistente" spellcheck="false" inputmode="url"></label>
-        <label>Chiave<input type="password" id="chiaveAssistente" autocomplete="new-password" spellcheck="false"></label>
-        <a id="doveChiave" target="_blank" rel="noopener noreferrer">Dove si prende la chiave</a>
-        <div class="azioni"><button class="primario" id="salvaAssistente">Salva e collega</button><button type="button" id="dimenticaAssistente">Cancella la chiave</button></div>
-        <p id="esitoAssistente" role="status"></p>
-        <label>Modello<select id="modelloAssistente"></select></label>
-        <label id="campoRiservati" class="spunta"><input type="checkbox" id="riservatiAssistente"> Solo fornitori che dichiarano di non conservare i testi</label>
-        <button type="button" class="primario" id="iniziaAssistente" hidden>Vai all’assistente</button>
-        <p class="nota">La chiave resta su questo PC, cifrata. Ogni servizio ha le sue regole su come usa i testi che riceve: leggile prima di mandare documenti riservati. Se ci sono nomi di persone, passa prima il PDF da Anonimizza.</p>
-      </form>
+      <div class="testaAssistente"><b>Assistente</b><button type="button" id="ricomincia" hidden title="Cancella questa conversazione">Ricomincia</button><button type="button" id="ruotaAssistente" title="Servizio, chiave e modello" aria-label="Servizio, chiave e modello"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 .01 0M9 15a2 2 0 1 0 .01 0"/></svg></button><button type="button" id="chiudiAssistente" title="Chiudi" aria-label="Chiudi l’assistente"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+      <div id="collegaAssistente" hidden><b>Prima si collega un servizio</b>
+        <p>Riassunti e risposte li scrive un servizio esterno, come Google Gemini o OpenRouter, con la <b>tua chiave</b>.</p>
+        <button type="button" class="primario">Scegli il servizio e la chiave</button><p class="nota" role="status"></p></div>
       <div id="parlaAssistente" hidden>
         <div id="dialogoAssistente" role="log" aria-live="polite"></div>
         <div id="vuotoAssistente"><b>Che cosa vuoi sapere?</b><button type="button" data-compito="riassunto"><b>Riassumi</b><small>Di che cosa parla e i punti principali</small></button><button type="button" data-compito="scadenze"><b>Date e importi</b><small>Scadenze, cifre e che cosa c’è da fare</small></button><button type="button" data-compito="semplice"><b>Spiega in parole semplici</b><small>Anche i termini difficili</small></button></div>
@@ -227,6 +217,8 @@ document.getElementById("spegni").onclick = async () => {
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>
 <script src="/menu.js"></script>
+<script src="/collega.js"></script>
+<script src="/avviso.js"></script>
 <script src="/passaggio.js"></script>
 </body>
 </html>

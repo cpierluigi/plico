@@ -15,6 +15,7 @@
       <button type="button" data-voce="info">${ico("M12 3a9 9 0 1 0 .01 0M12 11v5M12 7.500v.1")}Informazioni</button>
       <button type="button" data-voce="novita">${ico("M12 3l2.600 5.600 6 .700-4.500 4.100 1.200 6L12 16.400 6.700 19.400l1.200-6L3.400 9.300l6-.700z")}Novità</button>
       <button type="button" data-voce="guida">${ico("M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 1h14v-3")}Guida</button>
+      <button type="button" data-voce="assistente">${ico("M4 5h16v11H9l-5 4zM8 9h8M8 12h5")}Assistente e chiave</button>
       <a href="/aggiornamenti"${attiva ? ' aria-current="page"' : ""}>${ico("M20 11A8 8 0 0 0 6 6L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4")}Aggiornamenti</a>
       <button type="button" data-chiudi>${ico("M12 3v9M7 6a8 8 0 1 0 10 0")}Chiudi il programma</button>
     </nav><section tabindex="-1" aria-live="polite"></section>`;
@@ -57,10 +58,12 @@
     for (const b of d.querySelectorAll("[data-voce]")) b.setAttribute("aria-current", String(b.dataset.voce === voce));
     try {
       dati ||= await (await fetch("/info", { headers: { "X-Anonimizzatore": "1" } })).json();
-      parte.innerHTML = voci[voce](dati); parte.scrollTop = 0;
+      parte.innerHTML = voci[voce](dati); parte.scrollTop = 0; voci[voce].pronta?.();
     } catch { dati = null; parte.innerHTML = '<h2>Programma chiuso</h2><p>Riaprilo con l’icona «Plico - Editor PDF» o con AVVIA.bat.</p>'; }
   }
-  apri.onclick = () => { d.showModal(); mostra("info"); };
+  const mostraMenu = voce => { if (!d.open) d.showModal(); return mostra(voce); };
+  apri.onclick = () => mostraMenu("info");
+  window.menuPlico = { voci, apri: mostraMenu, chiudi: () => d.close() };             // altri file aggiungono le loro voci (collega.js)
   d.addEventListener("keydown", e => e.stopPropagation());           // niente scorciatoie della pagina sotto
   d.addEventListener("click", async e => {
     if (e.target === d) return d.close();                             // clic fuori
@@ -72,6 +75,7 @@
       catch { esito.textContent = "Il programma non risponde: è ancora aperto?"; }
       b.disabled = false; return;
     }
+    if (b.closest("section")) return;                                 // i pulsanti dentro una voce fanno da soli
     d.close();                                                        // Torna, Aggiornamenti (il link va da solo), Chiudi
     if (b.dataset.chiudi !== undefined) document.getElementById("spegni").click();
   });

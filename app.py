@@ -10,7 +10,7 @@ Tutto su questo PC, senza mandare nulla su internet:
   /leggi          -> lettore: pagine, ricerca, indice, segnalibri, recenti, stampa
   /modifica       -> modifica PDF: testo, immagini, firma, filigrana, pagine (sposta, estrai, ritaglia), Word ed Excel
   /moduli         -> prepara modulo: PDF con campi compilabili (caratteri, dimensioni, interlinea)
-  /aggiornamenti  -> cercare versioni nuove e installarle (internet solo quando premi il pulsante)
+  /aggiornamenti  -> cercare versioni nuove e installarle (internet quando premi il pulsante, e una volta al giorno per l'avviso)
 
 Usa OpenAI Privacy Filter (open source, Apache-2.0) + un filtro a regole.
 Si avvia con AVVIA.bat. Indirizzo: http://127.0.0.1:8771
@@ -128,7 +128,7 @@ class Gestore(BaseHTTPRequestHandler):
                   "/modifica": "modifica.html", "/leggi": "leggi.html", "/moduli": "moduli.html"}
         if url.path in ("/favicon.ico", "/logo.png"):
             return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/menu.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/menu.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -149,6 +149,8 @@ class Gestore(BaseHTTPRequestHandler):
                 self._json(200, stato["versioni"])
             except Exception as e:
                 self._json(200, {"errore": f"{type(e).__name__}: {e}"})
+        elif url.path == "/aggiornamenti/avviso":    # una volta al giorno va su internet: solo per la nostra pagina
+            self._json(200, aggiornamenti.avviso()) if self._dalla_pagina() else self._json(403, {"errore": "Richiesta non valida."})
         elif url.path == "/aggiornamenti/copie":
             self._json(200, aggiorna.copie_vecchie())
         elif url.path == "/aggiornamenti/stato":
@@ -213,6 +215,10 @@ class Gestore(BaseHTTPRequestHandler):
                 if not self._dalla_pagina():
                     return self._json(403, {"errore": "Richiesta non valida."})
                 return self._json(200, aggiorna.elimina_copie(nomi))
+            if self.path == "/aggiornamenti/avviso":
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                return self._json(200, aggiornamenti.scegli_avviso((self._leggi_json(1000) or {}).get("attivo") is True))
             if self.path == "/aggiornamenti/avvia":
                 return self._aggiorna()
             if self.path == "/chiudi":

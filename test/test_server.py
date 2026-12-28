@@ -62,12 +62,17 @@ class Server(unittest.TestCase):
             self.assertEqual(self.p.chiedi(x, {})[0], 403, x)
         self.assertEqual(json.loads(self.p.chiedi("/assistente/impostazioni", {}, **NOSTRA)[2])["scelto"], None)
 
+    def test_avviso_solo_dalla_pagina(self):
+        self.assertEqual(self.p.chiedi("/aggiornamenti/avviso")[0], 403)
+        self.assertEqual(self.p.chiedi("/aggiornamenti/avviso", {"attivo": False})[0], 403)
+        self.assertEqual(json.loads(self.p.chiedi("/aggiornamenti/avviso", **NOSTRA)[2]), {"attivo": True, "nuova": None})
+
     def test_schermo_solo_dalla_pagina(self):
         self.assertEqual(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"})[0], 403)
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/interfaccia.css"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/menu.js", "/collega.js", "/avviso.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)

@@ -18,7 +18,7 @@ fa eccezione l'assistente di Leggi, solo se lo colleghi tu a un servizio e solo 
 - 🎓 **Da elenco**: un Excel o un CSV e un PDF, e ottieni un documento compilato per ogni riga (attestati, autorizzazioni).
 - 🧳 **Versione portatile**: `python crea_portatile.py` prepara una cartella con Python, librerie e modello già dentro, da copiare su una chiavetta e aprire con AVVIA.bat senza installare nulla.
 - 💾 **Salvataggio automatico** in Modifica e Moduli: il lavoro non salvato si riprende, da una copia cifrata che resta sul PC.
-- 🔄 **Aggiornamenti** del programma, delle librerie e del modello, con un pulsante.
+- 🔄 **Aggiornamenti** del programma, delle librerie e del modello, con un pulsante; un avviso ti dice quando c'è una versione nuova (una volta al giorno chiede a GitHub solo il numero, e si può spegnere).
 
 ## Installazione veloce (consigliata)
 

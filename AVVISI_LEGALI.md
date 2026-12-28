@@ -30,6 +30,9 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
   con la sola eccezione dell'assistente di Leggi, descritta qui sotto.
   Internet serve solo per installare/aggiornare il programma, scaricare il modello e le lingue OCR,
   o quando chiedi il controllo degli aggiornamenti dalla pagina o tramite AGGIORNA.bat.
+- **Avviso di una versione nuova**: una volta al giorno, mentre lo usi, il programma legge da GitHub il
+  numero dell'ultima versione. GitHub riceve solo l'indirizzo internet del tuo PC, nessun dato tuo o dei
+  documenti. Si spegne dalla pagina Aggiornamenti, togliendo la spunta «Avvisami».
 - In Leggi, «Verifica identità» usa internet solo quando lo premi: scarica gli elenchi dei gestori
   dal sito della Commissione europea e da quello del Paese che ha rilasciato il certificato, e chiede
   al gestore se è stato revocato. Il gestore riceve il numero del certificato e l'indirizzo internet

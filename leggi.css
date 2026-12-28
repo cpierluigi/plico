@@ -108,13 +108,7 @@ html.schermo body.leggendo header { display:none!important; }
 .testaAssistente { display:flex; align-items:center; gap:4px; padding:8px 8px 8px 16px; border-bottom:1px solid var(--line); } .testaAssistente b { flex:1; font-size:15.5px; }
 .testaAssistente button { display:inline-flex; padding:8px; background:none; color:#39506a; } .testaAssistente button:hover, .testaAssistente [aria-expanded=true] { background:#e6f5f1; color:#00665f; }
 #assistente .primario { background:#007d74; color:#fff; padding:10px 16px; border-radius:9px; font-weight:600; }
-#impostaAssistente { flex:1; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:14px; } #impostaAssistente p { margin:0; }
-#impostaAssistente label { display:grid; gap:6px; font-weight:600; font-size:13.5px; color:#39506a; }
-#impostaAssistente :is(input:not([type=checkbox]),select) { width:100%; min-width:0; font:14.5px "Segoe UI",sans-serif; padding:9px 10px; border:1px solid #cedae3; border-radius:8px; background:#fff; color:var(--ink); }
-#impostaAssistente .spunta { grid-template-columns:auto 1fr; align-items:start; font-weight:400; } #impostaAssistente a { color:#00665f; font-weight:600; font-size:13.5px; margin-top:-6px; }
-#impostaAssistente .azioni { display:flex; gap:8px; } #impostaAssistente .azioni button:last-child { background:none; color:#39506a; }
-#esitoAssistente:empty { display:none; } #esitoAssistente { padding:10px 12px; border-radius:8px; background:#f0f4f7; overflow-wrap:anywhere; }
-#esitoAssistente[data-tono=bene] { background:#e6f7f1; color:#0c4a41; } #esitoAssistente[data-tono=male] { background:#fdeceb; color:#7c211a; }
+#collegaAssistente { padding:20px 16px; display:grid; gap:12px; justify-items:start; } #collegaAssistente p { margin:0; } #collegaAssistente>b { font-size:17px; }
 #assistente .nota { color:var(--muted); font-size:13px; }
 #parlaAssistente { flex:1; min-height:0; display:flex; flex-direction:column; }
 #dialogoAssistente { flex:0 1 auto; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:14px; } #dialogoAssistente:empty { display:none; }

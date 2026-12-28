@@ -412,6 +412,30 @@ body header #logo svg:last-child{width:15px!important;height:15px!important;opac
 #menuLogo dd{margin:2px 0 14px}
 #menuLogo .ml_azione{border:1px solid #cfdbe4;border-radius:9px;padding:9px 15px;background:#fff;color:#243f57;font:600 14px "Segoe UI";cursor:pointer}
 #menuLogo .ml_azione:hover{background:#e6f6f3}
+/* Menu del logo → Assistente (collega.js) */
+#impostaAssistente { max-width:560px; display:flex; flex-direction:column; gap:14px; } #impostaAssistente p { margin:0; }
+#impostaAssistente label { display:grid; gap:6px; font-weight:600; font-size:13.5px; color:#39506a; }
+#impostaAssistente :is(input:not([type=checkbox]),select) { width:100%; min-width:0; font:14.5px "Segoe UI",sans-serif; padding:9px 10px; border:1px solid #cedae3; border-radius:8px; background:#fff; color:#172b42; }
+#impostaAssistente .ml_spunta { grid-template-columns:auto 1fr; align-items:start; font-weight:400; } #impostaAssistente a { color:#00665f; font-weight:600; font-size:13.5px; margin-top:-6px; justify-self:start; }
+#impostaAssistente .ml_azioni { display:flex; gap:8px; } #impostaAssistente .ml_azioni button:last-child { background:none; color:#39506a; }
+#esitoAssistente:empty { display:none; } #esitoAssistente { padding:10px 12px; border-radius:8px; background:#f0f4f7; overflow-wrap:anywhere; }
+#esitoAssistente[data-tono=bene] { background:#e6f7f1; color:#0c4a41; } #esitoAssistente[data-tono=male] { background:#fdeceb; color:#7c211a; }
+#impostaAssistente .primario, #impostaAssistente a.primario { align-self:flex-start; margin:0; padding:10px 18px; border:0; border-radius:9px; background:#007d74; color:#fff; font:600 14.5px "Segoe UI",sans-serif; text-decoration:none; cursor:pointer; }
+#impostaAssistente .primario:hover { background:#00665f; } #impostaAssistente .primario:disabled { opacity:.6; cursor:default; }
+#impostaAssistente .ml_azioni button:last-child { border:0; font:600 14px "Segoe UI",sans-serif; cursor:pointer; } #impostaAssistente .ml_nota { color:#55697c; font-size:13px; }
+#impostaAssistente [hidden] { display:none!important; }
+/* Avviso di una versione nuova (avviso.js) */
+body header #logo.nuovo{position:relative}
+body header #logo.nuovo::after{content:"";position:absolute;left:33px;top:5px;width:10px;height:10px;border-radius:50%;background:#3fe0c5;border:2px solid #11263d}
+#menuLogo nav a small{margin-left:auto;padding:1px 9px;border-radius:99px;background:#3fe0c5;color:#11263d;font-size:12px;font-weight:600}
+#avvisoVersione{position:fixed;right:20px;bottom:20px;z-index:900;width:min(330px,calc(100vw - 40px));box-sizing:border-box;padding:16px 18px;border:1px solid #cfdbe4;border-radius:12px;background:#fff;color:#172b42;font:14.5px/1.5 "Segoe UI",sans-serif;box-shadow:0 8px 28px #12324b33}
+#avvisoVersione b{font-size:16px}
+#avvisoVersione p{margin:4px 0 12px;color:#55697c}
+#avvisoVersione div{display:flex;gap:8px}
+#avvisoVersione :is(a,button){padding:9px 15px;border:0;border-radius:9px;font:600 14px "Segoe UI",sans-serif;text-decoration:none;cursor:pointer}
+#avvisoVersione a{background:#007d74;color:#fff}#avvisoVersione a:hover{background:#00665f}
+#avvisoVersione button{background:none;color:#39506a}#avvisoVersione button:hover{background:#eef3f6}
+@media print{#avvisoVersione{display:none}}
 #menuLogo details{border-bottom:1px solid #e1e8ee}
 #menuLogo summary{padding:12px 2px;font-weight:600;cursor:pointer}
 #menuLogo pre{margin:0 0 16px;white-space:pre-wrap;font:14px/1.6 "Segoe UI",sans-serif}

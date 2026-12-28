@@ -1,100 +1,15 @@
-// L'assistente di Leggi (lato server: assistente.py): riassunti e domande sul PDF aperto, con il servizio e la chiave di chi usa il programma.
+// L'assistente di Leggi (lato server: assistente.py): riassunti e domande sul PDF aperto. Servizio e chiave si scelgono nel menu (collega.js).
 // Le risposte vengono da fuori: diventano solo testo, elenchi e rimandi alle pagine, mai link o immagini.
 (() => {
 "use strict";
-const $ = id => document.getElementById(id), pannello = $("assistente"), modulo = $("impostaAssistente"), dialogo = $("dialogoAssistente");
+const $ = id => document.getElementById(id), pannello = $("assistente"), daCollegare = $("collegaAssistente"), dialogo = $("dialogoAssistente");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const NOMI = { riassunto: "Riassumi", scadenze: "Date e importi", semplice: "Spiega in parole semplici" }, ALTRO = "\u0000";
+const NOMI = { riassunto: "Riassumi", scadenze: "Date e importi", semplice: "Spiega in parole semplici" };
 let imposta = null, storia = [], giro = 0;                                                 // giro: una risposta annullata o di un altro PDF si butta
-
-async function manda(cosa, dati = {}) {
-  let r;
-  try { r = await (await fetch("/assistente/" + cosa, { method: "POST", headers: { "Content-Type": "application/json", "X-Anonimizzatore": "1" }, body: JSON.stringify(dati) })).json(); }
-  catch { throw new Error("Il programma non risponde: riaprilo con l’icona «Plico - Editor PDF» e riprova."); }
-  if (r.errore) throw new Error(r.errore);
-  return r;
-}
-const servizio = (id = imposta.scelto) => imposta.servizi.find(s => s.id === id);
-
-// ------------------------------------------------------------ impostazioni
-function dillo(testo, tono = "") { $("esitoAssistente").textContent = testo; $("esitoAssistente").dataset.tono = tono; }
-function riempiModelli(s, elenco) {
-  const voce = m => `<option value="${esc(m.id)}">${esc(m.id)}${m.id === s.consigliato ? " (consigliato)" : ""}</option>`;
-  const c = elenco || [], ora = c.some(m => m.id === s.modello) ? [] : [{ id: s.modello }], gratis = c.filter(m => m.gratis), altri = c.filter(m => !m.gratis);
-  $("modelloAssistente").innerHTML = ora.map(voce).join("") +
-    (gratis.length ? `<optgroup label="Gratuiti">${gratis.map(voce).join("")}</optgroup><optgroup label="A pagamento">${altri.map(voce).join("")}</optgroup>` : altri.map(voce).join("")) +
-    `<option value="${ALTRO}">Scrivi il nome di un altro…</option>`;
-  $("modelloAssistente").value = s.modello;
-}
-function mostraServizio(id) {
-  const s = servizio(id);
-  ricerca++;
-  $("servizioAssistente").value = id;
-  $("chiaveAssistente").value = ""; $("chiaveAssistente").placeholder = s.chiave ? "Già salvata su questo PC" : id === "altro" ? "Se il servizio la chiede" : "Incollala qui";
-  $("doveChiave").hidden = !s.chiavi; $("doveChiave").href = s.chiavi || "#";
-  $("campoIndirizzo").hidden = id !== "altro"; $("indirizzoAssistente").value = s.indirizzo;
-  $("campoRiservati").hidden = id !== "openrouter"; $("riservatiAssistente").checked = s.riservati;
-  $("dimenticaAssistente").hidden = !s.chiave && imposta.scelto !== id;
-  riempiModelli(s); dillo("");
-  if (s.chiave || id === "altro" && imposta.scelto === id) cercaModelli(id);
-}
-let ricerca = 0;
-async function cercaModelli(id) {
-  const mia = ++ricerca;                                                                   // se intanto si cambia o si cancella, la risposta non serve piu'
-  dillo("Chiedo l’elenco dei modelli…");
-  try {
-    const elenco = await manda("modelli", { servizio: id });
-    if (mia !== ricerca) return false;
-    riempiModelli(servizio(id), elenco);
-    dillo(elenco.length ? `Collegato: ${elenco.length === 1 ? "un modello" : elenco.length + " modelli"} tra cui scegliere.` : "Collegato, ma il servizio non dice quali modelli ha: scrivi tu il nome.", "bene");
-    return true;
-  } catch (e) { if (mia === ricerca) dillo(e.message, "male"); return false; }
-}
-const scelte = () => ({ servizio: $("servizioAssistente").value, chiave: $("chiaveAssistente").value, indirizzo: $("indirizzoAssistente").value,
-  modello: $("modelloAssistente").value, riservati: $("riservatiAssistente").checked });
-$("servizioAssistente").onchange = e => mostraServizio(e.target.value);
-$("modelloAssistente").onchange = async e => {
-  const id = $("servizioAssistente").value, s = servizio(id);
-  if (e.target.value === ALTRO) {
-    const nome = (prompt("Nome del modello, come lo scrive il servizio:", s.modello) || "").trim();
-    s.modello = nome || s.modello;
-    if (nome && ![...e.target.options].some(o => o.value === nome)) e.target.prepend(new Option(nome, nome));
-    e.target.value = s.modello;
-  }
-  s.modello = e.target.value;
-  if (!s.chiave && imposta.scelto !== id) return;                                          // si salva insieme alla chiave
-  try { imposta = await manda("salva", { ...scelte(), chiave: "", indirizzo: s.indirizzo }); dillo("Modello scelto.", "bene"); piede(); } catch (err) { dillo(err.message, "male"); }
-};
-modulo.onsubmit = async e => {
-  e.preventDefault();
-  const b = $("salvaAssistente"), id = $("servizioAssistente").value;
-  b.disabled = true;
-  try {
-    imposta = await manda("salva", scelte());
-    $("chiaveAssistente").value = ""; $("chiaveAssistente").placeholder = servizio(id).chiave ? "Già salvata su questo PC" : "Se il servizio la chiede";
-    $("dimenticaAssistente").hidden = false;
-    if (await cercaModelli(id)) $("iniziaAssistente").hidden = false;
-    piede();
-  } catch (err) { dillo(err.message, "male"); }
-  b.disabled = false;
-};
-$("dimenticaAssistente").onclick = async () => {
-  const id = $("servizioAssistente").value;
-  if (!confirm(`Cancello da questo PC la chiave di ${servizio(id).nome}? Sul sito del servizio resta valida finché non la elimini lì.`)) return;
-  try { imposta = await manda("dimentica", { servizio: id }); mostraServizio(id); piede(); $("iniziaAssistente").hidden = !imposta.scelto; dillo("Chiave cancellata.", "bene"); } catch (e) { dillo(e.message, "male"); }
-};
-function vista(quale) {
-  modulo.hidden = quale !== "imposta"; $("parlaAssistente").hidden = quale === "imposta";
-  $("ruotaAssistente").setAttribute("aria-expanded", String(quale === "imposta"));
-  if (quale === "imposta") { mostraServizio(imposta.scelto || "gemini"); $("iniziaAssistente").hidden = !imposta.scelto; }
-  else { piede(); $("domandaAssistente").focus(); }
-}
-$("ruotaAssistente").onclick = () => imposta && vista(modulo.hidden || !imposta.scelto ? "imposta" : "parla");
-$("iniziaAssistente").onclick = () => vista("parla");
 
 // ------------------------------------------------------------ la conversazione
 function piede() {
-  const s = imposta.scelto && servizio();
+  const s = imposta.servizi.find(x => x.id === imposta.scelto);
   if (s) $("doveVa").textContent = `Il testo delle pagine scelte va a ${s.nome} (${s.modello}). Email, telefoni e codici riconosciuti restano qui; nomi e indirizzi no.`;
 }
 const rimandi = t => t.replace(/\[pagg?\.?\s*([\d\s,;e–-]+)\]/gi, (_, n) => `<span class="pagg">pag. ${n.trim().replace(/\d+/g, x => `<button type="button" data-pagina="${x}">${x}</button>`)}</span>`);
@@ -164,6 +79,13 @@ $("fermaAssistente").onclick = () => { giro++; const a = dialogo.querySelector("
 $("ricomincia").onclick = ricomincia;
 
 // ------------------------------------------------------------ aprire e chiudere
+function vista() {
+  daCollegare.hidden = !!imposta.scelto; $("parlaAssistente").hidden = !imposta.scelto;
+  if (imposta.scelto) { piede(); $("domandaAssistente").focus(); }
+}
+$("ruotaAssistente").onclick = daCollegare.querySelector("button").onclick = () => collegaAI.apri();
+addEventListener("assistente-cambiato", e => { imposta = e.detail; if (!pannello.hidden) vista(); });
+addEventListener("assistente-apri", () => { if (leggiPDF.stato().doc && pannello.hidden) $("apriAssistente").click(); });
 function nuovoDocumento() {
   const n = leggiPDF.stato().doc.pagine.length;
   ricomincia();
@@ -176,8 +98,8 @@ function mostra(si) {
 $("apriAssistente").onclick = async () => {
   if (!pannello.hidden) return mostra(false);
   mostra(true);
-  try { imposta = imposta || await manda("impostazioni"); vista(imposta.scelto ? "parla" : "imposta"); }
-  catch (e) { modulo.hidden = false; $("parlaAssistente").hidden = true; dillo(e.message, "male"); }
+  try { imposta = await collegaAI.impostazioni(); vista(); }
+  catch (e) { daCollegare.hidden = false; $("parlaAssistente").hidden = true; daCollegare.querySelector("[role=status]").textContent = e.message; }
 };
 $("chiudiAssistente").onclick = () => { mostra(false); $("apriAssistente").focus(); };
 pannello.addEventListener("keydown", e => { if (e.key === "Escape") $("chiudiAssistente").click(); });

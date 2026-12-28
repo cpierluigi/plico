@@ -137,15 +137,30 @@ class Pagine(unittest.TestCase):
         s.aspetta("document.querySelector('.foglio img')")
         self.assertEqual(s.js("[...document.querySelectorAll('#firme,#senzaFirma')].map(b=>b.offsetWidth)"), [0, 0])     # PDF senza firma
         s.js("document.querySelector('#apriAssistente').click()")
-        s.aspetta("!document.querySelector('#impostaAssistente').hidden&&document.querySelector('#servizioAssistente').value==='gemini'")
+        s.aspetta("!document.querySelector('#collegaAssistente').hidden")
+        s.js("document.querySelector('#collegaAssistente button').click()")
+        s.aspetta("document.querySelector('#menuLogo').open&&document.querySelector('#servizioAssistente')?.value==='gemini'&&document.querySelector('#modelloAssistente').options.length")
         servizio.risposta = {"data": [{"id": "finto-a"}, {"id": "finto-b"}]}
         s.js(f"""(()=>{{const q=x=>document.querySelector(x),a=q('#servizioAssistente');a.value='altro';a.onchange({{target:a}});
             q('#indirizzoAssistente').value={json.dumps(servizio.url)};q('#chiaveAssistente').value='chiave-inventata';q('#salvaAssistente').click()}})()""")
         s.aspetta("document.querySelector('#esitoAssistente').textContent.includes('2 modelli')")
         self.assertEqual(s.js("document.querySelector('#chiaveAssistente').value"), "")
         s.js("(()=>{const m=document.querySelector('#modelloAssistente');m.value='finto-b';m.onchange({target:m})})()")
-        s.aspetta("document.querySelector('#esitoAssistente').textContent==='Modello scelto.'")
+        s.aspetta("document.querySelector('#esitoAssistente').textContent==='Modello scelto: finto-b.'")
+        s.js("(()=>{const m=document.querySelector('#modelloAssistente');m.selectedIndex=m.options.length-1;m.onchange({target:m})})()")
+        self.assertFalse(s.js("document.querySelector('#campoNome').hidden"))
+        s.js("(()=>{const n=document.querySelector('#nomeModello');n.value='scritto-a-mano';n.onchange()})()")
+        s.aspetta("document.querySelector('#esitoAssistente').textContent==='Modello scelto: scritto-a-mano.'")
+        servizio.codice, servizio.risposta = 403, {"error": {"message": "The Gemini API free tier is not available for this project."}}
+        s.js("(()=>{const a=document.querySelector('#servizioAssistente');a.onchange({target:a})})()")          # elenco rifiutato: si cambia lo stesso
+        s.aspetta("document.querySelector('#esitoAssistente').dataset.tono==='male'")
+        self.assertEqual(s.js("[...document.querySelector('#modelloAssistente').options].map(o=>o.value)"), ["scritto-a-mano", "auto", "?altro"])
+        s.js("(()=>{const m=document.querySelector('#modelloAssistente');m.selectedIndex=2;m.onchange({target:m});const n=document.querySelector('#nomeModello');n.value='finto-b';n.onchange()})()")
+        s.aspetta("document.querySelector('#esitoAssistente').textContent==='Modello scelto: finto-b.'")
+        servizio.codice = 200
         s.js("document.querySelector('#iniziaAssistente').click()")
+        self.assertFalse(s.js("document.querySelector('#menuLogo').open"))
+        s.aspetta("!document.querySelector('#parlaAssistente').hidden")
         self.assertTrue(all(c[0] == "/v1/models" for c in servizio.chiesti))
         servizio.dice("## Lettera\n- **Preventivo** in scadenza [pag. 1, 3]\n- <img src=x onerror=alert(1)> [qui](https://cattivo.example)")
         s.js("document.querySelector('[data-compito=riassunto]').click()")
@@ -166,8 +181,35 @@ class Pagine(unittest.TestCase):
         self.assertEqual(s.js("document.querySelector('#domandaAssistente').value"), "E poi?")      # la domanda non si perde
         s.file("#file", self.dir / "verbale.pdf")                                                     # altro PDF: conversazione nuova
         s.aspetta("leggiPDF.stato().doc.nome==='verbale.pdf'&&!document.querySelector('.sua')")
-        s.js("confirm=()=>true;document.querySelector('#ruotaAssistente').click();document.querySelector('#dimenticaAssistente').click()")
-        s.aspetta("document.querySelector('#esitoAssistente').textContent==='Chiave cancellata.'")
+        s.js("confirm=()=>true;document.querySelector('#ruotaAssistente').click()")
+        s.aspetta("document.querySelector('#menuLogo').open&&document.querySelector('#servizioAssistente')?.value==='altro'")
+        s.js("document.querySelector('#dimenticaAssistente').click()")
+        s.aspetta("document.querySelector('#esitoAssistente').textContent==='Chiave cancellata.'&&!document.querySelector('#collegaAssistente').hidden")
+
+    def test_avviso_versione_nuova(self):
+        s = self.apri("/comprimi")
+        time.sleep(.5)
+        self.assertFalse(s.js("!!document.querySelector('#avvisoVersione')"))
+        s.js("window.vera=fetch;fetch=(u,o)=>String(u).endsWith('/avviso')?Promise.resolve(new Response('{\"attivo\":true,\"nuova\":\"9.9\"}')):vera(u,o)")
+        s.js("(()=>{const x=document.createElement('script');x.src='/avviso.js';document.body.append(x)})()")
+        s.aspetta("document.querySelector('#avvisoVersione')")
+        self.assertIn("9.9", s.js("document.querySelector('#avvisoVersione b').textContent"))
+        self.assertEqual(s.js("[document.querySelector('#logo').classList.contains('nuovo'),document.querySelector('#menuLogo nav a small').textContent,document.querySelector('#menuLogo nav a').hash]"), [True, "9.9", "#controlla"])
+        s.clic("#avvisoVersione button")                                       # «Più tardi»: per un giorno resta solo il segno
+        self.assertFalse(s.js("!!document.querySelector('#avvisoVersione')"))
+        s.js("(()=>{const x=document.createElement('script');document.querySelector('#menuLogo nav a').href='/aggiornamenti';x.src='/avviso.js?2';document.body.append(x)})()")
+        s.aspetta("document.querySelectorAll('#menuLogo nav a small').length===2")
+        self.assertFalse(s.js("!!document.querySelector('#avvisoVersione')"))
+        s = self.apri("/aggiornamenti")
+        s.aspetta("document.querySelector('#avvisami').checked")
+        s.clic("#avvisami")
+        for _ in range(50):
+            if not json.loads(self.p.chiedi("/aggiornamenti/avviso", X_Anonimizzatore="1")[2])["attivo"]:
+                break
+            time.sleep(.1)
+        else:
+            self.fail("la scelta non si salva")
+        self.p.chiedi("/aggiornamenti/avviso", {"attivo": True}, X_Anonimizzatore="1")
 
     def test_caratteri_e_colori_originali(self):
         (self.dir / "raro.pdf").write_bytes(finti.carattere_raro())
@@ -207,6 +249,22 @@ class Pagine(unittest.TestCase):
                 posti.setdefault(w, []).append(s.js("[document.querySelector('header').offsetHeight,...[...document.querySelectorAll('header nav a,header>button')].map(a=>Math.round(a.getBoundingClientRect().x))].join(' ')"))
         for w, p in posti.items():
             self.assertEqual(len(set(p)), 1, f"{w}: {p}")
+
+    def test_chiave_uguale_in_tutte_le_pagine(self):
+        """Ogni pagina ha i suoi stili: il modulo della chiave non deve prenderne nessuno."""
+        visti = {}
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
+            s = self.apri(x)
+            s.fai("Emulation.setDeviceMetricsOverride", width=1280, height=900, deviceScaleFactor=1, mobile=False)
+            s.aspetta("window.menuPlico&&menuPlico.voci.assistente")
+            s.js("menuPlico.apri('assistente')")
+            s.aspetta("document.querySelector('#servizioAssistente')?.value&&document.querySelector('#modelloAssistente').options.length")
+            s.js("document.querySelector('#menuLogo').getAnimations().forEach(a=>a.finish())")
+            visti[x] = s.js("""JSON.stringify([...document.querySelectorAll('#impostaAssistente *:not(option,b)')].filter(e=>e.offsetWidth).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+                return [e.id||e.className||e.tagName,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),c.color,c.backgroundColor,c.boxShadow]}))""")
+        giusto = json.loads(visti["/leggi"])
+        for x, v in visti.items():
+            self.assertEqual([(a, b) for a, b in zip(giusto, json.loads(v)) if a != b], [], x)
 
     def test_menu_del_logo(self):
         s = self.apri("/comprimi")

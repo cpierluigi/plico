@@ -289,7 +289,8 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
 
 6) 🔄 AGGIORNAMENTI (clic sul logo in alto, poi «Aggiornamenti»)
    - «Controlla adesso» cerca versioni nuove del programma e dei componenti
-     (internet solo in quel momento, nessun documento esce dal PC);
+     (nessun documento esce dal PC). Quando esce una versione nuova Plico ti avvisa: una volta al giorno
+     chiede a GitHub solo il numero dell'ultima versione; se non vuoi, togli la spunta «Avvisami»;
    - «Aggiorna tutto» le installa: il programma si chiude, salva una copia dei file che
      cambiano (_vecchio_<data>), si riapre e controlla di funzionare. Se qualcosa va storto
      rimette la versione di prima. Resta solo l'ultima copia _vecchio_, che poi puoi
@@ -411,8 +412,8 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
    - ASSISTENTE: riassume il PDF, elenca date e importi, lo spiega in parole semplici e risponde alle
      domande, con le pagine da cui viene ogni informazione (clicca il numero per andarci). Serve una tua
      chiave di Google Gemini, OpenRouter o FreeLLM (o di un altro servizio compatibile con OpenAI, anche
-     sul tuo PC): si incolla una volta, resta cifrata su questo PC e si cancella quando vuoi. Il modello si
-     sceglie dall'elenco del servizio. ATTENZIONE: quando gli chiedi qualcosa, il testo delle pagine scelte
+     sul tuo PC): si incolla una volta nel menu del logo, voce «Assistente e chiave», resta cifrata su questo
+     PC e si cancella quando vuoi. Li' si sceglie anche il modello, dall'elenco del servizio o scrivendone il nome. ATTENZIONE: quando gli chiedi qualcosa, il testo delle pagine scelte
      va a quel servizio, che ha le sue regole e i suoi costi. Email, telefoni, codici fiscali, IBAN e carte
      riconosciuti vengono sostituiti prima di partire; NOMI E INDIRIZZI NO: per quelli usa prima Anonimizza.
      Se di un PDF hai creato la copia anonimizzata, l'assistente rifiuta l'originale e accetta solo la copia.

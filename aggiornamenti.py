@@ -1,23 +1,28 @@
 """Controllo degli aggiornamenti: confronta cio' che e' installato con le ultime versioni pubblicate.
 
-Usa internet SOLO quando lo chiedi tu (pulsante nella pagina o AGGIORNA.bat). A installare ci pensa aggiorna.py.
+Il controllo completo parte SOLO quando lo chiedi tu (pulsante nella pagina o AGGIORNA.bat). A installare ci pensa aggiorna.py.
+Una volta al giorno avviso() legge da GitHub il numero dell'ultima versione, se non hai tolto la spunta «Avvisami».
 Non manda nulla dei tuoi documenti: chiede le versioni e le note pubbliche a
 PyPI (librerie Python), GitHub (programma e Privacy Filter) e Hugging Face (modello).
 """
 import importlib.metadata as md
 import json
+import os
 import re
+import time
 import urllib.request
 from pathlib import Path
+
+import cartella_dati
 
 QUI = Path(__file__).resolve().parent
 PYMUPDF_SICURA = "2.3"      # versione provata con il rimedio di spezza_testo.py (18/12/2026)
 TIMEOUT = 15
 
 
-def _get(url):
+def _get(url, attesa=TIMEOUT):
     req = urllib.request.Request(url, headers={"User-Agent": "anonimizzatore-locale"})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    with urllib.request.urlopen(req, timeout=attesa) as r:
         return r.read()
 
 
@@ -105,6 +110,59 @@ def _modello():
     else:
         stato, nota = "aggiornabile", f"il modello pubblicato è diverso da quello che hai (pubblicato il {data})"
     return {"nome": "Modello openai/privacy-filter", "installata": gb(inst), "ultima": gb(remoto), "stato": stato, "nota": nota}
+
+
+# ------------------------------------------------------------ l'avviso di una versione nuova
+OGNI = 24 * 3600
+_riprova = 0.0                   # senza internet non si insiste a ogni pagina aperta
+
+
+def _file_avviso():
+    return cartella_dati.cartella() / "avviso.json"
+
+
+def _letto():
+    try:
+        d = json.loads(_file_avviso().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _scrivi(d):
+    try:
+        _file_avviso().parent.mkdir(parents=True, exist_ok=True)
+        _file_avviso().write_text(json.dumps(d), encoding="utf-8")
+    except OSError:
+        pass                                     # si richiede la prossima volta
+
+
+def avviso():
+    """{"attivo", "nuova"}: il numero della versione pubblicata, se e' piu' nuova di questa. Chiede a GitHub una volta al giorno."""
+    global _riprova
+    from versione import VERSIONE
+    d = _letto()
+    attivo = d.get("attivo") is not False
+    dove = os.environ.get("ANONIMIZZATORE_AVVISO")               # le prove usano un indirizzo finto
+    if dove is None and not (QUI / ".git").exists():             # nella cartella di chi sviluppa non serve
+        dove = f"https://raw.githubusercontent.com/{REPO}/main/versione.py"
+    if not attivo or not dove:
+        return {"attivo": attivo, "nuova": None}
+    adesso = time.time()
+    if not 0 <= adesso - (d.get("quando") or 0) < OGNI and adesso >= _riprova:
+        _riprova = adesso + 1800
+        try:
+            d.update(quando=adesso, ultima=_numero(_get(dove, 6).decode("utf-8-sig")))
+            _scrivi(d)
+        except (OSError, ValueError):
+            pass
+    ultima = d.get("ultima")
+    return {"attivo": True, "nuova": ultima if ultima and _num(ultima) > _num(VERSIONE) else None}
+
+
+def scegli_avviso(attivo):
+    _scrivi({**_letto(), "attivo": attivo})
+    return avviso()
 
 
 # Controllo manuale. Nessuna lettura dei documenti o delle liste personali.

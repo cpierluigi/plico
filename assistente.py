@@ -58,7 +58,9 @@ def _salvate():
 def _servizio(nome):
     if nome not in SERVIZI:
         raise ValueError("Servizio non previsto.")
-    base, suo = SERVIZI[nome], _salvate().get(nome) or {}
+    base, suo = SERVIZI[nome], dict(_salvate().get(nome) or {})
+    if "\ufffd" in suo.get("modello", ""):       # la 1.18 poteva salvare un segno al posto del nome
+        suo["modello"] = ""
     return {**base, **{k: v for k, v in suo.items() if v}, "id": nome, "chiave": suo.get("chiave", ""), "riservati": suo.get("riservati", True)}
 
 
@@ -149,6 +151,10 @@ def _spiega(s, codice, corpo):
     basso = detto.lower()
     if codice == 401 or "api key" in basso and codice in (400, 403):
         return f"{s['nome']} non accetta la chiave: controllala nelle impostazioni."
+    if codice in (400, 403) and "free tier" in basso:             # lo decide Google progetto per progetto; una chiave nuova dello stesso progetto non cambia niente
+        return (f"La chiave è giusta, ma {s['nome']} non concede l'uso gratuito al progetto a cui appartiene. Guarda lo stato del progetto su aistudio.google.com: "
+                "se chiede una verifica, basta farla con il telefono. Altrimenti usa la chiave di un altro progetto, attiva la fatturazione lì, "
+                f"oppure scegli OpenRouter, che ha modelli gratuiti. (Risposta di {s['nome']}: {detto})")
     if codice == 404 and "data policy" in basso:
         return "Con questo modello nessun fornitore promette di non conservare i testi: scegline un altro, oppure togli quella spunta nelle impostazioni."
     motivo = {402: "Il credito è finito.", 403: "Il servizio ha rifiutato la richiesta.", 404: "Il modello scelto non c'è più: scegline un altro nelle impostazioni.",

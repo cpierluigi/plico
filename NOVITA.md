@@ -1,5 +1,9 @@
 # Novità di Plico
 
+- **Versione 1.19**: quando esce una **versione nuova** Plico te lo dice, con un riquadro in basso e un segno sul logo; «Vedi e aggiorna» porta alla pagina Aggiornamenti. Per saperlo chiede a GitHub, una volta al giorno, solo il numero dell’ultima versione: se non vuoi, togli la spunta «Avvisami» in Aggiornamenti.
+- **Assistente e chiave** è una voce del menu del logo: servizio, chiave e modello si impostano lì, da qualsiasi pagina e senza aprire un PDF.
+- Corretto: nell’assistente «Scrivi il nome di un altro…» non funzionava, e il modello non si riusciva a cambiare quando il servizio non mandava l’elenco.
+- Se Google non concede l’uso gratuito al progetto della tua chiave, l’assistente lo spiega e dice che cosa puoi fare.
 - **Versione 1.18**: in Leggi c’è l’**Assistente**. Riassume il PDF, elenca date e importi, lo spiega in parole semplici e risponde alle tue domande, con le pagine da cui viene ogni informazione. Funziona con la tua chiave di **Google Gemini**, **OpenRouter** o **FreeLLM** (o di un altro servizio compatibile), e scegli tu il modello.
 - L’assistente è spento finché non lo colleghi. Quando gli chiedi qualcosa il testo delle pagine scelte va a quel servizio: email, telefoni e codici riconosciuti vengono sostituiti prima di partire, i nomi no. Se di un PDF hai fatto la **copia anonimizzata**, l’assistente accetta solo quella e rifiuta l’originale. La chiave resta su questo PC, cifrata.
 - Corretto: in Leggi «Firme» e «Salva senza firma» comparivano anche con i PDF senza firma.

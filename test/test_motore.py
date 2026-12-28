@@ -160,9 +160,39 @@ class ServizioFinto:
         self.server.server_close()
 
 
+class Avviso(unittest.TestCase):
+    """La versione nuova: si chiede una volta al giorno, e mai se non si vuole."""
+    def test_avviso(self):
+        import aggiornamenti as a
+        servizio = ServizioFinto()
+        self.addCleanup(servizio.chiudi)
+        with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, {"ANON_DATI": t, "ANONIMIZZATORE_AVVISO": servizio.url}), mock.patch.object(a, "_riprova", 0.0):
+            servizio.codice, servizio.risposta = 500, b""
+            self.assertEqual(a.avviso(), {"attivo": True, "nuova": None})
+            a.avviso()
+            self.assertEqual(len(servizio.chiesti), 1)               # non risponde: non si insiste
+            a._riprova, servizio.codice, servizio.risposta = 0.0, 200, b'VERSIONE = "99.2"\n'
+            self.assertEqual(a.avviso()["nuova"], "99.2")
+            a._riprova = 0.0
+            self.assertEqual(a.avviso()["nuova"], "99.2")
+            self.assertEqual(len(servizio.chiesti), 2)               # per oggi basta
+            self.assertEqual(a.scegli_avviso(False), {"attivo": False, "nuova": None})
+            Path(t, "avviso.json").write_text('{"attivo": false, "quando": 1}', encoding="utf-8")
+            a.avviso()
+            self.assertEqual(len(servizio.chiesti), 2)               # spento: non si chiede niente
+            for vecchia in ("0.1", __import__("versione").VERSIONE):
+                Path(t, "avviso.json").unlink()
+                a._riprova, servizio.risposta = 0.0, f'VERSIONE = "{vecchia}"'.encode()
+                self.assertIsNone(a.avviso()["nuova"])
+
+
 @unittest.skipUnless(os.name == "nt", "la chiave si cifra con Windows")
 class Assistente(unittest.TestCase):
     CHIAVE = "chiave-inventata-123"
+
+    def test_modello_rovinato_dalla_1_18(self):
+        self.a.salva({"servizio": "gemini", "chiave": self.CHIAVE, "modello": "\ufffd"})
+        self.assertEqual(self.a._servizio("gemini")["modello"], "gemini-flash-latest")
 
     def setUp(self):
         import assistente
@@ -236,7 +266,7 @@ class Assistente(unittest.TestCase):
     def test_errori_chiari(self):
         self.scegli()
         for codice, risposta, atteso in ((400, [{"error": {"code": 400, "message": "Please pass a valid API key"}}], "non accetta la chiave"), (401, {}, "non accetta la chiave"),
-                                         (429, {"error": {"message": "quota"}}, "limite di richieste.*quota"), (404, {"error": {"message": "No endpoints found matching your data policy"}}, "togli quella spunta"),
+                                         (429, {"error": {"message": "quota"}}, "limite di richieste.*quota"), (403, {"error": {"message": "The Gemini API free tier is not available for this project."}}, "chiave è giusta.*progetto.*OpenRouter"), (404, {"error": {"message": "No endpoints found matching your data policy"}}, "togli quella spunta"),
                                          (404, {}, "non c'è più"), (400, {"error": {"message": "maximum context length"}}, "meno pagine"), (503, b"<html>", "riprova tra poco"),
                                          (302, {}, "non ha capito|problema"), (200, b"<html>", "non capisco"), (200, {"error": {"code": 429, "message": "x"}}, "limite"), (200, {"choices": []}, "non capisco"),
                                          (200, {"choices": [{"message": {"content": None}}]}, "non ha scritto niente")):

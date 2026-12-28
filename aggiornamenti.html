@@ -17,6 +17,7 @@
   th { background: var(--chiaro); }
   .s { font-weight: 700; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
   .ok { background: #D9F5E8; } .aggiornabile { background: #FFF3C4; } .bloccata { background: #e4ebf1; } .manca, .errore { background: #FFE0E0; }
+  .avvisami { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; cursor: pointer; } .avvisami input { margin-top: 4px; accent-color: #007d74; }
   .piccolo { font-size: .9rem; color: #4A4A68; }
   code { background: var(--chiaro); padding: 2px 6px; border-radius: 6px; }
   /* Barra degli strumenti: resta su una riga, anche con lo zoom. */
@@ -171,8 +172,9 @@ document.getElementById("spegni").onclick = async () => {
 </script>
 <main>
   <div class="card">
-    <div id="inizio-controllo"><p>Cerca versioni nuove del programma e dei suoi componenti, e le installa. Internet serve <b>solo quando premi i pulsanti</b>, e <b>nessun tuo documento</b> lascia il PC.</p>
-    <button id="controlla">Controlla adesso</button></div>
+    <div id="inizio-controllo"><p>Cerca versioni nuove del programma e dei suoi componenti, e le installa. <b>Nessun tuo documento</b> lascia il PC.</p>
+    <button id="controlla">Controlla adesso</button>
+    <label class="piccolo avvisami"><input type="checkbox" id="avvisami"> Avvisami quando c’è una versione nuova. Una volta al giorno Plico chiede a GitHub solo il numero dell’ultima versione.</label></div>
     <div id="lavoro" aria-live="polite"></div>
     <div id="esito"></div>
   </div>
@@ -306,11 +308,16 @@ function mostraCopie(copie) {
     $("esito-copie").innerHTML = errore ? riga("male", "no", errore) : "";
   };
 }
+fetch("/aggiornamenti/avviso", { headers: { "X-Anonimizzatore": "1" } }).then(r => r.json()).then(r => { $("avvisami").checked = r.attivo; }).catch(() => {});
+$("avvisami").onchange = e => fetch("/aggiornamenti/avviso", { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: JSON.stringify({ attivo: e.target.checked }) }).catch(() => { e.target.checked = !e.target.checked; });
+if (location.hash === "#controlla") { history.replaceState(null, "", location.pathname); $("controlla").click(); }      // si arriva dall'avviso
 fetch("/aggiornamenti/copie").then(r => r.json()).then(c => { if (!$("inizio-controllo").hidden) mostraCopie(c); }).catch(() => {});
 fetch("/aggiornamenti/stato").then(r => r.json()).then(s => { if (s.stato === "lavoro") segui(); }).catch(() => {});
 </script>
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>
 <script src="/menu.js"></script>
+<script src="/collega.js"></script>
+<script src="/avviso.js"></script>
 </body>
 </html>
