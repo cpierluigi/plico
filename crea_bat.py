@@ -357,6 +357,12 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
      che tocca. Maiusc aggiunge o toglie, Ctrl + A sceglie tutto, Canc elimina, Ctrl + C copia
      il testo. Trascina quello che hai scelto, o usa le frecce, per spostarlo. Con il pulsante
      «Seleziona» prendi anche gli sfondi e le scansioni a tutta pagina;
+   - INGRANDISCI, RUOTA, DUPLICA: con uno o piu' oggetti scelti, il pallino nell'angolo cambia la misura
+     e quello in alto il giro (Maiusc: di 15 in 15 gradi). A destra e col tasto destro trovi anche
+     «Davanti», «Dietro», «Spazi uguali» e, per le foto, «Sostituisci l'immagine». Note e link non si ruotano;
+   - DOPO AVER SALVATO quello che hai aggiunto si puo' ancora cambiare: riapri il PDF e cliccaci sopra.
+     Non vale per le filigrane con un'immagine, per le pagine ritagliate e per i PDF firmati. Per rendere tutto
+     definitivo passa il PDF da «Dati nascosti»;
    - CERCA (Ctrl + F): trova una parola in tutto il documento, senza badare a maiuscole e accenti.
      Con «Sostituisci» (Ctrl + H) la cambi, una alla volta o tutte insieme;
    - LEGGI IL TESTO: nelle scansioni riconosce le parole e te le mostra in risalto. Trascina sopra

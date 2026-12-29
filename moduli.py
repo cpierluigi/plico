@@ -74,7 +74,7 @@ def carica(nome, dati, id_=None):
     if len(doc) > MAX_PAGINE:
         raise ValueError(f"«{nome}» ha {len(doc)} pagine: per i moduli il massimo è {MAX_PAGINE}.")
     if doc.is_dirty or doc.is_repaired:      # PDF riparato all'apertura: lavoro sulla copia sana
-        dati = doc.tobytes(garbage=1)
+        dati = salva_pdf.scrivi(doc, garbage=1)
         doc = pymupdf.open(stream=dati, filetype="pdf")
     rotazioni = [p.rotation for p in doc]
     for p in doc:

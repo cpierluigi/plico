@@ -11,6 +11,7 @@ usati, quindi anche il testo cancellato); 2) riapro quel file e lo compatto: su 
 aperto la rinumerazione e' corretta; 3) controllo i riferimenti e, se qualcosa non torna, uso
 il primo salvataggio o riparo il difetto conosciuto (file gia' rovinati in ingresso).
 """
+import io
 import re
 
 
@@ -109,7 +110,7 @@ def copia_pagine(uscita, sorgente, **quali):
 def sana(doc, nome=None):
     """Lo stesso PDF senza gli oggetti mancanti o scritti male che nessuna pagina usa: i lettori li ignorano,
     ma chi passa in rassegna tutto il file ci si ferma sopra."""
-    dati = doc.tobytes(garbage=1)
+    dati = scrivi(doc, garbage=1)
     doc.close()
     return apri(dati, nome)
 
@@ -200,6 +201,33 @@ def _ripara(doc):
     return riparati
 
 
+class _Blocco(io.BytesIO):
+    """Il PDF scritto in memoria da MuPDF tutto insieme: vedi scrivi()."""
+    def __init__(self):
+        from pymupdf import mupdf
+        super().__init__()
+        self.buffer = mupdf.fz_new_buffer(1 << 20)
+        self.uscita = mupdf.FzOutput(self.buffer)
+
+
+def scrivi(doc, **opzioni):
+    """Come doc.tobytes(), ma fino a 15 volte piu' veloce nei documenti lunghi: tobytes passa a Python pochi byte per volta,
+    milioni di volte. Se una versione nuova di PyMuPDF cambia questa parte, si torna a tobytes."""
+    import pymupdf
+    nuova = getattr(pymupdf, "JM_new_output_fileptr", None)
+    if nuova is None:
+        return doc.tobytes(**opzioni)
+    if not hasattr(nuova, "di_prima"):
+        def scegli(dove):
+            return dove.uscita if isinstance(dove, _Blocco) else nuova(dove)
+        scegli.di_prima = nuova
+        pymupdf.JM_new_output_fileptr = scegli
+    dove = _Blocco()
+    doc.save(dove, **opzioni)
+    dati = pymupdf.mupdf.fz_buffer_extract_copy(dove.buffer)
+    return dati if dati[:1024].find(b"%PDF-") >= 0 else doc.tobytes(**opzioni)
+
+
 def salva(doc, **opzioni):
     """Restituisce i byte del PDF. opzioni = quelle di tobytes per il salvataggio finale
     (garbage=4 e deflate=True se non indicate)."""
@@ -207,10 +235,10 @@ def salva(doc, **opzioni):
     opzioni.setdefault("garbage", 4)
     opzioni.setdefault("deflate", True)
     _distingui_livelli(doc)
-    primo = doc.tobytes(garbage=1, deflate=True)
+    primo = scrivi(doc, garbage=1, deflate=True)
     candidati = []
     with pymupdf.open(stream=primo, filetype="pdf") as d:
-        candidati.append(d.tobytes(**opzioni))
+        candidati.append(scrivi(d, **opzioni))
     candidati.append(primo)
     for dati in candidati:
         with pymupdf.open(stream=dati, filetype="pdf") as d:
@@ -219,4 +247,4 @@ def salva(doc, **opzioni):
     # anche il primo salvataggio ha riferimenti sbagliati: il file arrivava gia' rovinato
     with pymupdf.open(stream=candidati[0], filetype="pdf") as d:
         _ripara(d)
-        return d.tobytes(**opzioni)
+        return scrivi(d, **opzioni)

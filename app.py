@@ -128,7 +128,7 @@ class Gestore(BaseHTTPRequestHandler):
                   "/modifica": "modifica.html", "/leggi": "leggi.html", "/moduli": "moduli.html"}
         if url.path in ("/favicon.ico", "/logo.png"):
             return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/qr.js", "/menu.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/qr.js", "/trasforma.js", "/menu.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")

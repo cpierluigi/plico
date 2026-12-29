@@ -6,10 +6,12 @@ Qui leggo i comandi di disegno della pagina uno per uno e tolgo solo quelli dell
 Codici degli oggetti (valgono sul PDF di partenza, pagina gia' raddrizzata):
   d12  dodicesimo disegno o immagine nell'ordine in cui la pagina li disegna (anche dentro i «moduli» grafici)
   g3   terza riga di testo girata          a45  annotazione, o campo di un modulo, con numero interno 45
+Come si spostano, si girano e si copiano: mosse.py.
 """
 import re
 
 import colori
+from mosse import angoli as _angoli, cassa as _cassa, dentro as _dentro, inversa as _inversa, istanze, per as _per, scrivi as _scritta
 
 MASSIMO = 12_000_000            # comandi di una pagina, in byte: oltre (mappe enormi) ci vorrebbe troppo
 _PEZZI = re.compile(rb"""[\x00\t\n\x0c\r ]+|%[^\r\n]*|(?P<num>[+-]?(?:\d+\.?\d*|\.\d+)(?=[\x00\t\n\x0c\r ()<>\[\]{}/%]|$))|/(?P<nome>[^\x00\t\n\x0c\r ()<>\[\]{}/%]*)
@@ -62,17 +64,6 @@ def _comandi(dati):
                 i = f.end()
             yield op, arg, da, i
             arg, inizio = [], None
-
-
-def _per(m, n):
-    """Trasformazione m seguita da n."""
-    return (m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3],
-            m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5])
-
-
-def _cassa(m, punti):
-    x, y = [m[0] * a + m[2] * b + m[4] for a, b in punti], [m[1] * a + m[3] * b + m[5] for a, b in punti]
-    return (min(x), min(y), max(x), max(y))
 
 
 def _taglia(a, b):
@@ -148,10 +139,10 @@ class _Risorse:
         self.nuovi[f"Anon{xref}"] = xref
         return b"Anon%d" % xref
 
-    def motivo(self, nome, dx, dy):
+    def motivo(self, nome, mossa):
         """Una sfumatura usata come colore resta ferma mentre la forma si sposta: ne serve una copia spostata anche lei."""
         if self.posto is None:
-            return self.sopra.motivo(nome, dx, dy) if self.sopra else None
+            return self.sopra.motivo(nome, mossa) if self.sopra else None
         x = self.oggetto(nome, "Pattern")
         if not x:
             return None
@@ -159,7 +150,7 @@ class _Risorse:
         self.doc.update_object(y, "<<>>")
         self.doc.xref_copy(x, y)
         m = _numeri(self.doc.xref_get_key(x, "Matrix")[1], 6) or (1, 0, 0, 1, 0, 0)
-        self.doc.xref_set_key(y, "Matrix", "[%.6f %.6f %.6f %.6f %.4f %.4f]" % _per(m, (1, 0, 0, 1, dx, dy)))
+        self.doc.xref_set_key(y, "Matrix", "[%.6f %.6f %.6f %.6f %.4f %.4f]" % _per(m, mossa))
         self.motivi[f"AnonP{y}"] = y
         return b"AnonP%d" % y
 
@@ -199,50 +190,43 @@ _POSTO = {b"BT", b"ET", b"Tm", b"Td", b"TD", b"T*", b"'", b'"', b"cm", b"q", b"Q
 _DUE_NUMERI = re.compile(rb"\s*[^\s(<]+\s+[^\s(<]+\s*")
 
 
-def _verso(m, quanto):
-    """Lo spostamento sul foglio, con le misure in uso dentro la trasformazione m."""
-    i = _inversa(m)
-    return quanto[0] * i[0] + quanto[1] * i[2], quanto[0] * i[1] + quanto[1] * i[3]
-
-
-def _inversa(m):
-    d = m[0] * m[3] - m[1] * m[2]
-    if abs(d) < 1e-12:
-        raise ValueError
-    a, b, c, e = m[3] / d, -m[1] / d, -m[2] / d, m[0] / d
-    return (a, b, c, e, -(m[4] * a + m[5] * c), -(m[4] * b + m[5] * e))
-
-
 class _Lettore:
     def __init__(self, doc, via=(), mossi=None, corse_mosse=None, corse_via=()):
         self.doc, self.via, self.trovati = doc, set(via), []
         self.mossi, self.arrivi = mossi or {}, []
         # corsa = un pezzo di testo scritto di seguito: (punto di partenza, direzione, altezza delle lettere)
         self.foglio = None
+        self.davanti, self.dietro = [], []                 # quello che va davanti e dietro a tutto: un elenco per ogni modulo aperto
         self.corse, self.corse_mosse, self.corse_via = [], corse_mosse or {}, set(corse_via)
         self.tinte = []                                    # per ogni corsa i colori che usa (colori.py)
 
-    def _sposta(self, m, quanto, livelli, comandi, adesso=None):
-        """Lo stesso oggetto un po' piu' in la', allo stesso livello di prima: esce dai ritagli in corso, si disegna, e rimette tutto."""
-        dx, dy = _verso(m, quanto)
-        stato = b" ".join(x[1] for livello in livelli for x in livello if x[0] == "s")
-        return (b" " + b"Q " * len(livelli) + b"q " + stato + b" 1 0 0 1 %.4f %.4f cm " % (dx, dy) + comandi + b" Q "
-                + self._riapri(adesso or livelli))
+    def _ridisegna(self, base, istanze, livelli, comandi, tagliato=False, adesso=None):
+        """Lo stesso oggetto in ogni posto dove deve stare. Allo stesso livello di prima esce dai ritagli in corso, si disegna e rimette
+        tutto; davanti o dietro a tutto va in fondo o in cima ai comandi (self.davanti, self.dietro).
+        Se un ritaglio lo tagliava («tagliato») si sposta anche quello, ma non i ritagli grandi quasi come il foglio."""
+        f, qui = self.foglio, b""
+        grande = .8 * (f[2] - f[0]) * (f[3] - f[1])
+        stato = b" ".join(x[1] for livello in livelli for x in livello
+                          if x[0] == "s" or tagliato and (x[2][2] - x[2][0]) * (x[2][3] - x[2][1]) < grande)
+        for mossa, piano in istanze:
+            locale = _dentro(base, mossa)
+            pezzo = b"q " + _scritta(locale) + b" cm " + stato + b" " + (comandi(locale) if callable(comandi) else comandi) + b" Q "
+            if piano:
+                (self.davanti if piano > 0 else self.dietro)[-1].append(pezzo)
+            else:
+                qui += pezzo
+        return b" " + b"Q " * len(livelli) + qui + self._riapri(adesso or livelli) if qui else b" "
 
     @staticmethod
     def _riapri(livelli):
         return b" ".join(b"q " + b" ".join(x[1] for x in livello) for livello in livelli) + b" "
 
-    def _sposta_sfumatura(self, base, quanto, livelli, comandi, foglio):
-        """Una sfumatura riempie il ritaglio in corso: si spostano insieme (non i ritagli grandi quasi come il foglio)."""
-        grande = .8 * (foglio[2] - foglio[0]) * (foglio[3] - foglio[1])
-        tutto = b" ".join(x[1] for livello in livelli for x in livello if x[0] == "s" or (x[2][2] - x[2][0]) * (x[2][3] - x[2][1]) < grande)
-        return (b" " + b"Q " * len(livelli) + b"q 1 0 0 1 %.4f %.4f cm " % _verso(base, quanto) + tutto + b" " + comandi + b" Q "
-                + self._riapri(livelli))
-
     def leggi(self, dati, risorse, m, clip, dentro=(), tinta=colori.NERO):
         """Aggiunge gli oggetti a self.trovati e restituisce i comandi senza quelli da togliere."""
-        base, foglio = m, self.foglio or clip
+        base = m
+        self.foglio = self.foglio or clip
+        self.davanti.append([])
+        self.dietro.append([])
         tm, tlm, scrive, corsa = None, None, [0.0, 1.0], None      # testo: dove si scrive, inizio riga, [interlinea, misura], corsa aperta
         motivi, pila_testo = {"tinta": tinta}, []                  # motivi: il colore di riempimento e di contorno, se e' una sfumatura
 
@@ -251,11 +235,12 @@ class _Lettore:
             if corsa and corsa["n"] in self.corse_via:
                 cambi.append((corsa["da"], corsa["fine"], b" " + b" ".join(corsa["stati"]) + b" "))
             elif corsa and corsa["n"] in self.corse_mosse:
-                quanto, r = self.corse_mosse[corsa["n"]]
-                testo = b"BT %.6f %.6f %.6f %.6f %.4f %.4f Tm " % corsa["tm"] + corsa["prima"] + dati[corsa["inizio"]:corsa["fine"]] + b" ET"
-                cambi.append((corsa["da"], corsa["fine"], b" ET" + self._sposta(m, quanto, corsa["livelli"], testo, livelli)
-                              + b"BT %.6f %.6f %.6f %.6f %.4f %.4f Tm " % tlm))
-                self.arrivi.append((r[0] + quanto[0], r[1] + quanto[1], r[2] + quanto[0], r[3] + quanto[1]))
+                quali, r = self.corse_mosse[corsa["n"]]
+                testo = b"BT " + _scritta(corsa["tm"]) + b" Tm " + corsa["prima"] + dati[corsa["inizio"]:corsa["fine"]] + b" ET"
+                nuovo = self._ridisegna(base, quali, corsa["livelli"], testo, adesso=livelli)
+                cambi.append((corsa["da"], corsa["fine"], b" ET" + nuovo + (b"" if nuovo.strip() else b" ".join(corsa["stati"]) + b" ")
+                              + b"BT " + _scritta(tlm) + b" Tm "))
+                self.arrivi += [_cassa(t, _angoli(r)) for t, _ in quali]
                 spostato = True
             corsa = None
         stato, pila = (m, clip, 1.0), []
@@ -290,7 +275,7 @@ class _Lettore:
                         stato = pila.pop()
                         scrive, motivi = pila_testo.pop()
                         livelli.pop()
-                    elif self.mossi:
+                    elif self.mossi or self.corse_mosse:
                         cambi.append((da, fine, b" "))       # una chiusura di troppo: i lettori la saltano
                 elif op == b"BT":
                     tm = tlm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
@@ -351,18 +336,23 @@ class _Lettore:
                         b = _cassa(m, punti)
                         k = spesso * max(abs(m[0] * m[3] - m[1] * m[2]) ** .5, .01) / 2 if op in _TRATTO else 0
                         cornice = op not in _PIENO and solo_re and angoli == 1
-                        esito = self._nuovo("d", _taglia((b[0] - k, b[1] - k, b[2] + k, b[3] + k), clip), cornice)
-                        if esito is True:
+                        intero = (b[0] - k, b[1] - k, b[2] + k, b[3] + k)
+                        visto = _taglia(intero, clip)
+                        esito = self._nuovo("d", visto, cornice)
+                        if esito == []:
                             cambi.append((da, fine, b" n "))
                         elif esito:
                             forma = re.sub(rb"\sW\*?\s*$", b" ", dati[inizio:da]) if taglia else dati[inizio:da]
                             resta = dati[inizio:da] + b" n " if taglia else b""
-                            tinte = b""
-                            for riempi, chi, spazio, comando in ((True, _PIENO, b"cs", b"scn"), (False, _TRATTO, b"CS", b"SCN")):
-                                nuovo = risorse.motivo(motivi[riempi], *_verso(base, esito)) if op in chi and motivi.get(riempi) else None
-                                if nuovo:
-                                    tinte += b"/Pattern " + spazio + b" /" + nuovo + b" " + comando + b" "
-                            cambi.append((inizio, fine, self._sposta(m, esito, livelli, tinte + forma + b" " + op) + resta))
+
+                            def disegna(mossa, op=op, forma=forma):
+                                tinte = b""
+                                for riempi, chi, spazio, comando in ((True, _PIENO, b"cs", b"scn"), (False, _TRATTO, b"CS", b"SCN")):
+                                    nuovo = risorse.motivo(motivi[riempi], mossa) if op in chi and motivi.get(riempi) else None
+                                    if nuovo:
+                                        tinte += b"/Pattern " + spazio + b" /" + nuovo + b" " + comando + b" "
+                                return tinte + forma + b" " + op
+                            cambi.append((inizio, fine, self._ridisegna(base, esito, livelli, disegna, _diversi(intero, visto)) + resta))
                             spostato = True
                     if taglia and punti:
                         stato = (m, _taglia(clip, _cassa(m, punti)), spesso)
@@ -370,31 +360,29 @@ class _Lettore:
                     punti, angoli, solo_re, taglia, inizio = [], 0, True, False, None
                 elif op == b"sh":
                     esito = self._nuovo("s", clip)
-                    if esito is True:
-                        cambi.append((da, fine, b" "))
-                    elif esito:
-                        cambi.append((da, fine, self._sposta_sfumatura(base, esito, livelli, dati[da:fine], foglio)))
-                        spostato = True
+                    if esito is not None:
+                        cambi.append((da, fine, self._ridisegna(base, esito, livelli, dati[da:fine], True)))
+                        spostato = spostato or bool(esito)
                 elif op == b"BI":
                     inizio_bi = da
                 elif op == b"ID":
-                    esito = self._nuovo("i", _taglia(_cassa(m, _QUADRATO), clip))
-                    if esito is True:
-                        cambi.append((inizio_bi, fine, b" "))
-                    elif esito:
-                        cambi.append((inizio_bi, fine, self._sposta(m, esito, livelli, dati[inizio_bi:fine])))
-                        spostato = True
+                    intero = _cassa(m, _QUADRATO)
+                    visto = _taglia(intero, clip)
+                    esito = self._nuovo("i", visto)
+                    if esito is not None:
+                        cambi.append((inizio_bi, fine, self._ridisegna(base, esito, livelli, dati[inizio_bi:fine], _diversi(intero, visto))))
+                        spostato = spostato or bool(esito)
                 elif op == b"Do" and a and isinstance(a[-1], bytes):
                     x = risorse.oggetto(a[-1])
                     tipo = self.doc.xref_get_key(x, "Subtype")[1] if x else ""
                     if tipo == "/Image":
-                        esito = self._nuovo("i", _taglia(_cassa(m, _QUADRATO), clip))
-                        risorse.segna(a[-1], esito is True)
-                        if esito is True:
-                            cambi.append((da, fine, b" "))
-                        elif esito:
-                            cambi.append((da, fine, self._sposta(m, esito, livelli, dati[da:fine])))
-                            spostato = True
+                        intero = _cassa(m, _QUADRATO)
+                        visto = _taglia(intero, clip)
+                        esito = self._nuovo("i", visto)
+                        risorse.segna(a[-1], esito == [])
+                        if esito is not None:
+                            cambi.append((da, fine, self._ridisegna(base, esito, livelli, dati[da:fine], _diversi(intero, visto))))
+                            spostato = spostato or bool(esito)
                     elif tipo == "/Form" and x not in dentro and len(dentro) < 12:
                         mio = _numeri(self.doc.xref_get_key(x, "Matrix")[1], 6) or (1, 0, 0, 1, 0, 0)
                         cassa = _numeri(self.doc.xref_get_key(x, "BBox")[1], 4)
@@ -416,6 +404,7 @@ class _Lettore:
                             cambi.append((da, fine, b" /" + risorse.aggiungi(y) + b" Do "))
             except (TypeError, IndexError, ValueError):      # comando rovinato: i lettori PDF lo saltano
                 continue
+        davanti, dietro = b"".join(self.davanti.pop()), b"".join(self.dietro.pop())
         if not cambi:
             return dati
         pezzi, i = [], 0
@@ -423,17 +412,22 @@ class _Lettore:
             pezzi += [dati[i:da], nuovo]
             i = fine
         nuovi = b"".join(pezzi) + dati[i:]
-        return b"q " + nuovi + b" Q" * len(livelli) if spostato else nuovi
+        return dietro + b"q " + nuovi + b" Q" * len(livelli) + b" " + davanti if spostato else nuovi
 
     def _nuovo(self, tipo, r, cornice=False):
+        """Che fare dell'oggetto appena trovato: None = resta com'e', [] = tolto, altrimenti i posti in cui disegnarlo (mosse.istanze)."""
         n = len(self.trovati)
         self.trovati.append((tipo, r, cornice))
         if n in self.via:
-            return True
-        quanto = self.mossi.get(n)
-        if quanto:
-            self.arrivi.append((r[0] + quanto[0], r[1] + quanto[1], r[2] + quanto[0], r[3] + quanto[1]))
-        return quanto
+            return []
+        quali = self.mossi.get(n)
+        self.arrivi += [_cassa(t, _angoli(r)) for t, _ in quali or []]
+        return quali
+
+
+def _diversi(a, b):
+    """Il ritaglio nasconde una parte dell'oggetto?"""
+    return any(abs(x - y) > .5 for x, y in zip(a, b))
 
 
 def _curva(p, v, op):
@@ -558,9 +552,10 @@ def _gruppi(linee, corse):
     return list(out.values())
 
 
-def testi_mossi(p, mossi, righe):
-    """Le righe di testo da spostare (g girate, r dritte) come sono adesso: [(linee, {numero: spostamento})] per sposta_testi."""
-    mossi, out = _spostamenti(mossi), []
+def testi_mossi(p, mossi, righe, via=()):
+    """Le righe di testo da spostare (g girate, r dritte) come sono adesso: [(linee, {numero: istanze})] per sposta_testi."""
+    out = []
+    mossi = istanze(mossi, via)
     for tipo, linee in (("g", lambda: _girate(p)), ("r", lambda: _dritte(righe))):
         quali = {int(k[1:]): v for k, v in mossi.items() if k[0] == tipo}
         if quali:
@@ -649,33 +644,28 @@ def immagini(p, riquadri):
     return out
 
 
-def _spostamenti(mossi):
-    out = {}
-    for k, v in (mossi or {}).items():
-        dx, dy = float(v[0]), float(v[1])
-        if re.fullmatch(r"[dgar]\d{1,9}", str(k)) and abs(dx) < 1e5 and abs(dy) < 1e5 and (dx or dy):
-            out[str(k)] = (dx, dy)
-    return out
-
-
-def _sposta_nota(p, a, dx, dy):
-    """Cambia solo i numeri della posizione: l'aspetto dell'annotazione resta quello che era."""
-    m = ~p.transformation_matrix
-    dx, dy = dx * m.a + dy * m.c, dx * m.b + dy * m.d
+def _sposta_nota(p, a, mossa):
+    """Cambia solo i numeri della posizione e della misura: l'aspetto dell'annotazione resta quello che era. Non si gira."""
+    t = _dentro(tuple(p.transformation_matrix), (mossa[0], 0, 0, mossa[3], mossa[4], mossa[5]))
     for chiave in ("Rect", "QuadPoints", "InkList", "L", "Vertices", "CL"):
-        t, v = p.parent.xref_get_key(a.xref, chiave)
-        if t == "array":
+        tipo, v = p.parent.xref_get_key(a.xref, chiave)
+        if tipo == "array":
             giro = iter(range(10 ** 7))
-            p.parent.xref_set_key(a.xref, chiave, re.sub(r"[+-]?(?:\d+\.?\d*|\.\d+)", lambda x: "%.3f" % (float(x[0]) + (dy if next(giro) % 2 else dx)), v))
+
+            def nuovo(x):
+                k = next(giro) % 2
+                return "%.3f" % (float(x[0]) * t[3 * k] + t[4 + k])
+            p.parent.xref_set_key(a.xref, chiave, re.sub(r"[+-]?(?:\d+\.?\d*|\.\d+)", nuovo, v))
 
 
 def togli(p, codici, mossi=None):
-    """Toglie dal file gli oggetti indicati, sposta disegni e annotazioni in «mossi» ({codice: [dx, dy]}), e nient'altro.
+    """Toglie dal file gli oggetti indicati, sposta e copia disegni e annotazioni in «mossi» (mosse.py), e nient'altro.
     I testi (g, r) li sposta sposta_testi. Restituisce la pagina (riletta)."""
     import fogli
     import pymupdf
     codici = {str(c) for c in codici if re.fullmatch(r"[dga]\d{1,9}", str(c))}
-    mossi = {k: v for k, v in _spostamenti(mossi).items() if k not in codici}
+    mossi = istanze(mossi, codici)
+    codici -= {k for k in codici if k in mossi}              # l'originale se ne va, ma restano le sue copie
     if not codici and not mossi:
         return p
     numeri = lambda k: {int(c[1:]) for c in codici if c[0] == k}
@@ -698,7 +688,7 @@ def togli(p, codici, mossi=None):
     if da_spostare:
         for a in _annotazioni(p) + list(p.widgets() or []):
             if a.xref in da_spostare:
-                _sposta_nota(p, a, *da_spostare[a.xref])
+                _sposta_nota(p, a, da_spostare[a.xref][0][0])
         p = doc.reload_page(p)
     for x in [a.xref for a in _annotazioni(p) if a.xref in note]:
         for a in _annotazioni(p):

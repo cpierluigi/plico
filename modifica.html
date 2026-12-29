@@ -175,7 +175,7 @@
   .ogg.fuori {outline:2px solid #D11A2A}
   .ogg img {width:100%;height:100%;display:block;pointer-events:none}
   .ogg.evidenzia {mix-blend-mode:multiply}
-  :is(.ogg.immagine,.filigrana).dietro {mix-blend-mode:multiply}
+  :is(.ogg,.filigrana).dietro {mix-blend-mode:multiply}
   .ogg.cancella {box-shadow:inset 0 0 0 1px #c9cede}
   .ogg .maniglia {position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#007d74;border:2px solid #fff;border-radius:50%;cursor:nwse-resize}
   .ogg.testo .maniglia {cursor:ew-resize}
@@ -235,6 +235,17 @@
   .rettangolo {z-index:18}
   .rettangolo.dentro {border:1.5px solid #2463eb;background:#2463eb22}
   .rettangolo.tocca {border:1.5px dashed #0b9a66;background:#0b9a6622}
+  .ogg .gira, .telaio .gira {position:absolute;left:50%;top:-26px;width:14px;height:14px;margin-left:-7px;background:#fff;border:3px solid #007d74;border-radius:50%;cursor:grab;pointer-events:auto;box-sizing:border-box}
+  :is(.ogg,.telaio) .gira::after {content:"";position:absolute;left:50%;top:11px;height:12px;border-left:1.5px solid #007d74}
+  .telaio {position:absolute;border:1.5px solid #007d74;box-sizing:border-box;pointer-events:none;z-index:8}
+  .telaio .maniglia {position:absolute;right:-8px;bottom:-8px;width:14px;height:14px;background:#007d74;border:2px solid #fff;border-radius:50%;cursor:nwse-resize;pointer-events:auto}
+  .gira.sotto {top:auto !important;bottom:-26px}
+  .gira.sotto::after {top:auto !important;bottom:11px}
+  .telaio b {position:absolute;right:0;top:-26px;padding:1px 7px;border-radius:6px;background:#007d74;color:#fff;font:600 12px "Segoe UI",sans-serif}
+  .scelte button[data-ico] {display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  #pannello .scelte.tre {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  #pannello .scelte.tre button {min-width:0;padding-inline:6px;font-size:.86rem}
+  #pannello .scelte.due {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
   .segni {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:7}
   .segni path {vector-effect:non-scaling-stroke}
   .segni .preso {fill:#2463eb2b;stroke:#2463eb;stroke-width:1.5}
@@ -253,6 +264,7 @@
   #ce_nota:empty {display:none}
   #lavoro {position:relative}
   #p_gruppo .scelte {display:flex;gap:8px;margin-top:12px}
+  #pannello #gr_allinea {display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
   @media(max-width:1100px){#guida{display:none}}
   @media(max-width:750px){.editor #strumenti{padding:5px;gap:7px}.editor #barra{max-height:22vh}.editor #pannello{max-height:45%;top:auto;bottom:0;width:100%;max-width:none}}
   /* Icone: tutte dello stesso tratto. Le scritte spariscono da sole quando la barra non ci sta. */
@@ -635,8 +647,12 @@ document.getElementById("spegni").onclick = async () => {
         <h2 id="gr_titolo"></h2>
         <p id="gr_cosa" class="piccolo"></p>
         <p class="piccolo">Maiusc + clic aggiunge o toglie un oggetto. Quello che elimini sparisce davvero dal file. Per rimetterlo: Ctrl + Z.</p>
-        <p class="piccolo">Trascinali per spostarli insieme, o usa le frecce della tastiera.</p>
+        <p class="piccolo">Trascinali per spostarli insieme, o usa le frecce della tastiera. Il pallino nell'angolo ingrandisce, quello in alto ruota.</p>
         <div class="allinea scelte" id="gr_allinea" role="group" aria-label="Allinea gli oggetti"><button data-allinea="s" title="Allinea a sinistra" aria-label="Allinea a sinistra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18M8 7h12v3H8zM8 14h7v3H8z"/></svg></button><button data-allinea="c" title="Centra in orizzontale" aria-label="Centra in orizzontale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14v3H5zM8 14h8v3H8z"/></svg></button><button data-allinea="d" title="Allinea a destra" aria-label="Allinea a destra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v18M4 7h12v3H4zM9 14h7v3H9z"/></svg></button><button data-allinea="a" title="Allinea in alto" aria-label="Allinea in alto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M7 8v12h3V8zM14 8v7h3V8z"/></svg></button><button data-allinea="m" title="Centra in verticale" aria-label="Centra in verticale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 5v14h3V5zM14 8v8h3V8z"/></svg></button><button data-allinea="b" title="Allinea in basso" aria-label="Allinea in basso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M7 4v12h3V4zM14 9v7h3V9z"/></svg></button></div>
+        <div class="scelte due"><button data-distribuisci="0" title="Stesso spazio fra gli oggetti, da sinistra a destra (almeno 3)">Spazi uguali ↔</button><button data-distribuisci="1" title="Stesso spazio fra gli oggetti, dall'alto in basso (almeno 3)">Spazi uguali ↕</button></div>
+        <div class="scelte tre" id="gr_misura" role="group" aria-label="Misura"><button data-scala="0.9" title="Riduci del 10%">Riduci</button><button data-scala="1.1111" title="Ingrandisci del 10%">Ingrandisci</button><button data-gira="90" data-ico="destra" title="Ruota di 90 gradi">+90°</button></div>
+        <div class="scelte tre" id="gr_piano" role="group" aria-label="Ordine"><button data-piano="1" data-ico="davanti" title="Porta in primo piano, sopra a tutto">Davanti</button><button data-piano="-1" data-ico="dietro" title="Porta in fondo, sotto a tutto">Dietro</button><button data-duplica data-ico="duplica" title="Duplica · Ctrl + D">Duplica</button></div>
+        <div class="scelte" id="gr_foto"><button data-sostituisci>Sostituisci l'immagine…</button></div>
         <div class="scelte"><button id="gr_elimina">🗑 Elimina</button><button id="gr_niente">Deseleziona</button></div>
       </div>
 
@@ -692,6 +708,9 @@ document.getElementById("spegni").onclick = async () => {
             <button data-posto="0,1" aria-label="A sinistra">←</button><button data-posto="1,1" aria-label="Al centro">•</button><button data-posto="2,1" aria-label="A destra">→</button>
             <button data-posto="0,2" aria-label="In basso a sinistra">↙</button><button data-posto="1,2" aria-label="In basso al centro">↓</button><button data-posto="2,2" aria-label="In basso a destra">↘</button></div></div>
         <div id="g_ripeti"><label for="o_ripeti">Su quali pagine</label><select id="o_ripeti"><option value="">Solo in questa</option><option value="tutte">In tutte</option><option value="dopo">Da questa in poi</option></select></div>
+        <div id="g_foto" class="scelte" style="margin-top:12px"><button data-sostituisci>Sostituisci l'immagine…</button></div>
+        <div id="g_giro"><div><label for="o_giro">Rotazione (gradi)</label><input type="number" id="o_giro" step="1"></div><div class="scelte due"><button data-gira="-90" data-ico="sinistra" title="Ruota a sinistra di 90 gradi">-90°</button><button data-gira="90" data-ico="destra" title="Ruota a destra di 90 gradi">+90°</button></div></div>
+        <div id="g_piano" class="scelte tre" role="group" aria-label="Ordine"><button data-piano="1" data-ico="davanti" title="Porta in primo piano, sopra a tutto">Davanti</button><button data-piano="-1" data-ico="dietro" title="Porta in fondo, sotto a tutto">Dietro</button><button data-duplica data-ico="duplica" title="Duplica · Ctrl + D">Duplica</button></div>
         <div class="scelte" style="margin-top:14px"><button id="p_elimina">🗑 Elimina</button> <button id="p_originale">Rimetti com'era</button></div>
       </div>
 
@@ -844,7 +863,8 @@ async function carica(f){
 function monta(r,f){
     chiudiCerca();gruppo.clear();disegni.clear();letto=false;impostaModo(null);doc=r;ordine=r.pagine.map((_,i)=>i);ritagli={};proprieta=null;pdfAttuale=null;doc.base=r.pagine.length;doc.viene={};miniScelte.clear();oggetti=[];filigrana=null;scelto=null;pannelloFiligrana=false;scrivendo=null;storia=[];futuro=[];
     pdfDiPartenza=passwordPDF.aperto(f);           // se aveva una password, da qui in poi quello aperto
-    ultimo=salvato=statoIniziale=fotografa();
+    const riprese=rimettiAggiunte(r.ripresi);delete r.ripresi;
+    ultimo=salvato=statoIniziale=fotografa();if(riprese)Object.assign(doc,{ripreso:statoIniziale,intero:pdfDiPartenza});
     if(!document.body.classList.contains("editor")){
       const n=document.createElement("b");n.id="nomefile";
       $("info-pdf").prepend(n);$("info-pdf").insertBefore($("esito"),$("altro-pdf"));$("info-pdf").hidden=false;document.body.classList.add("editor");
@@ -853,7 +873,7 @@ function monta(r,f){
     const foto=doc.pagine.flatMap((p,i)=>p.scansione?[i+1]:[]);
     avviso(doc.firmato||foto.length?"avviso":"ok",doc.firmato?"⚠️ Questo PDF ha una firma digitale: se lo modifichi, la firma non sarà più valida."
       :foto.length?`📷 ${foto.length===doc.pagine.length?"Questo PDF è una scansione":"Pagine scansionate: "+foto.slice(0,12).join(", ")+(foto.length>12?"…":"")}: lì il testo è una foto. Usa «Cancella» per toglierlo e «Testo» per riscriverlo.`+(daLeggere().length?' Per vederlo in risalto, cercarlo e copiarlo: <button id="leggiOra" class="secondario">Leggi il testo</button>':' Per copiarlo: <button id="lenteOra" class="secondario">Seleziona il testo</button>')
-      :"✅ Clicca su una scritta per cambiarla.");
+      :riprese?`✅ Quello che avevi aggiunto con Plico si può ancora spostare e cambiare (${riprese===1?"1 oggetto":riprese+" oggetti"}).`:"✅ Clicca su una scritta per cambiarla.");
     $("btnLeggi").hidden=!daLeggere().length;$("btnLente").hidden=!haLetto();if($("leggiOra"))$("leggiOra").onclick=rendiRicercabile;if($("lenteOra"))$("lenteOra").onclick=()=>impostaModo("lente");requestAnimationFrame(stringi);aspettoPDF.riepilogo(doc,$("p_vuoto"),true);aspettoPDF.tavolozza(doc,$("t_colore"));
     preparaCaratteri();impostaModo(null);$("zoom").value=innerWidth>550+1.25*Math.max(...doc.pagine.map(p=>p.w))?"1.25":"larghezza";area.scrollTop=0;misura(true);mostraMini(ordine.length>1&&innerWidth>1150);pannello();
 }
@@ -865,6 +885,7 @@ const impronta=c=>JSON.stringify([c.testo.trimEnd(),c.stili,c.tratti,c.capo,c.al
 const originale=c=>doc.pagine[c.pagina][c.tipo==="riga"?"righe":"figure"][c.indice];
 const linkVero=c=>c.originale==null?null:(doc.pagine[c.pagina].link||[]).find(l=>l.x===c.originale);
 function cambiato(c){                              // una riga o una foto solo selezionata non e' una modifica
+  if(["riga","figura","paragrafo"].includes(c.tipo)&&(c.giro||c.dietro||c.sopra||c.copia))return true;
   if(c.tipo==="riga"){const o=originale(c);return CAMPI_RIGA.some(k=>c[k]!==(k==="base"&&c.da?o.base+c.da[1]:o[k]))}
   if(c.tipo==="paragrafo")return c.par===null||impronta(c)!==impronta(paragrafoVero(c));
   if(c.tipo==="figura"){const o=originale(c);return !!c.via||c.rect.some((v,i)=>Math.abs(v-o.rect[i])>.01)}
@@ -891,7 +912,7 @@ function torna(da,a){
 $("annulla").onclick=()=>torna(storia,futuro);$("ripristina").onclick=()=>torna(futuro,storia);
 function bottoni(){
   $("annulla").disabled=!storia.length;$("ripristina").disabled=!futuro.length;
-  const c=trova(scelto);$("elimina").disabled=!c&&!gruppo.size;$("duplica").disabled=!c||c.tipo==="figura"||!!c.altro;
+  const c=trova(scelto);$("elimina").disabled=!c&&!gruppo.size;$("duplica").disabled=!gruppo.size&&(!c||!!c.altro||bloccata(c));
 }
 addEventListener("beforeunload",e=>{if(doc&&daSalvare()){e.preventDefault();e.returnValue=""}});
 
@@ -1125,7 +1146,7 @@ function tolti(n){
   const miei=oggetti.filter(c=>c.pagina===n),prese=righePrese(n);
   return {righe:miei.flatMap(c=>c.tipo==="riga"?[c.indice]:c.tipo==="paragrafo"?c.indici:[]).sort((a,b)=>a-b),
     mossi:Object.fromEntries(miei.filter(c=>c.tipo==="disegni").flatMap(c=>Object.entries(c.mossi)).filter(([k])=>k[0]!=="r"||!prese.has(+k.slice(1)))),
-    figure:miei.filter(c=>c.tipo==="figura"&&(c.via||originale(c).sposta)).map(c=>c.indice).sort((a,b)=>a-b),
+    figure:miei.filter(c=>c.tipo==="figura"&&!c.copia&&(c.via||originale(c).sposta)).map(c=>c.indice).sort((a,b)=>a-b),
     codici:miei.filter(c=>c.tipo==="disegni").flatMap(c=>c.codici).sort()};
 }
 const firmaTolti=(n,t=tolti(n))=>n+":"+t.righe+"|"+t.figure+"|"+t.codici+"|"+JSON.stringify(t.mossi);
@@ -1151,14 +1172,14 @@ function riempi(n){
     foglio=document.createElement("img");foglio.className="foglio";foglio.alt="";strato=document.createElement("div");strato.className="strato";el.replaceChildren(foglio,strato);if(taglio?.n===n)mostraTaglio();
   }
   metti_sfondo(n);prendiDisegni(n);
-  const P=doc.pagine[n],pezzi=[],presi=new Set(oggetti.filter(c=>c.pagina===n&&c.indice!==undefined).map(c=>c.tipo+c.indice));
+  const P=doc.pagine[n],pezzi=[],presi=new Set(oggetti.filter(c=>c.pagina===n&&c.indice!==undefined&&!c.copia).map(c=>c.tipo+c.indice));
   const zona=(tipo,i,r,titolo)=>{const d=document.createElement("div");d.className="zona "+tipo;d.dataset.tipo=tipo;d.dataset.i=i;d.title=titolo;posa(d,r);pezzi.push(d)};
   const liberi=paragrafiLiberi(n),dentro=new Set(liberi.flatMap(k=>P.paragrafi[k].indici)),righe=righePrese(n);
   for(const l of linkLiberi(n)){const d=document.createElement("div");d.className="linkqui";posa(d,l.rect);pezzi.push(d)}
   P.figure.forEach((f,i)=>{if(!f.fondo&&f.sposta&&!presi.has("figura"+i))zona("figura",i,f.rect,"Clicca per spostare o togliere l'immagine")});
   for(const k of liberi)zona("paragrafo",k,rettP(n,k),"Clicca per cambiare il testo del paragrafo");
   P.righe.forEach((r,i)=>{if(!righe.has(i)&&!dentro.has(i))zona("riga",i,rettR(n,i),"Clicca per cambiare il testo")});
-  for(const c of oggetti){
+  for(const c of inOrdine()){
     if(c.pagina===n)pezzi.push(elemento(c,n));
     else if(c.ripeti==="tutte"||(c.ripeti==="dopo"&&posto(n)>posto(c.pagina)))pezzi.push(elemento(c,n,true));
   }
@@ -1169,6 +1190,7 @@ function riempi(n){
   if(modo==="lente")mostraLente(n);
   segna(n);aggiornaMini();
 }
+const inOrdine=()=>{const g=c=>c.dietro?0:c.tipo==="figura"&&!c.sopra?1:2;return oggetti.toSorted((a,b)=>g(a)-g(b))};      // come li disegna il programma
 function posa(e,r){e.style.left=r[0]*scala+"px";e.style.top=r[1]*scala+"px";e.style.width=(r[2]-r[0])*scala+"px";e.style.height=(r[3]-r[1])*scala+"px"}
 const suAltra=(r,n,c)=>suCassa(r,cassa(c.pagina),cassa(n));
 function suCassa(r,A,B){                           // stessa regola del PDF: resta vicino allo stesso bordo della parte che si vede
@@ -1218,7 +1240,7 @@ function elemento(c,n,fantasma=false){
   if(c.via||((c.tipo==="riga"||c.tipo==="paragrafo")&&!c.testo.trim()&&scrivendo!==c.uid))return null;
   const e=document.createElement("div");e.className="ogg "+c.tipo+(c.uid===scelto&&!fantasma?" scelto":"")+(fantasma?" fantasma":"");
   if(!fantasma)e.dataset.uid=c.uid;
-  posa(e,fantasma?suAltra(c.rect,n,c):rettangoloDi(c));
+  posa(e,fantasma?suAltra(c.rect,n,c):rettangoloDi(c));giraCSS(e,c,rettangoloDi(c));if(c.dietro)e.classList.add("dietro");
   if(c.tipo==="riga"||c.tipo==="testo"){
     const righe=c.tipo==="riga"?[c.testo]:c.righe;testoCSS(e,c);
     if(c.tipo==="riga"){e.style.wordSpacing=spazioExtra(c)*scala+"px";if(rettangoloDi(c)[2]>doc.pagine[c.pagina].w)e.classList.add("fuori")}
@@ -1231,7 +1253,7 @@ function elemento(c,n,fantasma=false){
   }else if(c.tipo==="immagine"||c.tipo==="figura"){
     const src=c.tipo==="immagine"?immagini[c.immagine].src:figure.get(doc.id+":"+c.pagina+":"+c.indice);
     if(src){const i=document.createElement("img");i.src=src;i.alt="";i.draggable=false;e.append(i)}
-    if(c.tipo==="immagine"){e.firstChild.style.opacity=c.opacita/100;if(c.dietro)e.classList.add("dietro")}
+    if(c.tipo==="immagine"){e.firstChild.style.opacity=c.opacita/100}
   }else if(c.tipo==="evidenzia")e.style.background=c.colore;
   else if(c.tipo==="linea"){
     e.append(disegnoLinea(c));
@@ -1245,6 +1267,7 @@ function elemento(c,n,fantasma=false){
   else if(c.tipo==="tratto")e.append(disegnoTratto(c));
   else if(c.tipo==="cancella")e.style.background=c.colore;
   if(c.uid===scelto&&!fantasma&&c.tipo!=="riga"&&c.tipo!=="nota"&&!(c.tipo==="figura"&&!originale(c).sposta)){const m=document.createElement("i");m.className="maniglia";e.append(m)}
+  if(c.uid===scelto&&!fantasma&&conGiro(c)&&!bloccata(c))e.append(manigliaGiro(ingombro(c)[1]));
   return e;
 }
 const figure=new Map();
@@ -1317,6 +1340,7 @@ $("i_cambia").onclick=()=>{destinazione="cambia";$("fileImmagine").click()};
 $("fileImmagine").onchange=async e=>{
   const f=[...e.target.files];e.target.value="";if(!f.length)return;
   if(destinazione==="nuova"){aggiungiImmagini(f,puntoImmagine);return}
+  if(destinazione==="sostituisci"){const id=await leggiImmagine(f[0]);if(id)sostituisciImmagine(id);return}
   const c=trova(scelto),id=await (destinazione==="cambia"&&c?.firma?leggiFirma:leggiImmagine)(f[0]);if(!id)return;
   if(destinazione==="filigrana")cambiaFiligrana(x=>{x.tipo="immagine";x.immagine=id});
   else if(c?.tipo==="immagine"){c.immagine=id;proporziona(c,c.rect[2]-c.rect[0]);fatto(c)}
@@ -1515,13 +1539,13 @@ async function prendiDisegni(n){
 }
 const chiave=o=>o.n+":"+o.k+":"+o.i;
 function tutti(n){                                 // tutto quello che si puo' scegliere in una pagina, dal basso verso l'alto
-  const P=doc.pagine[n],via=new Set(tolti(n).codici),presi=new Set(oggetti.filter(c=>c.pagina===n&&c.indice!==undefined).map(c=>c.tipo+c.indice));
-  const mossi=mossiDi(n),liberi=paragrafiLiberi(n),dentro=new Set(liberi.flatMap(k=>P.paragrafi[k].indici)),prese=righePrese(n);
-  return [...(disegni.get(doc.id+":"+n)||[]).filter(d=>!via.has(d[0])&&d[5]%10!==7).map(d=>({n,k:"dis",i:d[0],r:d.slice(1,5).map((v,i)=>v+(mossi[d[0]]?.[i%2]||0)),che:d[5]})),
+  const P=doc.pagine[n],presi=new Set(oggetti.filter(c=>c.pagina===n&&c.indice!==undefined&&!c.copia).map(c=>c.tipo+c.indice));
+  const liberi=paragrafiLiberi(n),dentro=new Set(liberi.flatMap(k=>P.paragrafi[k].indici)),prese=righePrese(n);
+  return [...disegniQui(n),
     ...P.figure.flatMap((f,i)=>f.fondo||!f.sposta||presi.has("figura"+i)?[]:[{n,k:"figura",i,r:f.rect}]),
     ...liberi.map(k=>({n,k:"paragrafo",i:k,r:rettP(n,k)})),
     ...P.righe.flatMap((f,i)=>prese.has(i)||dentro.has(i)?[]:[{n,k:"riga",i,r:rettR(n,i)}]),
-    ...oggetti.filter(c=>c.pagina===n&&!c.via&&!((c.tipo==="riga"||c.tipo==="paragrafo")&&!c.testo.trim())).map(c=>({n,k:"ogg",i:c.uid,r:rettangoloDi(c)}))];
+    ...oggetti.filter(c=>c.pagina===n&&!c.via&&!((c.tipo==="riga"||c.tipo==="paragrafo")&&!c.testo.trim())).map(c=>({n,k:"ogg",i:c.uid,r:ingombro(c)}))];
 }
 function sotto(n,x,y,solo,fondi){                  // la cosa piu' piccola sotto il mouse: cosi' una linea si prende anche dentro un riquadro
   const m=4/scala;let v=null,area=1e18;
@@ -1540,7 +1564,7 @@ function nelRiquadro(n,r,tocca){
   });
 }
 function prendiGruppo(cose,aggiungi){
-  const prima=[...gruppo.values()],c=trova(scelto);if(aggiungi&&c&&!c.via)prima.push({n:c.pagina,k:"ogg",i:c.uid,r:rettangoloDi(c)});
+  const prima=[...gruppo.values()],c=trova(scelto);if(aggiungi&&c&&!c.via)prima.push({n:c.pagina,k:"ogg",i:c.uid,r:ingombro(c)});
   if(aggiungi&&c&&!cambiato(c)){prima.pop();prima.push(c.tipo==="paragrafo"?{n:c.pagina,k:c.tipo,i:c.par,r:rettP(c.pagina,c.par)}:c.tipo==="link"?null:{n:c.pagina,k:c.tipo,i:c.indice,r:c.tipo==="riga"?rettR(c.pagina,c.indice):originale(c).rect});if(!prima.at(-1))prima.pop()}
   scegli(null);
   if(aggiungi){
@@ -1569,7 +1593,7 @@ function tiraRiquadro(e,pag,n,punto,x0,y0){        // come nei programmi di dise
 }
 function segna(n){                                 // contorni di quello che e' scelto e delle parole trovate
   const strato=elPagina(n)?.querySelector(".strato");if(!strato)return;
-  strato.querySelector(".segni")?.remove();
+  strato.querySelector(".segni")?.remove();strato.querySelector(".telaio")?.remove();const cornice=corniceGruppo(n);if(cornice)strato.append(cornice);
   const P=doc.pagine[n],miei=[...gruppo.values()].filter(o=>o.n===n).map(o=>o.r),
     trovate=trovati.filter((t,i)=>t[0]===n&&i!==trovatoOra).flatMap(t=>t[1]),ora=trovati[trovatoOra]?.[0]===n?trovati[trovatoOra][1]:[];
   if(!miei.length&&!trovate.length&&!ora.length)return;
@@ -1604,10 +1628,10 @@ function eliminaGruppo(){
     else if(o.k==="paragrafo")svuotaPar(prendi(o.n,"paragrafo",o.i));
     else if(o.k==="figura")oggetti.push({uid:prossimo++,tipo:"figura",pagina:o.n,indice:o.i,rect:[...o.r],via:true});
     else if(o.k==="dis"){
-      const d=disegniDi(o.n);d.codici.push(o.i);delete d.mossi[o.i];
+      const d=disegniDi(o.n);if(!o.i.includes("."))d.codici.push(o.i);delete d.mossi[o.i];pulisciDisegni(d);
     }else if(c?.tipo==="riga")c.testo="";
     else if(c?.tipo==="paragrafo")svuotaPar(c);
-    else if(c?.tipo==="figura"||c?.originale!=null)c.via=true;
+    else if(c?.tipo==="figura"&&!c.copia||c?.originale!=null)c.via=true;
     else oggetti=oggetti.filter(x=>x!==c);
   }
   gruppo.clear();sottoMano(null);scelto=null;fatto();
@@ -1659,7 +1683,7 @@ function spostaSotto(c,y,d){
   const {presi,fondo,limite,chiuso}=sottoA(c,y),P=doc.pagine[n],righe=o=>o.k==="riga"?[o.i]:o.k==="paragrafo"?P.paragrafi[o.i].indici:[];
   const insieme=new Set(presi.flatMap(righe)),scrivi=new Set(lista.fisse);    // queste si riscrivono; le altre restano com'erano, spostate
   for(const g of lista.legate)if(!g.every(i=>insieme.has(i)))g.forEach(i=>scrivi.add(i));
-  const D=disegniDi(n),muovi=k=>{const [a,b]=D.mossi[k]||[0,0],v=+(b+d).toFixed(2);if(a||v)D.mossi[k]=[a,v];else delete D.mossi[k]};
+  const D=disegniDi(n),muovi=k=>scriviMossa(D,k,perM(mossaDi(D.mossi[k]),[1,0,0,1,0,d]),pianoDi(D.mossi[k]));
   for(const o of presi){
     if(o.k==="dis")muovi(o.i);
     else if(o.k==="link")sposta(prendiLink(n,o.i),0,d);
@@ -1695,17 +1719,16 @@ function vociLink(n,x,y){
 }
 function sciogliGruppo(){                          // le cose del PDF diventano oggetti, cosi' si possono spostare
   for(const [k,o] of [...gruppo])if(["riga","figura","paragrafo"].includes(o.k)){
-    const c=prendi(o.n,o.k,o.i),x={n:o.n,k:"ogg",i:c.uid,r:rettangoloDi(c)};gruppo.delete(k);gruppo.set(chiave(x),x);
+    const c=prendi(o.n,o.k,o.i),x={n:o.n,k:"ogg",i:c.uid,r:ingombro(c)};gruppo.delete(k);gruppo.set(chiave(x),x);
   }
 }
 function spostaVoce(o,dx,dy){
   if(fermo(o)||!dx&&!dy)return;
   if(o.k==="dis"){
-    const d=disegniDi(o.n),[a,b]=d.mossi[o.i]||[0,0],v=[+(a+dx).toFixed(2),+(b+dy).toFixed(2)];
-    if(v[0]||v[1])d.mossi[o.i]=v;else delete d.mossi[o.i];
+    const d=disegniDi(o.n),v=d.mossi[o.i];scriviMossa(d,o.i,perM(mossaDi(v),[1,0,0,1,dx,dy]),pianoDi(v));
     pulisciDisegni(d);
     o.r=o.r.map((x,i)=>x+(i%2?dy:dx));
-  }else{const c=trova(o.i);if(c){sposta(c,dx,dy);o.r=[...rettangoloDi(c)]}}
+  }else{const c=trova(o.i);if(c){sposta(c,dx,dy);o.r=[...ingombro(c)]}}
 }
 function spostaGruppo(dx,dy){
   sciogliGruppo();const fermi=[...gruppo.values()].filter(fermo).length;
@@ -1753,6 +1776,7 @@ function pannelloGruppo(){
   const molti={"paragrafo":"paragrafi","sfumatura":"sfumature","disegno":"disegni","cornice":"cornici","immagine":"immagini","scritta girata":"scritte girate","annotazione":"annotazioni","scritta":"scritte","oggetto aggiunto":"oggetti aggiunti"};
   $("gr_titolo").textContent=gruppo.size===1?"1 oggetto scelto":gruppo.size+" oggetti scelti";
   $("gr_cosa").textContent=Object.entries(conta).map(([k,v])=>v+" "+(v===1?k:molti[k]||k)).join(", ")+".";
+  pannelloTrasformaGruppo();
 }
 $("gr_elimina").onclick=()=>elimina();$("gr_niente").onclick=()=>scegli(null);
 
@@ -1766,6 +1790,8 @@ area.addEventListener("mousedown",e=>{
   const n=+pag.dataset.n,R=pag.getBoundingClientRect(),P=doc.pagine[n];
   const punto=v=>[Math.max(0,Math.min(P.w,(v.clientX-R.left)/scala)),Math.max(0,Math.min(P.h,(v.clientY-R.top)/scala))];
   const [x0,y0]=punto(e);
+  if(e.target.closest?.(".telaio")){trascinaCornice(e,n);return}
+  if(e.target.classList.contains("gira")){const c=trova(scelto);if(c)trascinaGiro(e,c);return}
   if(taglio){trascinaTaglio(e,n,punto,x0,y0);return}
   if(gruppo.size&&(!modo||modo==="seleziona")&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
     const o=[...gruppo.values()].findLast(({n:p,r})=>p===n&&x0>=r[0]-3&&x0<=r[2]+3&&y0>=r[1]-3&&y0<=r[3]+3);
@@ -1785,13 +1811,14 @@ area.addEventListener("mousedown",e=>{
   if(og)scegli(c.uid);
   let mosso=false,da=null;const punti=c?.tipo==="linea"?estremi(c):null;
   const muovi=v=>{
-    const dx=(v.clientX-e.clientX)/scala,dy=(v.clientY-e.clientY)/scala;
+    let dx=(v.clientX-e.clientX)/scala,dy=(v.clientY-e.clientY)/scala;
     if(!mosso&&Math.hypot(dx,dy)*scala<4)return;
     if(!mosso){
       mosso=true;if(daPDF){c=prendi(n,zona.dataset.tipo,+zona.dataset.i);scegli(c.uid)}
       da=c.tipo==="riga"?[c.x,c.base]:c.tipo==="paragrafo"?[c.x0,c.base,c.x1,c.capo?.x]:[...c.rect];
     }
     if(c.tipo==="figura"&&!originale(c).sposta)return;
+    if(tira&&c.giro)[dx,dy]=puntoM(giroM(-c.giro,0,0),dx,dy);
     if(c.tipo==="riga"){c.x=Math.max(0,Math.min(P.w-5,da[0]+dx));c.base=Math.max(c.dim*.7,Math.min(P.h,da[1]+dy))}
     else if(c.tipo==="paragrafo"){
       if(tira)c.x1=Math.max(c.x0+c.dim*2,Math.min(P.w,da[2]+dx));
@@ -1805,6 +1832,7 @@ area.addEventListener("mousedown",e=>{
       if(c.tipo==="testo"){c.rect=[da[0],da[1],Math.max(da[0]+c.dim,Math.min(P.w,da[2]+dx)),da[3]];componi(c)}
       else if(rapporto(c)){c.rect=[...da];const k=rapporto(c),l=Math.max(6,Math.min(P.w-da[0],(P.h-da[1])/k,Math.max(da[2]-da[0]+dx,(da[3]-da[1]+dy)/k)));c.rect=[da[0],da[1],da[0]+l,da[1]+l*k]}
       else c.rect=[da[0],da[1],Math.max(da[0]+3,Math.min(P.w,da[2]+dx)),Math.max(da[1]+3,Math.min(P.h,da[3]+dy))];
+      tieniAngolo(c,da);
     }else{const a=Math.max(-da[0],Math.min(P.w-da[2],dx)),b=Math.max(-da[1],Math.min(P.h-da[3],dy));c.rect=[da[0]+a,da[1]+b,da[2]+a,da[3]+b]}
     riempi(n);
   };
@@ -1896,7 +1924,7 @@ area.addEventListener("contextmenu",e=>{
   const uno=dentro?null:modo==="seleziona"?sotto(n,mx,my,false,true):e.target.closest(".ogg,.zona")?null:sotto(n,mx,my,true,false);
   if(uno)prendiGruppo([uno]);
   if(dentro||uno){
-    apriMenu(e,[testoScelto()&&["copia","Copia il testo",copiaTesto,"Ctrl+C"],["cestino",gruppo.size===1?"Elimina":`Elimina ${gruppo.size} oggetti`,elimina,"Canc"],["annulla","Deseleziona",()=>scegli(null),"Esc"],...vociLink(n,mx,my),null,["tutte","Scegli tutto nella pagina",()=>scegliTutto(n),"Ctrl+A"]]);
+    apriMenu(e,[testoScelto()&&["copia","Copia il testo",copiaTesto,"Ctrl+C"],["cestino",gruppo.size===1?"Elimina":`Elimina ${gruppo.size} oggetti`,elimina,"Canc"],["annulla","Deseleziona",()=>scegli(null),"Esc"],...vociLink(n,mx,my),null,["duplica","Duplica",duplica,"Ctrl+D"],...vociTrasforma(),null,["tutte","Scegli tutto nella pagina",()=>scegliTutto(n),"Ctrl+A"]]);
     return;
   }
   // finire di scrivere ridisegna la pagina: cerco di nuovo cosa c'e' sotto il mouse
@@ -1912,11 +1940,11 @@ area.addEventListener("contextmenu",e=>{
       sola!==undefined&&["testo","Modifica solo questa riga",()=>{scegli(null);oggetti=oggetti.filter(x=>x!==c);scrivi(prendi(n,"riga",sola))}],
       T==="riga"&&["tutte","Fai andare a capo",()=>$("t_paragrafo").onclick()],
       testo&&["copia","Copia il testo",copiaTesto,"Ctrl+C"],
-      T!=="figura"&&!c.altro&&["duplica","Duplica",()=>$("duplica").onclick(),"Ctrl+D"],null,
+      !bloccata(c)&&!c.altro&&["duplica","Duplica",duplica,"Ctrl+D"],null,
       testo&&["grassetto",c.grassetto?"Togli il grassetto":"Grassetto",()=>$("t_grassetto").onclick()],
       testo&&["corsivo",c.corsivo?"Togli il corsivo":"Corsivo",()=>$("t_corsivo").onclick()],
       T==="immagine"&&["gomma",$("i_sfondo").checked?"Rimetti lo sfondo":"Togli lo sfondo bianco",()=>$("i_sfondo").click()],
-      T==="immagine"&&["livelli",c.dietro?"Porta davanti al testo":"Porta dietro il testo",()=>$("i_dietro").click()],
+      ...vociTrasforma(c),
       T==="immagine"&&["immagine","Cambia immagine…",()=>$("i_cambia").onclick()],
       (T==="testo"||T==="immagine")&&ordine.length>1&&["tutte",c.ripeti==="tutte"?"Solo in questa pagina":"Ripeti su tutte le pagine",()=>{$("o_ripeti").value=c.ripeti==="tutte"?"":"tutte";$("o_ripeti").onchange()}],null,
       ...vociLink(n,mx,my),null,
@@ -2000,18 +2028,12 @@ $("btnNumeri").onclick=()=>{
 function elimina(){
   if(gruppo.size){eliminaGruppo();return}
   const c=trova(scelto);if(!c)return;scrivendo=null;
-  if(c.tipo==="riga")c.testo="";else if(c.tipo==="paragrafo")svuotaPar(c);else if(c.tipo==="figura"||c.originale!=null)c.via=true;else oggetti=oggetti.filter(x=>x!==c);
+  if(c.tipo==="riga")c.testo="";else if(c.tipo==="paragrafo")svuotaPar(c);else if(c.tipo==="figura"&&!c.copia||c.originale!=null)c.via=true;else oggetti=oggetti.filter(x=>x!==c);
   scelto=null;fatto();
 }
 $("elimina").onclick=$("p_elimina").onclick=elimina;
 $("p_originale").onclick=()=>{scrivendo=null;const c=trova(scelto);if(c?.tipo==="paragrafo"){if(!c.testo.trim())c.testo=" x";c.spinge=false;riflussa(c)}oggetti=oggetti.filter(c=>c.uid!==scelto);scelto=null;fatto()};
-$("duplica").onclick=()=>{
-  finisciScrittura();const c=trova(scelto);if(!c||c.tipo==="figura"||c.altro)return;
-  let x;
-  if(c.tipo==="riga"||c.tipo==="paragrafo"){const r=rettangoloDi(c);x={uid:0,tipo:"testo",pagina:c.pagina,rect:[r[0],r[1]+(c.tipo==="riga"?c.dim*1.4:r[3]-r[1]+6),r[2]+2,r[3]],testo:c.testo,font:c.font,dim:c.dim,colore:c.colore,grassetto:c.grassetto,corsivo:c.corsivo,allinea:c.allinea%3||0,interlinea:c.tipo==="riga"?1.2:+(c.passo/c.dim).toFixed(2),opacita:100,ripeti:""};componi(x)}
-  else{x=structuredClone(c);x.rect=x.rect.map(v=>v+12);for(const k of ["originale","nuovo","via"])delete x[k]}
-  x.uid=prossimo++;dentroPagina(x);oggetti.push(x);scegli(x.uid);fatto(x);
-};
+$("duplica").onclick=()=>duplica();                 // trasforma.js
 
 // ------------------------------------------------------------ pannello
 function avvisa(c){
@@ -2040,7 +2062,7 @@ function pannello(){
   if(!c)return;
   const T=c.tipo,par=T==="paragrafo",testo=T==="riga"||T==="testo"||par;
   $("p_titolo").textContent={riga:"Testo del PDF",paragrafo:"Paragrafo del PDF",testo:"Testo aggiunto",figura:"Immagine del PDF",immagine:"Immagine aggiunta",firma:"Firma",evidenzia:"Evidenziatore",riquadro:"Riquadro",ellisse:"Ellisse",linea:c.punta?"Freccia":"Linea",segna:c.come==="sotto"?"Sottolineato":"Barrato",nota:"Nota",link:c.originale!=null?"Link del PDF":"Link",tratto:"Penna",cancella:"Zona cancellata"}[c.firma?"firma":T]+" · pagina "+(c.pagina+1);
-  avvisa(c);
+  avvisa(c);pannelloTrasforma(c);
   $("g_testo").hidden=!testo;$("g_riga").hidden=T!=="riga";$("g_nuovo").hidden=T!=="testo"&&!par;$("t_notanum").hidden=par;$("t_notapar").hidden=!par;$("t_giusto").hidden=$("t_giusto").disabled=!par;$("g_misure").hidden=testo||(T==="figura"&&!originale(c).sposta);$("g_immagine").hidden=T!=="immagine";
   $("g_opacita").hidden=!["testo","immagine"].includes(T);$("g_riquadro").hidden=!["riquadro","ellisse"].includes(T);$("g_colore").hidden=!["evidenzia","cancella","tratto","linea","segna","nota"].includes(T);$("g_spesso").hidden=!["tratto","linea"].includes(T);
   $("g_spinge").hidden=!par;$("t_spinge").checked=c.spinge!==false;
@@ -2057,7 +2079,7 @@ function pannello(){
     $("k_pagina").replaceChildren(...ordine.map((n,i)=>new Option("Pagina "+(i+1),n)));if(aPagina)$("k_pagina").value=c.vaiA;
     $("k_errore").textContent=!aPagina&&!c.altro&&linkVero(c)?.url&&!c.url.trim()?"Senza indirizzo resta quello di prima. Per togliere il link premi «Elimina».":!aPagina&&c.url.trim()&&!indirizzoValido(c.url)?"Questo indirizzo non va bene. Scrivilo così: www.esempio.it":"";
   }
-  $("g_posto").hidden=!["testo","immagine","figura"].includes(T)||(T==="figura"&&!originale(c).sposta);$("g_ripeti").hidden=!["testo","immagine"].includes(T)||ordine.length<2;$("p_originale").hidden=!["riga","figura","paragrafo"].includes(T)&&c.originale==null;
+  $("g_posto").hidden=!["testo","immagine","figura"].includes(T)||(T==="figura"&&!originale(c).sposta);$("g_ripeti").hidden=!["testo","immagine"].includes(T)||ordine.length<2;$("p_originale").hidden=!!c.copia||!["riga","figura","paragrafo"].includes(T)&&c.originale==null;
   if(testo){
     const S=par?stileMostrato(c):c,vera=T==="riga"?originale(c):par?doc.pagine[c.pagina].righe[S.riga]:null,o=vera&&vera.originale,per=$("t_font").querySelector('[value="originale"]');per?.remove();
     if(o&&!o.presente)$("t_font").prepend(new Option(o.nome+" (originale, manca)","originale"));
@@ -2384,7 +2406,7 @@ function richiesta(altro){                                  // le modifiche di a
 async function creaPDF(formato,estrai,protezione,foto_){
   finisciScrittura();
   const foto=fotografa();
-  if(!formato&&!estrai&&!protezione&&pdfDiPartenza&&foto===statoIniziale&&ordine.length===doc.pagine.length){
+  if(!formato&&!estrai&&!protezione&&pdfDiPartenza&&foto===statoIniziale&&ordine.length===doc.pagine.length&&(!doc.ripreso||doc.intero===pdfDiPartenza)){      // il PDF letto o ripreso e' senza le aggiunte
     return {blob:pdfDiPartenza,nome:doc.nome.replace(/\.pdf$/i,"")+(doc.nuovo?".pdf":doc.letta?"_ricercabile.pdf":"_copia.pdf"),foto,info:{}};
   }
   const r=await richiedi(formato?"/modifica/esporta":estrai?"/modifica/estrai":"/modifica/crea",richiesta({formato,estrai,protezione,foto:foto_}));
@@ -2521,10 +2543,10 @@ async function dipingiMini(n){                     // la miniatura mostra anche 
   const firma=()=>firmaTolti(n),chiave=firma(),id=doc.id,k=misuraMini(n),vera=scala,pezzi=[];
   scala=k;
   try{
-    for(const c of oggetti){
+    for(const c of inOrdine()){
       const suo=c.pagina===n;if(!suo&&c.ripeti!=="tutte"&&!(c.ripeti==="dopo"&&posto(n)>posto(c.pagina)))continue;
       const e=elemento(c,n,!suo);if(!e)continue;
-      e.classList.remove("scelto","fuori");e.querySelector(".maniglia")?.remove();delete e.dataset.uid;pezzi.push(e);
+      e.classList.remove("scelto","fuori");e.querySelectorAll(".maniglia,.gira").forEach(m=>m.remove());delete e.dataset.uid;pezzi.push(e);
     }
     if(filigrana&&paginaConFiligrana(n))pezzi.push(...elementiFiligrana(n));
   }finally{scala=vera}
@@ -2759,18 +2781,19 @@ $("pdfProva").onclose=()=>{const u=$("scaricaProva").href;$("pdfProva").querySel
 
 // ------------------------------------------------------------ salvataggio automatico (bozze.js)
 function immaginiUsate(){                          // con la versione gemella, con o senza sfondo
-  const v=new Set(modifiche().map(c=>c.immagine));if(filigrana)v.add(filigrana.immagine);
+  const v=new Set([...modifiche(),...doc?.ripreso?JSON.parse(doc.ripreso).oggetti:[]].map(c=>c.immagine));if(filigrana)v.add(filigrana.immagine);
   for(const i of [...v])if(immagini[i]?.altra)v.add(immagini[i].altra);
   return Object.fromEntries([...v].filter(i=>immagini[i]).map(i=>[i,immagini[i]]));
 }
 window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pdfAttuale||pdfDiPartenza,modificato:daSalvare,
-  stato:()=>({...JSON.parse(fotografa()),lettura:doc.letta||0,nuovo:doc.nuovo,base:doc.base,viene:doc.viene}),immagini:immaginiUsate,
+  stato:()=>({...JSON.parse(fotografa()),lettura:doc.letta||0,nuovo:doc.nuovo,base:doc.base,viene:doc.viene,ripreso:doc.ripreso}),immagini:immaginiUsate,
   ripristina(r,f){
+    numeroImmagine=Math.max(numeroImmagine,...Object.keys(r.immagini).map(i=>parseInt(i.slice(1))+1));      // prima: monta() puo' aggiungerne
     monta(r.doc,f);Object.assign(immagini,r.immagini);
-    numeroImmagine=Math.max(numeroImmagine,...Object.keys(r.immagini).map(i=>parseInt(i.slice(1))+1));
     for(const i of new Set(r.stato.oggetti.filter(c=>c.firma).map(c=>c.immagine)))if(!elencoFirme.includes(i))elencoFirme.push(i);
-    const {lettura,base,viene,nuovo,...stato}=r.stato;doc.nuovo=nuovo;if(base){doc.base=base;doc.viene=viene||{};ordine=ordine.slice(0,base);ultimo=salvato=statoIniziale=fotografa()}
+    const {lettura,base,viene,nuovo,ripreso,...stato}=r.stato;doc.nuovo=nuovo;if(base){doc.base=base;doc.viene=viene||{};ordine=ordine.slice(0,base);ultimo=salvato=statoIniziale=fotografa()}
     if(lettura){letto=true;doc.letta=lettura}
+    if(ripreso)doc.ripreso=ultimo=salvato=statoIniziale=ripreso;
     torna([JSON.stringify(stato)],[]);storia=fotografa()===statoIniziale?[]:[statoIniziale];futuro=[];bottoni();
     avviso("ok","✅ Lavoro ripreso da dove eri rimasto. Quando hai finito premi «Salva PDF».");
   }};
@@ -2778,6 +2801,7 @@ window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pd
 <script src="/aspetto.js"></script>
 <script src="/firma.js"></script>
 <script src="/qr.js"></script>
+<script src="/trasforma.js"></script>
 <script>firmaAMano(f=>{const id="i"+numeroImmagine++;immagini[id]={...f,altra:null};elencoFirme.push(id);usaFirma(id)})</script>
 <script src="/bozze.js"></script>
 <script src="/schermo.js"></script>

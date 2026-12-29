@@ -301,6 +301,7 @@ def descrivi(doc, n):
 @_serializza_pdf
 def carica(nome, dati, id_=None):
     import fogli
+    import riprese
     import salva_pdf
     _pulisci_vecchi()
     if not nome.lower().endswith(".pdf"):
@@ -310,7 +311,11 @@ def carica(nome, dati, id_=None):
         raise ValueError(f"«{nome}» ha {len(doc)} pagine: qui il massimo è {MAX_PAGINE}. Dividilo prima con «Pagine».")
     firmato = doc.get_sigflags() == 3
     if doc.is_dirty or doc.is_repaired:      # PDF riparato all'apertura: lavoro sulla copia sana
-        dati = doc.tobytes(garbage=1)
+        dati = salva_pdf.scrivi(doc, garbage=1)
+        doc = salva_pdf.apri(dati, nome)
+    ripresi = riprese.riprendi(doc)          # quello che era stato aggiunto qui torna modificabile
+    if ripresi:
+        dati = salva_pdf.scrivi(doc, garbage=1)
         doc = salva_pdf.apri(dati, nome)
     rileggi_caratteri()
     pagine, pezzi = [], []
@@ -320,7 +325,7 @@ def carica(nome, dati, id_=None):
         pezzi += suoi
     id_ = id_ or uuid.uuid4().hex[:12]          # id gia' dato: la pagina sta rimettendo il suo PDF
     file_caricati[id_] = {"nome": nome, "pdf": dati, "caricato": time.time(), "pezzi": pezzi}
-    return {"id": id_, "proprieta": fogli.proprieta(doc), "nome": nome, "pagine": pagine, "aspetto": aspetto(pezzi), "famiglie": famiglie(), "firmato": firmato}
+    return {"id": id_, "proprieta": fogli.proprieta(doc), "nome": nome, "pagine": pagine, "aspetto": aspetto(pezzi), "famiglie": famiglie(), "firmato": firmato, "ripresi": ripresi}
 
 
 # ---------------------------------------------------------------- togliere
@@ -363,7 +368,7 @@ def _togli(p, righe, figure, codici=(), mossi=None):
     if coperte:
         codici += selezione.immagini(p, [info[n]["rect"] for n in coperte])
         figure = [n for n in figure if n not in coperte]
-    testi = selezione.testi_mossi(p, mossi, tutte)
+    testi = selezione.testi_mossi(p, mossi, tutte, codici)
     p = selezione.togli(p, codici, mossi)
     if righe:
         for n in sorted(set(righe)):
@@ -774,6 +779,25 @@ def _tratto(p, c):
     s.commit()
 
 
+def _metti(p, c, disegna, gruppo=None, casa=True, sotto=False):
+    """Disegna un oggetto aggiunto o rifatto in un pezzo di comandi tutto suo (riprese.py), con il suo giro e la sua opacita'."""
+    import mosse
+    import riprese
+    prima, giro = b"", _num(c.get("giro"), -3600, 3600, 0) % 360
+    if giro:
+        if c.get("tipo") in ("riga", "paragrafo"):       # stesso perno di pernoDi() in trasforma.js
+            x, y = c.get("x", c.get("x0")), c.get("base")
+        else:
+            r = _rettangolo(c)
+            x, y = r.tl if c.get("tipo") == "testo" else (r.tl + r.br) / 2
+        x, y = (_num(v, -1e5, 1e5, 0) for v in (x, y))
+        prima = mosse.scrivi(mosse.dentro(tuple(p.transformation_matrix), mosse.girata(giro, x, y))) + b" cm "
+    opacita = _num(c.get("opacita"), 1, 100, 100) / 100
+    if c.get("tipo") == "immagine" and opacita < 1:
+        prima += b"/" + p._set_opacity(CA=opacita, ca=opacita).encode() + b" gs "
+    riprese.metti(p, c, disegna, gruppo, casa, prima, sotto)
+
+
 def _pagine_di(c, tot):
     """Su quali pagine va un oggetto: la sua, tutte, oppure dalla sua in poi."""
     n = int(_num(c.get("pagina"), -1, 1e6, -1))
@@ -848,7 +872,8 @@ def _ritaglia(p, q):
 
 
 def ha_cambi(r, doc):
-    return bool(r.get("oggetti") or r.get("filigrana") or r.get("ritagli") or r.get("aggiunte") or r.get("proprieta")
+    import riprese
+    return bool(riprese.aveva(doc) or r.get("oggetti") or r.get("filigrana") or r.get("ritagli") or r.get("aggiunte") or r.get("proprieta")
                 or (r.get("ordine") is not None and list(r["ordine"]) != list(range(len(doc)))))
 
 
@@ -869,13 +894,14 @@ def crea(id_, r):
 def confronta(id_, r):
     """Una pagina com'era e com'e' adesso. posto = la sua posizione di adesso; prima e' None se la pagina e' stata aggiunta."""
     import pymupdf
+    import salva_pdf
     doc = _apri(id_)
     ordine = _ordine(r, len(doc))
     k = min(len(ordine) - 1, max(0, int(_num(r.get("posto"), 0, 1e6, 0))))
     chiave = hashlib.sha256(json.dumps({x: v for x, v in r.items() if x != "posto"}, sort_keys=True).encode()).hexdigest()
     f = file_caricati[id_]
     if f.get("confronto", ("",))[0] != chiave:                # passando da una pagina all'altra non si rifa' tutto il PDF
-        f["confronto"] = (chiave, _costruisci(id_, r)[0].tobytes())
+        f["confronto"] = (chiave, salva_pdf.scrivi(_costruisci(id_, r)[0]))
     prima, viene = ordine[k], r.get("viene") or {}
     while str(prima) in viene:                                # girata: quella di partenza e' un'altra
         prima = int(viene[str(prima)])
@@ -917,7 +943,7 @@ def estrai(id_, r):
         doc = _costruisci(id_, r)[0]
     base = (r.get("nome") or "documento.pdf").strip().rsplit(".", 1)[0] or "documento"
     if e.get("separati") and len(scelte) > 1:
-        buf, cifre, intero = io.BytesIO(), len(str(len(ordine))), doc.tobytes(garbage=1)
+        buf, cifre, intero = io.BytesIO(), len(str(len(ordine))), salva_pdf.scrivi(doc, garbage=1)
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for n in scelte:
                 with pymupdf.open(stream=intero, filetype="pdf") as uno:
@@ -949,6 +975,7 @@ def _costruisci(id_, r):
     import fogli
     import paragrafi
     import pymupdf
+    import riprese
     doc = _apri(id_)
     oggetti = [dict(c) for c in r.get("oggetti") or [] if isinstance(c, dict)]
     filigrana = r.get("filigrana") or None
@@ -956,6 +983,7 @@ def _costruisci(id_, r):
         raise ValueError("Non hai ancora cambiato niente.")
     if len(oggetti) > 5000:
         raise ValueError("Troppe modifiche in una volta sola.")
+    riprese.dimentica(doc)
     ordine = _ordine(r, len(doc))
     posti = {vecchio: nuovo for nuovo, vecchio in enumerate(ordine)}
     if ordine != list(range(len(doc))):              # prima le pagine, poi il resto: da qui in poi valgono i numeri nuovi
@@ -965,7 +993,7 @@ def _costruisci(id_, r):
     tot, primi = len(doc), doc.xref_length()
     ritagli = _ritagli(r, doc, posti)
     caratteri, immagini = _Caratteri(doc), _Immagini(r.get("immagini") or {})
-    per_pagina, posti_di = {}, {}
+    per_pagina, posti_di, gruppi = {}, {}, {}
     # la misura non cambia raddrizzando la pagina
     casse = [ritagli.get(n) or pymupdf.Rect(0, 0, p.rect.width, p.rect.height) for n, p in enumerate(doc)]
     for c in oggetti:
@@ -974,6 +1002,7 @@ def _costruisci(id_, r):
             if n != int(c["pagina"]):
                 qui = {**c, "rect": _su_altra(list(_rettangolo(c)), casse[int(c["pagina"])], casse[n])}
             posti_di[id(qui)] = int(c["pagina"])
+            gruppi[id(qui)] = gruppi.setdefault(id(c), riprese.nuovo_gruppo())
             per_pagina.setdefault(n, []).append(qui)
     con_filigrana = set()
     if filigrana:
@@ -981,6 +1010,7 @@ def _costruisci(id_, r):
         con_filigrana = set(range(tot)) if scelte in (None, "tutte") else {posti[int(x)] for x in scelte if int(x) in posti}
         if not con_filigrana and not scelte:
             raise ValueError("Nessuna delle pagine scelte per la filigrana esiste.")
+    della_filigrana = riprese.nuovo_gruppo() if filigrana and filigrana.get("tipo") != "immagine" else None
     for n in sorted(set(per_pagina) | con_filigrana):
         p = _pagina(doc, n)
         miei = per_pagina.get(n, [])
@@ -996,7 +1026,7 @@ def _costruisci(id_, r):
         for c in miei:
             if c.get("tipo") == "riga":
                 caratteri.originale(p, vecchie[_indice(c)]["carattere"], _una_riga(c))
-        p = _togli(p, [_indice(c) for c in miei if c.get("tipo") == "riga"] + [x for c in miei if c.get("tipo") == "paragrafo" for x in _indici(c)], [_indice(c) for c in miei if c.get("tipo") == "figura"],
+        p = _togli(p, [_indice(c) for c in miei if c.get("tipo") == "riga"] + [x for c in miei if c.get("tipo") == "paragrafo" for x in _indici(c)], [_indice(c) for c in miei if c.get("tipo") == "figura" and not c.get("copia")],
                    [x for c in miei if c.get("tipo") == "disegni" for x in c.get("codici") or []],
                    {k: v for c in miei if c.get("tipo") == "disegni" for k, v in (c.get("mossi") or {}).items()})
         # tolta tutta una scritta, se ne va anche il link che le stava sopra (gli altri link restano)
@@ -1017,19 +1047,14 @@ def _costruisci(id_, r):
                                                                    graphics=pymupdf.PDF_REDACT_LINE_ART_REMOVE_IF_COVERED))
         if not p.is_wrapped:
             p.wrap_contents()                        # altrimenti seguirei le trasformazioni lasciate aperte dalla pagina
-        # «dietro» va in fondo ogni volta: l'ultima messa e' la piu' bassa
-        for c in miei[::-1]:
-            if c.get("tipo") == "immagine" and c.get("dietro"):
-                immagini.metti(p, _rettangolo(c), c.get("immagine"), _num(c.get("opacita"), 1, 100, 100), 0, False)
-        if n in con_filigrana and filigrana.get("dietro"):
-            _filigrana(p, caratteri, immagini, filigrana, casse[n])
-        for c in miei:
-            f = info[_indice(c)] if c.get("tipo") == "figura" else None
-            if f and not c.get("via") and f["sposta"]:
-                p.insert_image(_rettangolo(c), xref=f["xref"], keep_proportion=False)
-        for c in miei:
+
+        def disegna(c, p=p, n=n, info=info, vecchie=vecchie, stili=stili, tinte=tinte):
             tipo = c.get("tipo")
-            if tipo == "riga":
+            if tipo == "figura":
+                f = info[_indice(c)]
+                if not c.get("via") and f["sposta"]:
+                    p.insert_image(_rettangolo(c), xref=f["xref"], keep_proportion=False)
+            elif tipo == "riga":
                 _riga_nuova(p, caratteri, vecchie[_indice(c)], c, tinte.get(_indice(c)))
             elif tipo == "paragrafo" and id(c) in stili:
                 di = [int(_num(s.get("riga"), -1, 1e6, -1)) for s in c["stili"]]
@@ -1042,19 +1067,30 @@ def _costruisci(id_, r):
                 else:                                    # la numerazione parte da un numero scelto, dalla prima pagina in cui si vede
                     primo = int(_num(primo, 0, 99999, 1)) - (0 if c.get("ripeti") == "tutte" else posti_di[id(c)])
                     _testo_nuovo(p, caratteri, c, n + primo, tot - 1 + primo)
-            elif tipo == "immagine" and not c.get("dietro"):
-                immagini.metti(p, _rettangolo(c), c.get("immagine"), _num(c.get("opacita"), 1, 100, 100))
+            elif tipo == "immagine":
+                immagini.metti(p, _rettangolo(c), c.get("immagine"))
             elif tipo == "evidenzia":
                 _evidenzia(p, _rettangolo(c), _colore(c.get("colore"), (1, .9, .2)))
             elif tipo == "tratto":
                 _tratto(p, c)
             elif tipo in ("riquadro", "ellisse") or tipo == "linea" and len(c.get("punti") or []) == 2:
                 fogli.forma(sys.modules[__name__], p, c)
+
+        def filo(p=p, n=n):
+            _metti(p, {**filigrana, "tipo": "filigrana"}, lambda: _filigrana(p, caratteri, immagini, filigrana, casse[n]), della_filigrana, sotto=bool(filigrana.get("dietro")))
+        # «dietro» va in fondo ogni volta: l'ultima messa e' la piu' bassa
+        for c in [c for c in miei if c.get("dietro")][::-1]:
+            _metti(p, c, lambda c=c: disegna(c), gruppi[id(c)], posti_di[id(c)] == n, True)
+        if n in con_filigrana and filigrana.get("dietro"):
+            filo()
+        davanti = [c for c in miei if not c.get("dietro")]
+        for c in sorted(davanti, key=lambda c: c.get("tipo") != "figura" or bool(c.get("sopra"))):     # le immagini del PDF sotto a quello che si aggiunge
+            _metti(p, c, lambda c=c: disegna(c), gruppi[id(c)], posti_di[id(c)] == n)
         if n in con_filigrana and not filigrana.get("dietro"):
-            _filigrana(p, caratteri, immagini, filigrana, casse[n])
+            filo()
         for c in miei:
             if c.get("tipo") in ("segna", "nota"):
-                fogli.segno(sys.modules[__name__], p, c)
+                riprese.segna_nota(p, fogli.segno(sys.modules[__name__], p, c), c, gruppi[id(c)])
     fogli.metti_link(sys.modules[__name__], doc, [c for c in oggetti if c.get("tipo") == "link"], posti)
     if r.get("proprieta"):
         fogli.metti_proprieta(doc, r["proprieta"])
@@ -1083,10 +1119,11 @@ def _spazi_veri(doc, primi):
 def _riduci_caratteri(doc):
     """Tiene solo le lettere usate. Se anche una sola pagina cambia aspetto, restituisco il documento con i caratteri interi."""
     import pymupdf
-    prima = doc.tobytes(garbage=1)
+    import salva_pdf
+    prima = salva_pdf.scrivi(doc, garbage=1)
     try:
         doc.subset_fonts()
-        with pymupdf.open(stream=prima, filetype="pdf") as a, pymupdf.open(stream=doc.tobytes(garbage=1), filetype="pdf") as b:
+        with pymupdf.open(stream=prima, filetype="pdf") as a, pymupdf.open(stream=salva_pdf.scrivi(doc, garbage=1), filetype="pdf") as b:
             uguali = all(a[i].get_pixmap(dpi=40).samples == b[i].get_pixmap(dpi=40).samples and a[i].get_text() == b[i].get_text()
                          for i in range(len(a)))
     except Exception:

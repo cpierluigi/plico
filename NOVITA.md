@@ -1,5 +1,9 @@
 # Novità di Plico
 
+- **Versione 1.21**: in Modifica immagini, disegni e scritte che erano **già nel PDF** si **ingrandiscono, si ruotano, si duplicano** e vanno **davanti o dietro**, anche più di uno insieme. Trascina il pallino nell’angolo per la misura e quello in alto per il giro, oppure usa i pulsanti o il tasto destro. Una foto si **sostituisce** con un’altra nello stesso posto.
+- Quello che aggiungi **si può ancora cambiare dopo aver salvato**: riapri il PDF e testi, immagini, firme, forme, note e filigrana si spostano, si riscrivono e si tolgono come prima. Vale per i PDF salvati da questa versione in poi, se intanto un altro programma non li ha riscritti. Per rendere tutto definitivo usa «Dati nascosti».
+- Anche testi, forme, firme e immagini che aggiungi **si ruotano** di quanto vuoi, e con almeno tre oggetti scelti «Spazi uguali» li distanzia da solo.
+- Salvare i PDF molto lunghi è più veloce.
 - **Versione 1.20**: in Modifica, da «Altro» o col tasto destro sul foglio, c’è il **QR code**: scrivi un testo, un link, un contatto o i dati di una rete Wi-Fi e il codice compare subito, da mettere sul foglio, spostare e ingrandire. Si crea sul tuo computer, senza internet.
 - Cliccando una scritta vedi il **codice del suo colore**, da copiare o da cambiare scrivendolo, i valori RGB e, se è un colore da stampa, com’è fatto nel PDF: CMYK, solo nero o tinta piatta (per esempio un Pantone).
 - Riscrivendo una riga i **colori da stampa** restano identici: prima diventavano RGB, e in tipografia potevano uscire un po’ diversi.

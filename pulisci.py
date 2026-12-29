@@ -105,8 +105,10 @@ def _svuota_campi(doc):
 
 
 def _pulisci_pdf(dati, svuota_campi=False):
+    import riprese
     import salva_pdf
     doc = salva_pdf.sana(salva_pdf.apri(dati))
+    riprese.dimentica(doc)
     # commenti: li tolgo uno per uno (i link e i campi dei moduli restano). Con un commento se ne va anche il suo
     # riquadro di risposta, quindi ogni volta rileggo quelli rimasti
     for p in doc:

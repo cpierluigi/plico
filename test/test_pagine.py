@@ -659,6 +659,127 @@ class Pagine(unittest.TestCase):
             self.assertGreater(k.pixel(60, 60)[0], 250)              # da qui il riquadro celeste se n'e' andato
             self.assertEqual(k.pixel(230, 180)[2], 255)              # ed e' arrivato qui
 
+    def test_trasforma_e_riprendi(self):
+        """Ingrandire, ruotare, duplicare, mettere davanti e sostituire; salvato e riaperto, quello che si e' aggiunto si cambia ancora."""
+        import pymupdf
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "disegni.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':0')")
+        time.sleep(.5)
+
+        def qui(x, y):
+            a, b, z = s.js("(r=>[r.x,r.y,scala])(elPagina(0).getBoundingClientRect())")
+            return a + x * z, b + y * z
+        centro = lambda sel: s.js(f"(r=>[r.x+r.width/2,r.y+r.height/2])(document.querySelector('{sel}').getBoundingClientRect())")
+        # il riquadro celeste (50,50,200,150): con la maniglia raddoppia
+        s.js("prendiGruppo([tutti(0).find(o=>o.i==='d1')])")
+        r = s.js("cassaGruppo()")
+        self.trascina(s, [centro(".telaio .maniglia"), qui(r[2] - 20, r[3] - 10), qui(r[0] + (r[2] - r[0]) * 1.5, r[1] + (r[3] - r[1]) * 1.5)])
+        m = s.js("oggetti.find(c=>c.tipo==='disegni').mossi.d1")
+        self.assertTrue(abs(m[0] - 1.5) < .06 and m[0] == m[3] and not m[1], m)
+        self.assertLess(max(abs(a - b) for a, b in zip(s.js("cassaGruppo()").__getitem__(slice(0, 2)), r[:2])), 1)
+        # un quarto di giro, una copia, davanti a tutto
+        s.clic("#gr_misura [data-gira]")
+        s.clic("#gr_piano [data-duplica]")
+        self.assertEqual(s.js("[...gruppo.values()].map(o=>o.i)"), ["d1.1"])
+        s.clic("#gr_piano [data-piano='1']")
+        self.assertEqual(s.js("oggetti.find(c=>c.tipo==='disegni').mossi['d1.1'][6]"), 1)
+        s.js("elimina()")
+        self.assertEqual(s.js("[Object.keys(oggetti.find(c=>c.tipo==='disegni').mossi),oggetti.find(c=>c.tipo==='disegni').codici]"), [["d1"], []])
+        s.js("$('annulla').onclick();$('annulla').onclick();$('annulla').onclick();$('annulla').onclick()")
+        # un testo aggiunto: girato con il cerchietto, poi in fondo
+        s.js("""(()=>{const c={uid:prossimo++,tipo:'testo',pagina:0,rect:[220,200,340,220],testo:'Aggiunta mia',font:'helv',dim:14,colore:'#ff0000',grassetto:false,corsivo:false,allinea:0,interlinea:1.2,opacita:100,ripeti:''};
+            componi(c);oggetti.push(c);scegli(c.uid);fatto(c)})()""")
+        x, y = centro(".ogg.scelto .gira")
+        cx, cy = s.js("(r=>[r.x+r.width/2,r.y+r.height/2])(document.querySelector('.ogg.scelto').getBoundingClientRect())")
+        raggio = cy - y
+        self.trascina(s, [(x, y), (x + raggio / 2, y + 5), (cx + raggio, cy)])
+        self.assertAlmostEqual(s.js("trova(scelto).giro"), 90, delta=4)
+        dopo = s.js("(r=>[r.x+r.width/2,r.y+r.height/2])(document.querySelector('.ogg.scelto').getBoundingClientRect())")
+        self.assertTrue(abs(dopo[0] - cx) < 12 and abs(dopo[1] - cy) < 12, (dopo, cx, cy))      # gira intorno al suo centro
+        s.js("$('o_giro').value=90;$('o_giro').onchange()")
+        s.clic("#g_piano [data-piano='-1']")
+        self.assertTrue(s.js("trova(scelto).dietro"))
+        s.clic("#g_piano [data-piano='1']")
+        s.clic("#crea")
+        dati = s.scaricato("disegni_modificato.pdf")
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            self.assertEqual([tuple(round(v) for v in l["dir"]) for b in d[0].get_text("dict")["blocks"] for l in b.get("lines", []) if "Aggiunta" in l["spans"][0]["text"]], [(0, 1)])
+        (self.dir / "ripreso.pdf").write_bytes(dati)
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "ripreso.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':0')")
+        self.assertEqual(s.js("[oggetti.map(c=>[c.tipo,c.testo,c.giro]),daSalvare()]"), [[["testo", "Aggiunta mia", 90]], False])
+        s.js("scegli(oggetti[0].uid);cambia(c=>c.testo='Cambiata dopo')")
+        s.clic("#crea")
+        with pymupdf.open(stream=s.scaricato("ripreso_modificato.pdf"), filetype="pdf") as d:
+            t = d[0].get_text()
+            self.assertTrue("Cambiata dopo" in t and "Aggiunta mia" not in t, t)
+
+    def test_riprende_anche_dalla_copia_automatica(self):
+        """Un PDF con cose aggiunte la volta scorsa, cambiato e non salvato: ripreso il lavoro, foto e annulla tornano giusti."""
+        import base64
+        import modifica
+        import pymupdf
+
+        def foto(colore):
+            k = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 20, 20), False)
+            k.set_rect(k.irect, colore)
+            return "data:image/png;base64," + base64.b64encode(k.tobytes("png")).decode()
+        uno = lambda x, i: {"tipo": "immagine", "pagina": 0, "rect": [x, 100, x + 50, 150], "immagine": i, "opacita": 100, "dietro": False, "ripeti": ""}
+        pulito = modifica.carica("x.pdf", (self.dir / "disegni.pdf").read_bytes())["id"]
+        (self.dir / "aggiunte.pdf").write_bytes(modifica.crea(pulito, {"immagini": {"i1": foto((255, 0, 0)), "i2": foto((0, 0, 255))}, "oggetti": [uno(50, "i1"), uno(150, "i2")]})[0])
+        s = self.apri("/modifica")
+        s.js("numeroImmagine=7")
+        s.file("#file", self.dir / "aggiunte.pdf")
+        s.aspetta("oggetti.length===2")
+        colori = "oggetti.map(c=>{const i=immagini[c.immagine];return [c.rect[0],i.src]})"
+        prima = s.js(colori)
+        self.assertNotEqual(prima[0][1], prima[1][1])
+        s.js("scegli(oggetti[0].uid);elimina()")
+        s.js("bozzeProva.giro()")
+        s.chiudi()
+        self.schede.remove(s)
+        s = self.apri("/modifica")
+        s.aspetta("document.querySelector('#bozze .riprendi')")
+        s.clic("#bozze .riprendi")
+        s.aspetta("oggetti.length===1")
+        self.assertEqual(s.js(colori), prima[1:])
+        s.js("$('annulla').onclick()")
+        self.assertEqual(s.js(colori), prima)
+        s.clic("#crea")                                       # niente di cambiato rispetto a prima: le foto ci sono ancora
+        with pymupdf.open(stream=s.scaricato("aggiunte_modificato.pdf"), filetype="pdf") as d:
+            k = d[0].get_pixmap(dpi=72)
+            self.assertEqual([k.pixel(*q) for q in ((60, 110), (160, 110))], [(255, 0, 0), (0, 0, 255)])
+
+    def test_immagine_sostituita_e_spazi_uguali(self):
+        import pymupdf
+        d = pymupdf.open()
+        p = d.new_page(width=400, height=400)
+        k = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 20), False)
+        k.set_rect(k.irect, (255, 0, 0))
+        p.insert_image(pymupdf.Rect(100, 100, 180, 140), pixmap=k)
+        for x in (20, 60, 200):
+            p.draw_rect(pymupdf.Rect(x, 300, x + 20, 320), color=None, fill=(0, 0, 1))
+        k.set_rect(k.irect, (0, 255, 0))
+        (self.dir / "rossa.pdf").write_bytes(d.tobytes())
+        (self.dir / "verde.png").write_bytes(k.tobytes("png"))
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "rossa.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':0')")
+        s.js("scegli(prendi(0,'figura',0).uid);duplica()")
+        self.assertEqual(s.js("oggetti.map(c=>[c.tipo,!!c.copia])"), [["figura", True]])
+        s.js("elimina();scegli(prendi(0,'figura',0).uid);ruota(90);destinazione='sostituisci'")
+        s.file("#fileImmagine", self.dir / "verde.png")
+        s.aspetta("oggetti.some(c=>c.tipo==='immagine')")
+        self.assertEqual(s.js("oggetti.filter(c=>c.tipo==='immagine').map(c=>[c.giro,c.rect.map(Math.round)])"), [[90, [100, 100, 180, 140]]])
+        s.js("prendiGruppo(tutti(0).filter(o=>o.k==='dis'));distribuisci(0)")
+        self.assertEqual(s.js("[...gruppo.values()].map(o=>o.r[0])"), [20, 110, 200])
+        s.clic("#crea")
+        with pymupdf.open(stream=s.scaricato("rossa_modificato.pdf"), filetype="pdf") as d:
+            k = d[0].get_pixmap(dpi=72)
+            self.assertEqual([k.pixel(*q) for q in ((140, 85), (105, 120), (120, 310), (70, 310))], [(0, 255, 0), (255, 255, 255), (0, 0, 255), (255, 255, 255)])
+
     def test_scansione_ricercabile(self):
         s = self.apri("/modifica")
         s.file("#file", self.dir / "scansione.pdf")

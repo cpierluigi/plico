@@ -384,6 +384,7 @@ def segno(modifica, p, c):
         a = (p.add_underline_annot if c.get("come") == "sotto" else p.add_strikeout_annot)(r)
     a.set_colors(stroke=modifica._colore(c.get("colore"), (1, .8, .1) if c["tipo"] == "nota" else (.85, .1, .1)))
     a.update()
+    return a
 
 
 CAMPI = {"titolo": "title", "autore": "author", "argomento": "subject", "parole": "keywords"}

@@ -124,6 +124,8 @@ def _tutti(elementi):
 def pulisci_pdf(doc, elementi, usati):
     """Ultimo passo prima di salvare: sostituisce i dati in ogni scritta interna e toglie le copie della pagina."""
     import documenti
+    import riprese
+    riprese.dimentica(doc)
     el = [dict(e, sostituto=e.get("sostituto") or "[...]") for e in elementi]
     for x in range(1, doc.xref_length()):
         try:
