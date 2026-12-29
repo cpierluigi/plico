@@ -1,5 +1,7 @@
 # Novità di Plico
 
+- **Versione 1.21.1**: in Modifica un gruppo di oggetti scelti si sposta **trascinando il riquadro da un punto qualsiasi**, anche dal bianco fra un oggetto e l’altro. Prima da lì ricominciava la selezione.
+- Spostando un paragrafo senza riscriverlo, **le sue righe restano quelle che erano**: a volte una parola finiva a capo.
 - **Versione 1.21**: in Modifica immagini, disegni e scritte che erano **già nel PDF** si **ingrandiscono, si ruotano, si duplicano** e vanno **davanti o dietro**, anche più di uno insieme. Trascina il pallino nell’angolo per la misura e quello in alto per il giro, oppure usa i pulsanti o il tasto destro. Una foto si **sostituisce** con un’altra nello stesso posto.
 - Quello che aggiungi **si può ancora cambiare dopo aver salvato**: riapri il PDF e testi, immagini, firme, forme, note e filigrana si spostano, si riscrivono e si tolgono come prima. Vale per i PDF salvati da questa versione in poi, se intanto un altro programma non li ha riscritti. Per rendere tutto definitivo usa «Dati nascosti».
 - Anche testi, forme, firme e immagini che aggiungi **si ruotano** di quanto vuoi, e con almeno tre oggetti scelti «Spazi uguali» li distanzia da solo.

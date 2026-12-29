@@ -253,6 +253,7 @@
   .segni .ora {fill:#ff7a0066;stroke:#d64500;stroke-width:2}
   .sottomano {position:absolute;pointer-events:none;outline:1.5px solid #4d7cfe;background:#4d7cfe14;border-radius:2px;z-index:5}
   .pagina.mano {cursor:pointer}
+  .pagina.afferra, .pagina.afferra :not(.gira,.maniglia) {cursor:move !important}
   #cerca {position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:min(560px,94%);padding:8px 10px;background:#fff;border:1px solid #cbd4e4;border-radius:12px;box-shadow:0 8px 30px #1b1f4a33}
   #cerca[hidden] {display:none}
   #cerca input {flex:1 1 200px;min-width:120px;height:36px;padding:0 10px;border:1.5px solid #cbd4e4;border-radius:8px;font:inherit}
@@ -647,7 +648,7 @@ document.getElementById("spegni").onclick = async () => {
         <h2 id="gr_titolo"></h2>
         <p id="gr_cosa" class="piccolo"></p>
         <p class="piccolo">Maiusc + clic aggiunge o toglie un oggetto. Quello che elimini sparisce davvero dal file. Per rimetterlo: Ctrl + Z.</p>
-        <p class="piccolo">Trascinali per spostarli insieme, o usa le frecce della tastiera. Il pallino nell'angolo ingrandisce, quello in alto ruota.</p>
+        <p class="piccolo">Per spostarli insieme trascina il riquadro da un punto qualsiasi, o usa le frecce della tastiera. Il pallino nell'angolo ingrandisce, quello in alto ruota.</p>
         <div class="allinea scelte" id="gr_allinea" role="group" aria-label="Allinea gli oggetti"><button data-allinea="s" title="Allinea a sinistra" aria-label="Allinea a sinistra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18M8 7h12v3H8zM8 14h7v3H8z"/></svg></button><button data-allinea="c" title="Centra in orizzontale" aria-label="Centra in orizzontale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M5 7h14v3H5zM8 14h8v3H8z"/></svg></button><button data-allinea="d" title="Allinea a destra" aria-label="Allinea a destra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v18M4 7h12v3H4zM9 14h7v3H9z"/></svg></button><button data-allinea="a" title="Allinea in alto" aria-label="Allinea in alto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18M7 8v12h3V8zM14 8v7h3V8z"/></svg></button><button data-allinea="m" title="Centra in verticale" aria-label="Centra in verticale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 5v14h3V5zM14 8v8h3V8z"/></svg></button><button data-allinea="b" title="Allinea in basso" aria-label="Allinea in basso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M7 4v12h3V4zM14 9v7h3V9z"/></svg></button></div>
         <div class="scelte due"><button data-distribuisci="0" title="Stesso spazio fra gli oggetti, da sinistra a destra (almeno 3)">Spazi uguali ↔</button><button data-distribuisci="1" title="Stesso spazio fra gli oggetti, dall'alto in basso (almeno 3)">Spazi uguali ↕</button></div>
         <div class="scelte tre" id="gr_misura" role="group" aria-label="Misura"><button data-scala="0.9" title="Riduci del 10%">Riduci</button><button data-scala="1.1111" title="Ingrandisci del 10%">Ingrandisci</button><button data-gira="90" data-ico="destra" title="Ruota di 90 gradi">+90°</button></div>
@@ -966,8 +967,8 @@ function stilePrincipale(c){
   return c.stili[Object.keys(conta).sort((a,b)=>conta[b]-conta[a])[0]??0];
 }
 const usatoDa=(c,r)=>r.reduce((t,[x,s])=>t+largo(c.stili[s],x),0),spaziIn=r=>r.reduce((t,[x])=>t+x.split(" ").length-1,0);
-function aCapoStili(c){                            // stessa regola di paragrafi.py
-  const L=c.x1-c.x0,righe=[],parole=[];let ora=[],usato=0;
+function aCapoStili(c,largo=1){                    // stessa regola di paragrafi.py
+  const L=(c.x1-c.x0)*largo,righe=[],parole=[];let ora=[],usato=0;
   const chiudi=fine=>{
     while(ora.length&&!ora.at(-1)[0].trimEnd())ora.pop();
     if(ora.length)ora[ora.length-1]=[ora.at(-1)[0].trimEnd(),ora.at(-1)[1]];
@@ -987,9 +988,15 @@ function aCapoStili(c){                            // stessa regola di paragrafi
   }
   chiudi(true);return righe;
 }
+function righeDi(c){                               // chi lo sposta soltanto ritrova le righe che c'erano, anche se il browser misura un filo diverso
+  const o=c.par===null?null:doc.pagine[c.pagina]?.paragrafi[c.par],righe=aCapoStili(c);
+  if(!o||righe.length===o.quante||c.testo!==o.testo||Math.abs(c.x1-c.x0-o.x1+o.x0)>.01||String(c.tratti.map(t=>t[0]))!==String(o.tratti.map(t=>t[0]))||c.stili.some((s,i)=>!o.stili[i]||["font","dim","grassetto","corsivo"].some(k=>s[k]!==o.stili[i][k])))return righe;
+  for(let k=1;k<=12;k++){const r=aCapoStili(c,righe.length>o.quante?1+k/100:1-k/100);if(r.length===o.quante)return r}
+  return righe;
+}
 function componiParagrafo(c){
   const s=stilePrincipale(c);for(const k of ["font","dim","colore","grassetto","corsivo"])c[k]=s[k];
-  c.righe=aCapoStili(c);const y=c.base-altezze(c)(c.passo);
+  c.righe=righeDi(c);const y=c.base-altezze(c)(c.passo);
   c.rect=[c.x0,y,c.x1,y+Math.max(1,c.righe.length)*c.passo];
 }
 function rigaInParagrafo(c){                       // una riga sola che deve andare a capo: arriva fino al margine del testo
@@ -1606,7 +1613,7 @@ function segna(n){                                 // contorni di quello che e' 
 }
 const mano=document.createElement("div");mano.className="sottomano";
 function sottoMano(o){                             // contorno leggero di quello che si prenderebbe con un clic
-  const pag=o&&elPagina(o.n);area.querySelector(".pagina.mano")?.classList.remove("mano");
+  const pag=o&&elPagina(o.n);area.querySelectorAll(".pagina:is(.mano,.afferra)").forEach(p=>p.classList.remove("mano","afferra"));
   if(!pag){mano.remove();return}
   if(modo!=="seleziona")pag.classList.add("mano");posa(mano,o.r);pag.append(mano);
 }
@@ -1615,7 +1622,9 @@ area.addEventListener("mousemove",e=>{
   if(e.buttons||scrivendo||modo&&modo!=="seleziona"||!doc)return;
   cancelAnimationFrame(prossimaMano);prossimaMano=requestAnimationFrame(()=>{
     const pag=e.target.closest?.(".pagina");if(!pag||!pag.isConnected||!modo&&e.target.closest(".ogg,.zona")){sottoMano(null);return}
-    const R=pag.getBoundingClientRect();sottoMano(sotto(+pag.dataset.n,(e.clientX-R.left)/scala,(e.clientY-R.top)/scala,!modo,!!modo));
+    const R=pag.getBoundingClientRect(),n=+pag.dataset.n,x=(e.clientX-R.left)/scala,y=(e.clientY-R.top)/scala;
+    if(!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&nelTelaio(e,n,x,y)){sottoMano(null);pag.classList.add("afferra");return}
+    sottoMano(sotto(n,x,y,!modo,!!modo));
   });
 });
 area.addEventListener("mouseleave",()=>{cancelAnimationFrame(prossimaMano);sottoMano(null)});
@@ -1756,7 +1765,11 @@ async function copiaTesto(){
   const t=testoScelto();if(!t){avviso("avviso","Qui non c'è testo da copiare. Se la pagina è una scansione, usa prima «Leggi il testo».");return}
   try{await navigator.clipboard.writeText(t);avviso("ok","✅ Testo copiato.")}catch(e){avviso("errore","Il browser non mi lascia copiare: riprova.")}
 }
-function trascinaGruppo(e,n,o){                    // si sposta tutto insieme; un clic fermo sceglie solo quello
+function nelTelaio(e,n,x,y){                       // nel vuoto fra gli oggetti scelti: si afferra il gruppo, non comincia un riquadro nuovo
+  if(!gruppo.size||modo&&modo!=="seleziona"||!modo&&e.target.closest?.(".ogg,.zona")||!elPagina(n)?.querySelector(".telaio"))return false;
+  const r=cassaGruppo();return x>=r[0]-3&&x<=r[2]+3&&y>=r[1]-3&&y<=r[3]+3;
+}
+function trascinaGruppo(e,n,o,x0,y0){              // si sposta tutto insieme; un clic fermo sceglie solo quello che c'e' sotto
   const via=[...gruppo.values()].filter(x=>!fermo(x));let mosso=false,d=[0,0];const gusci=[];
   const muovi=v=>{
     d=[(v.clientX-e.clientX)/scala,(v.clientY-e.clientY)/scala];if(v.shiftKey)d[Math.abs(d[0])>Math.abs(d[1])?1:0]=0;
@@ -1766,7 +1779,8 @@ function trascinaGruppo(e,n,o){                    // si sposta tutto insieme; u
   };
   const su=()=>{
     removeEventListener("mousemove",muovi);removeEventListener("mouseup",su);for(const [g] of gusci)g.remove();
-    if(mosso)spostaGruppo(...d);else prendiGruppo([o]);
+    if(mosso){spostaGruppo(...d);return}
+    o=o||sotto(n,x0,y0,modo!=="seleziona",modo==="seleziona");if(o)prendiGruppo([o]);else scegli(null);
   };
   addEventListener("mousemove",muovi);addEventListener("mouseup",su);
 }
@@ -1795,7 +1809,7 @@ area.addEventListener("mousedown",e=>{
   if(taglio){trascinaTaglio(e,n,punto,x0,y0);return}
   if(gruppo.size&&(!modo||modo==="seleziona")&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
     const o=[...gruppo.values()].findLast(({n:p,r})=>p===n&&x0>=r[0]-3&&x0<=r[2]+3&&y0>=r[1]-3&&y0<=r[3]+3);
-    if(o){trascinaGruppo(e,n,o);return}
+    if(o||nelTelaio(e,n,x0,y0)){trascinaGruppo(e,n,o,x0,y0);return}
   }
   if(modo==="lente"){trascinaLente(e,n,punto,x0,y0);return}
   if(modo==="seleziona"){tiraRiquadro(e,pag,n,punto,x0,y0);return}

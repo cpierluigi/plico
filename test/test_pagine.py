@@ -659,6 +659,49 @@ class Pagine(unittest.TestCase):
             self.assertGreater(k.pixel(60, 60)[0], 250)              # da qui il riquadro celeste se n'e' andato
             self.assertEqual(k.pixel(230, 180)[2], 255)              # ed e' arrivato qui
 
+    def test_gruppo_spostato_dal_vuoto(self):
+        """Il gruppo si afferra anche dal bianco fra un oggetto e l'altro: non deve ricominciare la selezione."""
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "disegni.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':0')")
+
+        def qui(x, y):
+            a, b, z = s.js("(r=>[r.x,r.y,scala])(elPagina(0).getBoundingClientRect())")
+            return a + x * z, b + y * z
+        for modo in ("null", "'seleziona'"):
+            s.js(f"impostaModo({modo});prendiGruppo(tutti(0).filter(o=>['d3','d8'].includes(o.i)));0")
+            self.assertEqual(s.js("gruppo.size"), 2)
+            prima = s.js("[...gruppo.values()].map(o=>o.r)")
+            x, y = 215, 165                                         # dentro il riquadro, lontano da tutti e due
+            s.fai("Input.dispatchMouseEvent", type="mouseMoved", x=qui(x, y)[0], y=qui(x, y)[1])
+            time.sleep(.3)
+            self.assertEqual(s.js("getComputedStyle(elPagina(0)).cursor"), "move")
+            self.trascina(s, [qui(x, y), qui(x + 5, y + 5), qui(x + 10, y + 20)])
+            dopo = s.js("[...gruppo.values()].map(o=>o.r)")
+            self.assertEqual([[round(b - a) for a, b in zip(p, d)] for p, d in zip(prima, dopo)], [[10, 20, 10, 20]] * 2)
+        self.trascina(s, [qui(x, y)])                               # un clic fermo sceglie solo quello che c'e' sotto: lo sfondo
+        self.assertEqual(s.js("[...gruppo.values()].map(o=>o.i)"), ["d0"])
+
+    def test_spostato_tiene_le_sue_righe(self):
+        """Le scritte centrate sono larghe quanto la riga piu' lunga: se il browser misura un filo di piu' non devono andare a capo."""
+        import pymupdf
+        with pymupdf.open() as d:
+            p = d.new_page(width=400, height=300)
+            for y, t in ((60, "senza"), (74.4, "loop con"), (150, "che"), (164.4, "realizzano la")):
+                p.insert_text((120 - pymupdf.get_text_length(t, "helv", 12) / 2, y), t, fontsize=12, fontname="helv")
+            (self.dir / "centrate.pdf").write_bytes(d.tobytes())
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "centrate.pdf")
+        s.aspetta("doc&&disegni.has(doc.id+':0')")
+        self.assertEqual(s.js("doc.pagine[0].paragrafi.map(p=>[p.quante,p.allinea])"), [[2, 1], [2, 1]])
+        # il browser misura l'1,5 per cento in piu', come succede con certi caratteri
+        s.js("(()=>{const v=largo;largo=(...a)=>v(...a)*1.015;impostaModo('seleziona');prendiGruppo(tutti(0));spostaGruppo(100,50)})()")
+        self.assertEqual(s.js("oggetti.map(c=>c.righe.map(r=>r.p.map(q=>q[0]).join('')))"), [["senza", "loop con"], ["che", "realizzano la"]])
+        s.clic("#crea")
+        testo = finti.testo(s.scaricato("centrate_modificato.pdf"))
+        self.assertIn("loop con", testo)
+        self.assertIn("realizzano la", testo)
+
     def test_trasforma_e_riprendi(self):
         """Ingrandire, ruotare, duplicare, mettere davanti e sostituire; salvato e riaperto, quello che si e' aggiunto si cambia ancora."""
         import pymupdf
