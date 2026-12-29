@@ -1,5 +1,9 @@
 # Novità di Plico
 
+- **Versione 1.23**: in Leggi i **moduli si compilano un campo alla volta**. Se il PDF ha campi da riempire compare «Compila»: a destra c’è la domanda, sul foglio il campo evidenziato, e con Invio passi al successivo. Date col calendario, scelte con un clic, totali che si aggiornano da soli. Alla fine Plico dice che cosa manca e salva una copia, ancora modificabile oppure **con le risposte bloccate**.
+- In Modifica, da «Altro» o col tasto destro, ci sono i **timbri**: approvato, visto, pagato, annullato, urgente e altri, oppure **la tua scritta**, che resta fra «I tuoi timbri». Si può aggiungere la data di oggi e scegliere qualsiasi colore. Con un doppio clic si cambia, anche dopo aver salvato.
+- Stampando da Leggi, o passando a Modifica, le risposte del modulo ci sono già.
+- Corretto: in Leggi, andando a una pagina, il bordo alto del foglio finiva nascosto sotto la barra.
 - **Versione 1.22**: in Modifica ci sono **Taglia, Copia e Incolla** (Ctrl + X, C, V) per un oggetto o per un gruppo: nella stessa pagina, in un’altra, o in un altro PDF aperto in Plico. In Word e negli altri programmi le scritte arrivano come testo, disegni e immagini come figura; e quello che copi da lì si incolla nel PDF.
 - **Tasto destro rifatto** in Modifica, Moduli, Pagine e, per la prima volta, in Leggi: i comandi di sempre in alto, il resto in gruppi, con allineamenti, rotazione, ordine, misura e comandi della pagina.
 - Le **pagine** si duplicano, si tagliano e si copiano dalle miniature. In **Moduli** si tagliano, copiano e incollano anche i campi, da una pagina all’altra.

@@ -29,7 +29,7 @@ const manda = (file, id, busta) => fetch("/leggi/carica", { method: "POST", body
 let rimando = null;                                                                       // il programma si e' riavviato, o e' passata un'ora
 function rimanda() {
   const { file, id, busta } = doc;
-  return rimando ||= Promise.resolve(busta && p7mPDF.rinnova(busta)).then(() => manda(file, id, busta)).then(r => r.json()).then(r => { if (r.errore) throw new Error(r.errore); }).finally(() => rimando = null);
+  return rimando ||= Promise.resolve(busta && p7mPDF.rinnova(busta)).then(() => manda(file, id, busta)).then(r => r.json()).then(r => { if (r.errore) throw new Error(r.errore); window.compilaPDF?.dimentica(); }).finally(() => rimando = null);
 }
 function scarica(file, nome = file.name) {
   const a = document.createElement("a"), u = URL.createObjectURL(file);
@@ -126,6 +126,7 @@ addEventListener("pagehide", ricorda);
 
 // ------------------------------------------------------------ aprire e chiudere
 async function apri(file, { maniglia, da, passato } = {}) {
+  if (window.compilaPDF && !compilaPDF.lascia()) return;
   const mio = ++apertura;
   dillo("⏳ Apro il PDF…", "avviso"); if (doc) avvisa("Apro il PDF…");
   try {
@@ -255,7 +256,7 @@ async function riempi(f, z) {
   const n = Number(f.dataset.n), mio = apertura;
   if (!f.firstChild) {
     const d = document.createElement("div"); d.className = "dentro"; d.innerHTML = '<div class="luci"></div><div class="parole"></div><div class="collegamenti"></div>';
-    gira(d, n); f.append(d); accendi(n);
+    gira(d, n); f.append(d); accendi(n); dispatchEvent(new CustomEvent("leggi-foglio", { detail: d }));
   }
   f._attesa = z;
   const i = await carica(n, z);
@@ -423,12 +424,21 @@ function conta(finito) {
 function mostraTrovato(k) {
   const prima = trovati[questo]?.[0]; questo = (k + trovati.length) % trovati.length;
   const [n, riquadri] = trovati[questo]; if (prima !== undefined) accendi(prima); accendi(n); conta(!cercando);
-  const f = elementi[n], [w, h] = doc.pagine[n], [x0, y0, x1, y1] = riquadri[0] || [0, 0, 0, 0], x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+  porta(n, riquadri[0]);
+  parte("trovati").querySelector(".qui")?.classList.remove("qui"); const v = parte("trovati").children[questo]; v?.classList.add("qui"); if (v && !parte("trovati").hidden) v.scrollIntoView({ block: "nearest" });
+}
+function porta(n, [x0, y0, x1, y1] = [0, 0, 0, 0]) {                                      // scorre quanto basta per vedere quel punto
+  const f = elementi[n], [w, h] = doc.pagine[n], x = (x0 + x1) / 2, y = (y0 + y1) / 2;
   const [vx, vy] = { 0: [x, y], 90: [h - y, x], 180: [w - x, h - y], 270: [y, w - x] }[giro].map(v => v * scala);
   const Y = f.offsetTop + vy, X = f.offsetLeft + vx;
   if (Y < scorri.scrollTop + 40 || Y > scorri.scrollTop + scorri.clientHeight - 60) scorri.scrollTop = Y - scorri.clientHeight * .35;
   if (X < scorri.scrollLeft + 20 || X > scorri.scrollLeft + scorri.clientWidth - 20) scorri.scrollLeft = X - scorri.clientWidth / 2;
-  parte("trovati").querySelector(".qui")?.classList.remove("qui"); const v = parte("trovati").children[questo]; v?.classList.add("qui"); if (v && !parte("trovati").hidden) v.scrollIntoView({ block: "nearest" });
+}
+function rinfresca(pagine) {                                                              // cambiate dal programma: si ridisegnano, senza sparire intanto
+  if (!pagine.length) return;
+  doc.versione = (doc.versione || 0) + 1;
+  for (const n of pagine) if (elementi[n]) elementi[n]._z = elementi[n]._attesa = 0;
+  servi();
 }
 let cercando = false;
 async function cerca() {
@@ -474,7 +484,8 @@ function tuttaLaPagina() { const p = elementi[attuale].querySelector(".parole");
 let foglioStampa = null;
 $("stampa").onclick = async () => {
   try {
-    if (!(await fetch("/leggi/pdf?id=" + doc.id, { method: "GET", headers: { Range: "bytes=0-0" } }).then(r => (r.body?.cancel(), r))).headers.get("Content-Type").includes("pdf")) await rimanda();
+    await window.compilaPDF?.subito();
+    if (!(await fetch("/leggi/pdf?id=" + doc.id, { method: "GET", headers: { Range: "bytes=0-0" } }).then(r => (r.body?.cancel(), r))).headers.get("Content-Type").includes("pdf")) { await rimanda(); await window.compilaPDF?.subito(); }
     foglioStampa?.remove();
     const f = foglioStampa = document.createElement("iframe");                              // lo stampa il browser, con la sua anteprima
     f.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0"; f.title = "Stampa";
@@ -623,7 +634,13 @@ $("informazioni").onclick = () => {
     .filter(v => v[1]).map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join("");
   $("dlgInfo").showModal();
 };
-$("vaiModifica").onclick = () => document.querySelector('header nav a[href="/modifica"]').click();       // stessa copia temporanea di sempre (passaggio.js)
+$("vaiModifica").onclick = async () => {
+  if (window.compilaPDF?.compilato()) try {                                               // di la' si continua col modulo compilato
+    await compilaPDF.subito();
+    const b = await (await chiedi("/leggi/compilato", {})).blob(); await window.passaggioPDF?.risultato(new File([b], doc.nome, { type: "application/pdf" }), doc.nome); compilaPDF.passato();
+  } catch (e) { return avvisa(spiega(e)); }
+  document.querySelector('header nav a[href="/modifica"]').click();       // stessa copia temporanea di sempre (passaggio.js)
+};
 
 // ------------------------------------------------------------ tasto destro (il menu e' in tasto_destro.js)
 $("scorri").addEventListener("contextmenu", e => {
@@ -637,6 +654,7 @@ $("scorri").addEventListener("contextmenu", e => {
       ["segnalibro", segnata ? "Togli segno" : "Segnalibro", () => segna(n)], ["stampa", "Stampa", premi("stampa"), "Ctrl+P"]] }, null,
     scelto && ["cerca", `Cerca «${breve}»`, () => { $("cerca").value = scelto.slice(0, 100); cerca(); }],
     !scelto && ["cerca", "Cerca nel PDF…", () => { $("cerca").focus(); $("cerca").select(); }, "Ctrl+F"],
+    !$("apriCompila").hidden && ["righe", "Compila il modulo", () => compilaPDF.apri()],
     ["assistente", "Chiedi all’assistente", () => { if ($("assistente").hidden) $("apriAssistente").click(); }], null,
     ["zoom", "Ingrandimento", [["piu", "Ingrandisci", () => taglia(1), "Ctrl++"], ["meno", "Rimpicciolisci", () => taglia(-1), "Ctrl+−"], null, ["spazi", "Larghezza", () => ingrandisci("largo"), "Ctrl+0"], ["pagina", "Pagina intera", () => ingrandisci("intera")]]],
     ["occhio", "Vista", [...["una", "due", "libro"].map(v => voce("disposizione", v)), null, ...["bianca", "seppia", "scura"].map(v => voce("carta", v).with(1, "Carta " + v))]],
@@ -667,5 +685,5 @@ addEventListener("keydown", e => {
 });
 
 mostraRecenti();
-window.leggiPDF = { apri, chiedi, salta, stato: () => ({ attuale, scala, giro, zoom, trovati: trovati.length, questo, doc, cercando }) };
+window.leggiPDF = { apri, chiedi, salta, porta, rinfresca, avvisa, scarica, spiega, stato: () => ({ attuale, scala, giro, zoom, trovati: trovati.length, questo, doc, cercando }) };
 })();

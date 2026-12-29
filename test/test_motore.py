@@ -1199,6 +1199,7 @@ class Modifica(unittest.TestCase):
             {**testo, "pagina": 1, "rect": [250, 780, 350, 800], "testo": "Pagina {n} di {tot}", "righe": ["Pagina {n} di {tot}"], "ripeti": "tutte"},
             {"tipo": "immagine", "pagina": 0, "rect": [300, 400, 380, 440], "immagine": "i1", "opacita": 50, "dietro": False, "ripeti": ""},
             {"tipo": "immagine", "pagina": 0, "rect": [300, 500, 360, 560], "immagine": "i2", "opacita": 100, "dietro": True, "ripeti": ""},
+            {"tipo": "immagine", "pagina": 0, "rect": [300, 680, 420, 732], "opacita": 60, "dietro": False, "ripeti": "", "giro": 20, "timbro": "PAGATO\n29/12/2026", "timbroColore": "#c62828"},
             {"tipo": "riquadro", "pagina": 0, "rect": [60, 500, 160, 540], "colore": "#ff0000", "spessore": 2, "riempi": "#ffff00", "giro": 45},
             {"tipo": "ellisse", "pagina": 0, "rect": [60, 560, 160, 600], "colore": "#ff0000", "spessore": 2, "riempi": None},
             {"tipo": "linea", "pagina": 0, "rect": [200, 500, 260, 560], "punti": [[0, 0], [1, 1]], "punta": 1, "colore": "#00ff00", "spessore": 2},
@@ -1909,6 +1910,88 @@ class Lettore(unittest.TestCase):
         self.assertEqual((n, intorno), (2, "Terza pagina del documento"))
         self.assertIn("Gentile cliente", leggi.comoda(r["id"]))
         self.assertEqual(leggi.pdf(r["id"]), dati)
+
+
+class Compilazione(unittest.TestCase):
+    """La compilazione guidata di Leggi (compila.py)."""
+
+    def apri(self, dati, nome="modulo.pdf"):
+        import leggi
+        r = leggi.carica(nome, dati)
+        self.addCleanup(lambda: leggi._chiudi(leggi.file_caricati.pop(r["id"])))
+        m = leggi.modulo(r["id"])
+        return leggi, r["id"], m, {c["nome"]: c for c in m["campi"]}
+
+    def risposte(self, c):
+        media = next(v["id"] for v in c["grado"]["voci"] if v["stato"] == "media")
+        return {str(c[k]["id"]): v for k, v in {"f1_01": "Mario Zanzibarri è qui", "nascita": "03/02/2010", "a": "1.250,50", "b": "100", "scuola": ["vol"], "lingue": ["Inglese", "Tedesco"],
+                                                 "note": "Prima riga\nseconda", "accetto": c["accetto"]["voci"][0]["id"], "grado": media}.items()}
+
+    def test_campi_da_compilare(self):
+        _, _, m, c = self.apri(finti.compilabile())
+        self.assertEqual({k: v["tipo"] for k, v in c.items()}, {"f1_01": "testo", "nascita": "testo", "a": "testo", "b": "testo", "scuola": "elenco", "lingue": "elenco", "note": "righe", "accetto": "casella", "grado": "scelta"})
+        self.assertEqual((c["f1_01"]["etichetta"], c["f1_01"]["obbligatorio"]), ("Nome e cognome", True))        # il nome non diceva niente: vale la scritta accanto
+        self.assertEqual((c["nascita"]["etichetta"], c["nascita"]["data"]), ("Data di nascita", "dd/mm/yyyy"))
+        self.assertEqual((c["a"]["numero"], c["note"]["massimo"], c["lingue"]["piu"]), ([2, 0, "", False], 60, True))
+        self.assertEqual([v["testo"] for v in c["grado"]["voci"]], ["Primaria", "Media"])
+        self.assertEqual((c["accetto"]["posti"][0][0], m["script"], m["xfa"]), (1, False, False))
+        self.assertEqual(leggi_vuoto(finti.lettera()), [])
+
+    def test_compila_salva_e_blocca(self):
+        import pymupdf
+        for giro in (0, 90):
+            with self.subTest(giro=giro):
+                leggi, id_, m, c = self.apri(finti.compilabile(giro))
+                prima = [leggi.immagine(id_, n, 1) for n in (0, 1)]
+                self.assertEqual(leggi.rispondi(id_, self.risposte(c))["pagine"], [0, 1])
+                self.assertEqual(leggi.rispondi(id_, self.risposte(c))["pagine"], [])
+                self.assertNotEqual(prima, [leggi.immagine(id_, n, 1) for n in (0, 1)])
+                with pymupdf.open(stream=leggi.pdf(id_), filetype="pdf") as d:
+                    w = {x.field_name: x for p in d for x in p.widgets() if x.field_name != "grado"}
+                    self.assertEqual([w[k].field_value for k in ("f1_01", "nascita", "a", "b", "tot", "scuola")], ["Mario Zanzibarri è qui", "03/02/2010", "1250.5", "100", "1350.5", "vol"])
+                    testo = " ".join(d[0].get_text().split())
+                    for t in ("Mario Zanzibarri è qui", "1,250.50", "1,350.50", "Volta"):       # si vede come lo vuole il modulo
+                        self.assertIn(t, testo)
+                    self.assertEqual(len(list(d[0].widgets())), 11)
+                nuovo = leggi.carica("b.pdf", leggi.compilato(id_))
+                r = {x["nome"]: x for x in leggi.modulo(nuovo["id"])["campi"]}
+                self.assertEqual((r["lingue"]["valore"], r["scuola"]["valore"], r["note"]["valore"]), (["Inglese", "Tedesco"], ["vol"], "Prima riga\nseconda"))
+                self.assertEqual([next(v["stato"] for v in r[k]["voci"] if v["id"] == r[k]["valore"]) for k in ("grado", "accetto")], ["media", c["accetto"]["voci"][0]["stato"]])
+                with pymupdf.open(stream=leggi.compilato(id_, True), filetype="pdf") as d:
+                    self.assertEqual([len(list(p.widgets())) for p in d], [0, 0])
+                    self.assertIn("Mario Zanzibarri è qui", d[0].get_text())
+                # svuotato, torna com'era; e il file di partenza non e' mai cambiato
+                leggi.rispondi(id_, {str(x["id"]): [] if x["tipo"] == "elenco" else "" for x in m["campi"]})
+                self.assertNotIn("Zanzibarri", leggi._doc(id_)[0].get_text())
+                self.assertNotIn("Zanzibarri", finti.testo(leggi._info(id_)["pdf"]))
+
+    def test_valori_impossibili(self):
+        import compila
+        _, _, m, c = self.apri(finti.compilabile())
+        r = compila.pulisci(m, {str(c["note"]["id"]): "x" * 100, str(c["scuola"]["id"]): ["altro"], str(c["grado"]["id"]): "999", "12345": "x", str(c["a"]["id"]): None, str(c["f1_01"]["id"]): "a\nb"})
+        self.assertEqual(r, {c["note"]["id"]: "x" * 60, c["scuola"]["id"]: [], c["f1_01"]["id"]: "a b"})
+
+    def test_modulo_fatto_con_plico(self):
+        """Numeri, percentuali e totali dei moduli creati in Moduli."""
+        import moduli
+        import pymupdf
+        r = moduli.carica("modulo.pdf", finti.modulo())
+        campi = [{**x, "uid": i + 1} for i, x in enumerate(r["trovati"])]
+        campi[0].update(nome="prezzo", formato="euro")
+        campi[1].update(nome="sconto", formato="percento")
+        campi[2].update(nome="quanto", formato="euro", calcolo={"op": "prodotto", "fonti": [1, 2]})
+        leggi, id_, m, c = self.apri(moduli.crea(r["id"], campi)[0])
+        self.assertEqual((sorted(c), m["script"]), (["prezzo", "sconto"], False))
+        leggi.rispondi(id_, {str(c["prezzo"]["id"]): "1.200", str(c["sconto"]["id"]): "20"})
+        with pymupdf.open(stream=leggi.pdf(id_), filetype="pdf") as d:
+            self.assertEqual({w.field_name: w.field_value for w in d[0].widgets()}, {"prezzo": "1.200,00 €", "sconto": "20%", "quanto": "240,00 €"})
+
+
+def leggi_vuoto(dati):
+    import compila
+    import pymupdf
+    with pymupdf.open(stream=dati, filetype="pdf") as d:
+        return compila.leggi(d)["campi"]
 
 
 class LetturaEConfronto(unittest.TestCase):

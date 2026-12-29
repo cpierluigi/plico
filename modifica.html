@@ -364,7 +364,17 @@
   #qr_tipi { display:flex; flex-wrap:wrap; gap:6px; }
   #qr_tipi button { padding:7px 14px; border:1px solid #cbd4e4; border-radius:9px; background:#fff; color:#243452; font-weight:600; }
   #qr_tipi button.attivo { background:#007d74; border-color:#007d74; color:#fff; }
-  #qr_metti:disabled { opacity:.45; }
+  :is(#qr_metti,#tm_metti):disabled { opacity:.45; }
+  #dlgTimbro { width:min(480px,94vw); }
+  #tm_vista { display:flex; align-items:center; justify-content:center; height:112px; margin:12px 0 14px; padding:14px; border:1px solid #d5dfe8; border-radius:14px; background:#fff; box-shadow:0 6px 18px #19314d14; box-sizing:border-box; }
+  #tm_vista img { max-width:100%; max-height:100%; } #tm_vista :is(img,p)[hidden] { display:none; }
+  .timbri { display:flex; flex-wrap:wrap; gap:7px; max-height:122px; overflow:auto; }
+  .timbri button { padding:6px 11px; border:1px solid #cbd4e4; border-radius:8px; background:#fff; color:#243452; font-weight:600; font-size:.84rem; letter-spacing:.02em; }
+  .timbri button.attivo { background:#007d74; border-color:#007d74; color:#fff; }
+  .timbri span { display:inline-flex; } .timbri span button:first-child { border-radius:8px 0 0 8px; } .timbri .via { padding:6px 9px; border-left:0; border-radius:0 8px 8px 0; color:#68718a; font-weight:400; }
+  #dlgTimbro .etichetta { margin:12px 0 6px; font-weight:600; font-size:.9rem; }
+  #tm_colori { display:flex; align-items:center; gap:10px; margin-top:12px; } #tm_colori .etichetta { margin:0 4px 0 0; }
+  #tm_colori [data-tinta] { width:28px; height:28px; padding:0; border:0; border-radius:50%; background:var(--tinta); } #tm_colori [aria-pressed=true] { box-shadow:0 0 0 2px #fff,0 0 0 4px var(--tinta); }
   .finestra select { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; background:#fff; color:inherit; }
   .finestra input[type=number] { width:100%; box-sizing:border-box; font:inherit; padding:7px 10px; border:1.5px solid #d6d6e6; border-radius:8px; }
   #nuovo { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px; margin:16px 0 4px; color:#59607a; }
@@ -450,7 +460,7 @@ document.getElementById("spegni").onclick = async () => {
       <button id="btnFirma" title="Firma: Metti la tua firma: lo sfondo della foto si toglie da solo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2"/></svg><span class="et">Firma</span></button>
       <button id="btnSegna" title="Evidenzia: Evidenzia, sottolinea, barra il testo o metti una nota" aria-haspopup="menu"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M15 4l5 5-8 8H7v-5zM12 7l5 5"/></svg><span class="et">Evidenzia</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
       <button data-modo="cancella" title="Cancella: Trascina sopra quello che vuoi togliere: sparisce davvero dal file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 20h13M5 14.5 14 5.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.5 20H8l-3-3a1.8 1.8 0 0 1 0-2.5zM9.5 10l6 6"/></svg><span class="et">Cancella</span></button>
-      <button id="btnAltro" title="Altro: Penna, forme, link, QR code, filigrana, numeri di pagina, ritaglio, password…" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><path d="M16.750 13.500v6.500M13.500 16.750h6.500"/></svg><span class="et">Altro</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+      <button id="btnAltro" title="Altro: Penna, forme, link, timbri, QR code, filigrana, numeri di pagina, ritaglio, password…" aria-haspopup="menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><path d="M16.750 13.500v6.500M13.500 16.750h6.500"/></svg><span class="et">Altro</span><svg class="ico giu" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
     </div>
     <div class="gruppo">
       <button id="btnPagine" title="Pagine: Mostra o nasconde le miniature: trascinale per cambiare l'ordine" aria-expanded="false" aria-controls="miniature"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1M5.5 12h1M5.5 16h1"/></svg><span class="et">Pagine</span></button>
@@ -487,6 +497,7 @@ document.getElementById("spegni").onclick = async () => {
       <button role="menuitem" data-modo="riquadro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg><span><b>Riquadro</b><small>Vuoto o colorato</small></span></button>
       <button role="menuitem" data-modo="ellisse"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="6.5"/></svg><span><b>Ellisse</b><small>Per cerchiare</small></span></button>
       <button role="menuitem" data-modo="link"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3.200-3.200a4.500 4.500 0 0 0-6.400-6.400L12 5.600M14 10a4.500 4.500 0 0 0-6.400 0l-3.200 3.200a4.500 4.500 0 0 0 6.400 6.400L12 18.400"/></svg><span><b>Link</b><small>A un sito o a una pagina</small></span></button>
+      <button role="menuitem" id="btnTimbro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14M6 16.5h12V14a2 2 0 0 0-2-2h-2.2c-.5-1.2.8-2.6.8-4.8a2.6 2.6 0 0 0-5.2 0c0 2.2 1.3 3.6.8 4.8H8a2 2 0 0 0-2 2z"/></svg><span><b>Timbro</b><small>Approvato, pagato o il tuo</small></span></button>
       <button role="menuitem" id="btnQr"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM7 7h.01M17 7h.01M7 17h.01M14 14v2.5M14 20h2.5M17.5 14H20v2.5M20 20h.01M17.3 17.3h.01"/></svg><span><b>QR code</b><small>Testo, link, contatto o Wi-Fi</small></span></button>
     </section>
     <section><h3>Pagine</h3>
@@ -1339,7 +1350,7 @@ $("f_togli").onclick=()=>{filigrana=null;pannelloFiligrana=false;registra();dise
 // ------------------------------------------------------------ immagini aggiunte
 let destinazione="nuova",puntoImmagine=null;         // punto: dove si e' cliccato col tasto destro
 $("btnImmagine").onclick=()=>{finisciScrittura();impostaModo(null);destinazione="nuova";puntoImmagine=null;$("fileImmagine").click()};
-$("i_cambia").onclick=()=>{destinazione="cambia";$("fileImmagine").click()};
+$("i_cambia").onclick=()=>{const c=trova(scelto);if(c?.timbro){cambiaTimbro(c);return}destinazione="cambia";$("fileImmagine").click()};
 $("fileImmagine").onchange=async e=>{
   const f=[...e.target.files];e.target.value="";if(!f.length)return;
   if(destinazione==="nuova"){aggiungiImmagini(f,puntoImmagine);return}
@@ -1377,6 +1388,25 @@ function nuovoQr(e){                                  // qr.js
   apriQr(d=>{const id="i"+numeroImmagine++;immagini[id]={...d,altra:null};posaImmagine(id,dove,.2);fatto()});
 }
 $("btnQr").onclick=()=>nuovoQr();
+function vestiTimbro(c){                              // il disegno che si vede sul foglio: nel PDF lo fa timbri.py
+  const id="i"+numeroImmagine++,{src,w,h}=disegnaTimbro(c.timbro,c.timbroColore);immagini[id]={src,w,h,altra:null};return id;
+}
+function nuovoTimbro(e){                              // timbri.js
+  finisciScrittura();impostaModo(null);const dove=puntoSulFoglio(e);
+  apriTimbro(d=>{
+    const c={timbro:d.testo,timbroColore:d.colore},id=vestiTimbro(c),P=doc.pagine[dove.n];
+    posaImmagine(id,dove,Math.min(.6,24*d.w/d.em/P.w));Object.assign(trova(scelto),c);fatto();
+  });
+}
+function cambiaTimbro(c){                             // resta dov'e', con le lettere della stessa altezza
+  finisciScrittura();
+  apriTimbro(d=>{
+    const m=immagini[c.immagine],k=(c.rect[2]-c.rect[0])/m.w,x=(c.rect[0]+c.rect[2])/2,y=(c.rect[1]+c.rect[3])/2,P=doc.pagine[c.pagina];
+    Object.assign(c,{timbro:d.testo,timbroColore:d.colore});c.immagine=vestiTimbro(c);
+    const q=Math.min(k,P.w/d.w,P.h/d.h);c.rect=[x-d.w*q/2,y-d.h*q/2,x+d.w*q/2,y+d.h*q/2];dentroPagina(c);fatto(c);
+  },{testo:c.timbro,colore:c.timbroColore});
+}
+$("btnTimbro").onclick=()=>nuovoTimbro();
 function dentroPagina(c){
   const P=doc.pagine[c.pagina],r=c.rect,l=Math.min(r[2]-r[0],P.w),a=Math.min(r[3]-r[1],P.h),x=Math.max(0,Math.min(r[0],P.w-l)),y=Math.max(0,Math.min(r[1],P.h-a));c.rect=[x,y,x+l,y+a];
 }
@@ -1893,8 +1923,8 @@ area.addEventListener("pointerdown",e=>{
   };
   addEventListener("pointermove",muovi);addEventListener("pointerup",su);addEventListener("pointercancel",su);
 });
-area.addEventListener("dblclick",e=>{const og=e.target.closest(".ogg"),c=og&&trova(+og.dataset.uid);if(c?.tipo==="testo"&&!scrivendo)scrivi(c)});
-const ICONE={"cerca": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "testo": "<path d=\"M5 7V4h14v3M12 4v16M9 20h6\"/>", "copia": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "grassetto": "<path d=\"M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z\"/>", "corsivo": "<path d=\"M10 4h8M6 20h8M14 4l-4 16\"/>", "ripristina": "<path d=\"M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5\"/>", "cestino": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5\"/>", "gomma": "<path d=\"M8 20h13M5 14.5 14 5.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.5 20H8l-3-3a1.8 1.8 0 0 1 0-2.5zM9.5 10l6 6\"/>", "livelli": "<path d=\"m12 3 9 5-9 5-9-5zM3 13l9 5 9-5\"/>", "immagine": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.5\"/><path d=\"m21 16-5-5-9 9\"/>", "qr": "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM7 7h.01M17 7h.01M7 17h.01M14 14v2.5M14 20h2.5M17.5 14H20v2.5M20 20h.01M17.3 17.3h.01\"/>", "tutte": "<rect x=\"8\" y=\"3\" width=\"12\" height=\"14\" rx=\"1.5\"/><path d=\"M4 7v13a1 1 0 0 0 1 1h11\"/>", "firma": "<path d=\"M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2\"/>", "goccia": "<path d=\"M12 3s6.5 6.6 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z\"/>", "annulla": "<path d=\"M9 14 4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3\"/>", "ripeti": "<path d=\"m15 14 5-5-5-5M20 9H10a5.5 5.5 0 0 0 0 11h3\"/>", "zoom": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-5-5M8 11h6M11 8v6\"/>", "occhio": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "scarica": "<path d=\"M12 3v12M7 10l5 5 5-5M4 20h16\"/>", "matita": "<path d=\"m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4\"/>", "estrai": "<path d=\"M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3M13 3l6 6M13 3v6h6M10 14h11M18 11l3 3-3 3\"/>", "ritaglia": "<path d=\"M7 2v15h15M2 7h15v15\"/>", "sopra": "<path d=\"M12 20V5M6 11l6-6 6 6\"/>", "sotto": "<path d=\"M12 4v15M6 13l6 6 6-6\"/>"};
+area.addEventListener("dblclick",e=>{const og=e.target.closest(".ogg"),c=og&&trova(+og.dataset.uid);if(c?.tipo==="testo"&&!scrivendo)scrivi(c);else if(c?.timbro)cambiaTimbro(c)});
+const ICONE={"timbro": "<path d=\"M5 20h14M6 16.5h12V14a2 2 0 0 0-2-2h-2.2c-.5-1.2.8-2.6.8-4.8a2.6 2.6 0 0 0-5.2 0c0 2.2 1.3 3.6.8 4.8H8a2 2 0 0 0-2 2z\"/>", "cerca": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>", "testo": "<path d=\"M5 7V4h14v3M12 4v16M9 20h6\"/>", "copia": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "grassetto": "<path d=\"M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z\"/>", "corsivo": "<path d=\"M10 4h8M6 20h8M14 4l-4 16\"/>", "ripristina": "<path d=\"M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5\"/>", "cestino": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5\"/>", "gomma": "<path d=\"M8 20h13M5 14.5 14 5.5a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L11.5 20H8l-3-3a1.8 1.8 0 0 1 0-2.5zM9.5 10l6 6\"/>", "livelli": "<path d=\"m12 3 9 5-9 5-9-5zM3 13l9 5 9-5\"/>", "immagine": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.5\"/><path d=\"m21 16-5-5-9 9\"/>", "qr": "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM7 7h.01M17 7h.01M7 17h.01M14 14v2.5M14 20h2.5M17.5 14H20v2.5M20 20h.01M17.3 17.3h.01\"/>", "tutte": "<rect x=\"8\" y=\"3\" width=\"12\" height=\"14\" rx=\"1.5\"/><path d=\"M4 7v13a1 1 0 0 0 1 1h11\"/>", "firma": "<path d=\"M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2\"/>", "goccia": "<path d=\"M12 3s6.5 6.6 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z\"/>", "annulla": "<path d=\"M9 14 4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3\"/>", "ripeti": "<path d=\"m15 14 5-5-5-5M20 9H10a5.5 5.5 0 0 0 0 11h3\"/>", "zoom": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m21 21-5-5M8 11h6M11 8v6\"/>", "occhio": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "scarica": "<path d=\"M12 3v12M7 10l5 5 5-5M4 20h16\"/>", "matita": "<path d=\"m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4\"/>", "estrai": "<path d=\"M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3M13 3l6 6M13 3v6h6M10 14h11M18 11l3 3-3 3\"/>", "ritaglia": "<path d=\"M7 2v15h15M2 7h15v15\"/>", "sopra": "<path d=\"M12 20V5M6 11l6-6 6 6\"/>", "sotto": "<path d=\"M12 4v15M6 13l6 6 6-6\"/>"};
 $("btnSegna").onclick=e=>menuSotto(e.currentTarget,[["penna","Evidenzia",()=>impostaModo("evidenzia")],["sottolinea","Sottolinea",()=>impostaModo("sotto")],["barrato","Barra",()=>impostaModo("barra")],null,["nota","Nota…",()=>impostaModo("nota")]]);
 Object.assign(ICONE,{link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>',slega:'<path d="M10 14a4 4 0 0 0 2 1M18.700 11a4 4 0 0 0-5.700-5.700l-1 1M8.300 10l-3 3A4 4 0 0 0 11 18.700l1-1M4 4l16 16"/>',
   lente:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9h8M8 12h8M8 15h5"/>',penna:'<path d="M3 21h18M15 4l5 5-8 8H7v-5zM12 7l5 5"/>',sottolinea:'<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>',barrato:'<path d="M4 12h16M16.500 7.500C16 5.500 14.200 4.500 12 4.500c-2.500 0-4.500 1.200-4.500 3.500M7.500 16c.5 2.300 2.300 3.500 4.500 3.500 2.700 0 4.500-1.400 4.500-3.500 0-.8-.2-1.500-.7-2"/>',
@@ -1984,7 +2014,7 @@ function pannello(){
   }
   if(!c)return;
   const T=c.tipo,par=T==="paragrafo",testo=T==="riga"||T==="testo"||par;
-  $("p_titolo").textContent={riga:"Testo del PDF",paragrafo:"Paragrafo del PDF",testo:"Testo aggiunto",figura:"Immagine del PDF",immagine:"Immagine aggiunta",firma:"Firma",evidenzia:"Evidenziatore",riquadro:"Riquadro",ellisse:"Ellisse",linea:c.punta?"Freccia":"Linea",segna:c.come==="sotto"?"Sottolineato":"Barrato",nota:"Nota",link:c.originale!=null?"Link del PDF":"Link",tratto:"Penna",cancella:"Zona cancellata",pezzo:"Copiato dal PDF"}[c.firma?"firma":T]+" · pagina "+(c.pagina+1);
+  $("p_titolo").textContent={riga:"Testo del PDF",paragrafo:"Paragrafo del PDF",testo:"Testo aggiunto",figura:"Immagine del PDF",immagine:c.timbro?"Timbro":"Immagine aggiunta",firma:"Firma",evidenzia:"Evidenziatore",riquadro:"Riquadro",ellisse:"Ellisse",linea:c.punta?"Freccia":"Linea",segna:c.come==="sotto"?"Sottolineato":"Barrato",nota:"Nota",link:c.originale!=null?"Link del PDF":"Link",tratto:"Penna",cancella:"Zona cancellata",pezzo:"Copiato dal PDF"}[c.firma?"firma":T]+" · pagina "+(c.pagina+1);
   avvisa(c);pannelloTrasforma(c);
   $("g_testo").hidden=!testo;$("g_riga").hidden=T!=="riga";$("g_nuovo").hidden=T!=="testo"&&!par;$("t_notanum").hidden=par;$("t_notapar").hidden=!par;$("t_giusto").hidden=$("t_giusto").disabled=!par;$("g_misure").hidden=testo||(T==="figura"&&!originale(c).sposta);$("g_immagine").hidden=T!=="immagine";
   $("g_opacita").hidden=!["testo","immagine"].includes(T);$("g_riquadro").hidden=!["riquadro","ellisse"].includes(T);$("g_colore").hidden=!["evidenzia","cancella","tratto","linea","segna","nota"].includes(T);$("g_spesso").hidden=!["tratto","linea"].includes(T);
@@ -2014,7 +2044,7 @@ function pannello(){
     $("t_giustifica").checked=!!c.giustifica;
     if(T==="testo"){$("t_allinea").value=c.allinea;$("t_interlinea").value=c.interlinea}
   }else{$("o_larga").value=+((c.rect[2]-c.rect[0])/MM).toFixed(1);$("o_alta").value=+((c.rect[3]-c.rect[1])/MM).toFixed(1)}
-  if(T==="immagine"){$("i_sfondo").checked=c.immagine.endsWith("s");$("i_dietro").checked=c.dietro}
+  if(T==="immagine"){$("i_sfondo").parentElement.hidden=!!c.timbro;$("i_cambia").textContent=c.timbro?"Cambia il timbro…":"Cambia immagine…";$("i_sfondo").checked=c.immagine.endsWith("s");$("i_dietro").checked=c.dietro}
   if(!$("g_opacita").hidden){$("o_opacita").value=c.opacita;$("o_opacita_v").textContent=c.opacita+"%"}
   if(T==="riquadro"||T==="ellisse"){$("r_colore").value=c.colore;$("r_spessore").value=c.spessore;$("r_pieno").checked=!!c.riempi;$("r_riempi").hidden=!c.riempi;if(c.riempi)$("r_riempi").value=c.riempi}
   if(!$("g_colore").hidden){$("c_colore").value=c.colore;$("c_etichetta").textContent=T==="cancella"?"Colore lasciato al suo posto":"Colore"}
@@ -2724,6 +2754,7 @@ window.lavoroBozza={tipo:"modifica",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pd
 <script src="/aspetto.js"></script>
 <script src="/firma.js"></script>
 <script src="/qr.js"></script>
+<script src="/timbri.js"></script>
 <script src="/trasforma.js"></script>
 <script src="/appunti.js"></script>
 <script src="/tasto_destro.js"></script>

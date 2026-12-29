@@ -9,6 +9,7 @@ import uuid
 from importlib.util import find_spec
 
 import busta
+import compila
 import firme
 import originali
 from modifica import _blocco_pdf, _pagina, _semplice, _serializza_pdf, _trova
@@ -46,7 +47,42 @@ def _doc(id_):
     info = _info(id_)
     if "doc" not in info:
         info["doc"] = salva_pdf.apri(info["pdf"], info["nome"])
+        if info.get("risposte"):
+            compila.applica(info["doc"], info["modulo"], info["risposte"])
     return info["doc"]
+
+
+@_serializza_pdf
+def modulo(id_):
+    """I campi da compilare (vedi compila.py)."""
+    info = _info(id_)
+    if "modulo" not in info:
+        doc = _doc(id_)
+        for n in range(len(doc)):                # i posti dei campi si leggono sul foglio gia' dritto, come si vede
+            if doc.is_form_pdf and doc[n].rotation:
+                _pagina(doc, n)
+        info["modulo"] = compila.leggi(doc)
+    return info["modulo"]
+
+
+@_serializza_pdf
+def rispondi(id_, valori):
+    """Le risposte date finora, tutte: il foglio le mostra e il file resta quello di partenza. Restituisce le pagine da ridisegnare."""
+    campi, info = modulo(id_), _info(id_)
+    nuove = compila.pulisci(campi, valori)
+    pagine = compila.applica(_doc(id_), campi, nuove, info.get("risposte"))
+    info["risposte"] = nuove
+    return {"pagine": pagine}
+
+
+@_serializza_pdf
+def compilato(id_, blocca=False):
+    """Il PDF con le risposte."""
+    import salva_pdf
+    info = _info(id_)
+    with salva_pdf.apri(info["pdf"], info["nome"]) as doc:
+        compila.finale(doc, modulo(id_), info.get("risposte") or {}, blocca)
+        return salva_pdf.salva(doc)
 
 
 def _indice(doc):
@@ -290,4 +326,6 @@ def comoda(id_):
 
 
 def pdf(id_):
-    return _info(id_)["pdf"]
+    """Quello da stampare o da passare alle altre pagine: con le risposte, se c'e' un modulo compilato."""
+    info = _info(id_)
+    return compilato(id_) if info.get("risposte") else info["pdf"]

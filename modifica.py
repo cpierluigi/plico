@@ -28,6 +28,8 @@ import zipfile
 from functools import wraps
 from threading import RLock
 
+import timbri
+
 
 _blocco_pdf = RLock()
 
@@ -1081,6 +1083,8 @@ def _costruisci(id_, r):
                 else:                                    # la numerazione parte da un numero scelto, dalla prima pagina in cui si vede
                     primo = int(_num(primo, 0, 99999, 1)) - (0 if c.get("ripeti") == "tutte" else posti_di[id(c)])
                     _testo_nuovo(p, caratteri, c, n + primo, tot - 1 + primo)
+            elif timbri.e_un_timbro(c):
+                timbri.metti(sys.modules[__name__], p, caratteri, c)
             elif tipo == "immagine":
                 immagini.metti(p, _rettangolo(c), c.get("immagine"))
             elif tipo == "evidenzia":

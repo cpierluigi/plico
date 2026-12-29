@@ -16,6 +16,8 @@ import re
 import uuid
 import zlib
 
+import timbri
+
 SEGNO, CATALOGO = b"%Plico1 ", "PlicoAggiunte"
 TIPI = {"testo", "immagine", "evidenzia", "riquadro", "ellisse", "linea", "tratto", "filigrana"}
 NOTE = {"segna", "nota"}
@@ -64,7 +66,7 @@ def _buono(c):
     if tipo not in SERVE or SERVE[tipo] - set(c) or tipo != "filigrana" and not (lista(c.get("rect"), _numero, 4) and len(c["rect"]) == 4):
         return False
     for k, v in c.items():
-        if k in ("colore", "riempi"):
+        if k in ("colore", "riempi", "timbroColore"):
             bene = v is None and k == "riempi" or isinstance(v, str) and re.fullmatch("#[0-9a-fA-F]{6}", v)
         elif k == "rect":
             bene = True
@@ -72,7 +74,7 @@ def _buono(c):
             bene = lista(v, coppia, 2)
         elif k == "righe":
             bene = lista(v, lambda x: isinstance(x, str))
-        elif k in ("testo", "font"):
+        elif k in ("testo", "font", "timbro"):
             bene = isinstance(v, str)
         elif k in ("dim", "opacita", "allinea", "interlinea", "spessore", "grandezza", "angolo", "giro", "punta", "passo", "prima"):
             bene = _numero(v)
@@ -205,7 +207,7 @@ def riprendi(doc):
         if c["tipo"] != "filigrana" and pagine != {"tutte": list(range(tot)), "dopo": list(range(casa[0], tot))}.get(ripeti, [casa[0]]):
             continue
         c = dict(casa[2]["c"])
-        if c["tipo"] == "immagine":
+        if c["tipo"] == "immagine" and not timbri.e_un_timbro(c):      # un timbro la pagina web se lo ridisegna
             presa = _immagine(doc, doc[casa[0]], casa[3])
             if not presa:
                 continue

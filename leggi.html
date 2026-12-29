@@ -164,6 +164,7 @@ document.getElementById("spegni").onclick = async () => {
     <span class="gruppo destra">
       <button type="button" id="firme" hidden title="Firme digitali"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM9 12l2 2 4-4"/></svg><span>Firme</span></button>
       <button type="button" id="senzaFirma" hidden title="Salva il PDF com’era prima della firma"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M4 20h16"/></svg><span>Salva senza firma</span></button>
+      <button type="button" id="apriCompila" hidden aria-expanded="false" aria-controls="compila" title="Compila il modulo, un campo alla volta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8.5 8l1.3 1.3L12 7M14 8h2.5M8.5 14l1.3 1.3L12 13M14 14h2.5"/></svg><span>Compila</span></button>
       <button type="button" id="apriAssistente" aria-expanded="false" aria-controls="assistente" title="Riassunti e domande sul PDF"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9zM18.5 15.5v5M16 18h5"/></svg><span>Assistente</span></button>
       <button type="button" id="segna" aria-pressed="false" title="Metti un segnalibro a questa pagina"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button>
       <details class="tendina"><summary title="Come mostrare le pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 .01 0"/></svg><span>Vista</span></summary><div>
@@ -186,6 +187,12 @@ document.getElementById("spegni").onclick = async () => {
       <div id="miniature" data-p="miniature"></div><div data-p="indice" hidden></div><div data-p="segnalibri" hidden></div><div data-p="trovati" hidden></div>
     </aside>
     <div id="scorri" tabindex="0" aria-label="Pagine del PDF"><div id="fogli"></div></div>
+    <aside id="compila" hidden aria-label="Compila il modulo">
+      <div class="testaAssistente"><b>Compila il modulo</b><button type="button" id="chiudiCompila" title="Chiudi (Esc)" aria-label="Chiudi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+      <div class="quanto"><div id="avanzamento" aria-hidden="true"><i></i></div><small id="quantiCompila"></small></div>
+      <div id="corpoCompila"></div>
+      <div class="piedeCompila"><button type="button" id="cp_prima">Indietro</button><button type="button" id="cp_fine">Controlla e salva</button><button type="button" id="cp_dopo" class="primario">Avanti</button></div>
+    </aside>
     <aside id="assistente" hidden aria-label="Assistente">
       <div class="testaAssistente"><b>Assistente</b><button type="button" id="ricomincia" hidden title="Cancella questa conversazione">Ricomincia</button><button type="button" id="ruotaAssistente" title="Servizio, chiave e modello" aria-label="Servizio, chiave e modello"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 .01 0M9 15a2 2 0 1 0 .01 0"/></svg></button><button type="button" id="chiudiAssistente" title="Chiudi" aria-label="Chiudi l’assistente"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
       <div id="collegaAssistente" hidden><b>Prima si collega un servizio</b>
@@ -215,6 +222,7 @@ document.getElementById("spegni").onclick = async () => {
 <script src="/tasto_destro.js"></script>
 <script src="/leggi.js"></script>
 <script src="/assistente.js"></script>
+<script src="/compila.js"></script>
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>
 <script src="/menu.js"></script>

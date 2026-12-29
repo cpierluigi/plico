@@ -79,6 +79,64 @@ def modulo():
                 (72, 200, "Note: ______________________________")])
 
 
+def compilabile(giro=0):
+    """Un modulo con tutti i tipi di campo, su due pagine."""
+    import pymupdf
+    doc = pymupdf.open()
+    doc.new_page(width=595, height=842), doc.new_page(width=595, height=842)
+    p, q = doc[0], doc[1]
+    for y, t in ((100, "Nome e cognome:"), (140, "Nato il:"), (180, "Primo importo:"), (220, "Secondo importo:"), (260, "Totale:"), (300, "Scuola:"), (340, "Lingue:"), (480, "Note:")):
+        p.insert_text((72, y), t, fontsize=12)
+    for x, t in ((100, "Primaria"), (200, "Media")):
+        p.insert_text((x, 440), t, fontsize=12)
+    q.insert_text((72, 100), "Accetto le condizioni", fontsize=12)
+
+    def campo(p, tipo, nome, rect, **k):
+        w = pymupdf.Widget()
+        w.field_type, w.field_name, w.rect = getattr(pymupdf, "PDF_WIDGET_TYPE_" + tipo), nome, pymupdf.Rect(rect)
+        for a, b in k.items():
+            setattr(w, a, b)
+        p.add_widget(w)
+        return next(x for x in p.widgets() if x.field_name == nome and abs(x.rect.x0 - rect[0]) < 1).xref
+    x = campo(p, "TEXT", "f1_01", (200, 86, 420, 104), field_flags=2)
+    x = campo(p, "TEXT", "nascita", (200, 126, 300, 144), script_format='AFDate_FormatEx("dd/mm/yyyy");')
+    doc.xref_set_key(x, "TU", pymupdf.get_pdf_str("Data di nascita"))
+    numero = 'AFNumber_Format(2, 0, 0, 0, "", false);'
+    campo(p, "TEXT", "a", (200, 166, 300, 184), script_format=numero)
+    campo(p, "TEXT", "b", (200, 206, 300, 224), script_format=numero)
+    campo(p, "TEXT", "tot", (200, 246, 300, 264), script_format=numero, script_calc='AFSimple_Calculate("SUM", new Array("a", "b"));')
+    campo(p, "COMBOBOX", "scuola", (200, 286, 300, 304), choice_values=[("gal", "Galilei"), ("vol", "Volta"), ("fer", "Fermi")])
+    campo(p, "LISTBOX", "lingue", (200, 326, 300, 390), choice_values=["Inglese", "Francese", "Tedesco"], field_flags=1 << 21)
+    campo(p, "TEXT", "note", (200, 466, 420, 540), field_flags=1 << 12, text_maxlen=60)
+    campo(p, "TEXT", "ufficio", (200, 560, 420, 580), field_flags=1, field_value="Riservato all'ufficio")
+    campo(q, "CHECKBOX", "accetto", (200, 88, 214, 102), field_flags=2)
+    # una scelta fra due pallini, senza il disegno di quello segnato
+    gruppo, due = doc.get_new_xref(), []
+    for x, stato in ((80, "primaria"), (180, "media")):
+        n = doc.get_new_xref()
+        doc.update_object(n, f"<</Type/Annot/Subtype/Widget/Parent {gruppo} 0 R/F 4/AS/Off/MK<</CA(l)>>/Rect[{x} 398 {x + 14} 412]/AP<</D<</{stato} null>>>>/P {p.xref} 0 R>>")
+        due.append(n)
+    doc.update_object(gruppo, f"<</FT/Btn/Ff {1 << 15}/T(grado)/TU(Grado di scuola)/Kids[{due[0]} 0 R {due[1]} 0 R]>>")
+    for n, stato in zip(due, ("primaria", "media")):
+        vuoto = doc.get_new_xref()
+        doc.update_object(vuoto, "<</Type/XObject/Subtype/Form/BBox[0 0 14 14]>>")
+        doc.update_stream(vuoto, b"q Q")
+        doc.xref_set_key(n, "AP", f"<</D<</{stato} {vuoto} 0 R/Off {vuoto} 0 R>>/N<</Off {vuoto} 0 R>>>>")
+    annotazioni = doc.xref_get_key(p.xref, "Annots")[1]
+    doc.xref_set_key(p.xref, "Annots", annotazioni[:-1] + f" {due[0]} 0 R {due[1]} 0 R]")
+    obj = doc.pdf_catalog()
+    t, v = doc.xref_get_key(obj, "AcroForm")
+    chiave = "Fields"
+    if t == "xref":
+        obj = int(v.split()[0])
+    else:
+        chiave = "AcroForm/Fields"
+    doc.xref_set_key(obj, chiave, doc.xref_get_key(obj, chiave)[1][:-1] + f" {gruppo} 0 R]")
+    for x in (p, q):
+        x.set_rotation(giro)
+    return doc.tobytes()
+
+
 def tabella():
     import pymupdf
     doc = pymupdf.open()

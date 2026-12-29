@@ -24,7 +24,7 @@ class Pagine(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="anonimizzatore_test_", ignore_cleanup_errors=True)
         cls.addClassCleanup(t.cleanup)
         cls.dir = Path(t.name)
-        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni()), ("disegni.pdf", finti.disegni()), ("avviso.pdf", finti.paragrafi()), ("verbale.pdf", finti.verbale()),
+        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("compilabile.pdf", finti.compilabile()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni()), ("disegni.pdf", finti.disegni()), ("avviso.pdf", finti.paragrafi()), ("verbale.pdf", finti.verbale()),
                             ("scansione.pdf", finti.scansione(["Il signor Zanzibarri scrive a", "Perché così è più facile"])[0])):
             (cls.dir / nome).write_bytes(dati)
 
@@ -1047,6 +1047,94 @@ class Pagine(unittest.TestCase):
             r = d[0].get_image_rects(im[0][0])[0]
             self.assertAlmostEqual(r.width, r.height, delta=.5)
 
+    def test_compilazione_guidata(self):
+        """Un campo alla volta con la tastiera, dal foglio col mouse, il controllo degli obbligatori e il PDF salvato."""
+        import pymupdf
+        s = self.apri("/leggi")
+        s.file("#file", self.dir / "compilabile.pdf")
+        s.aspetta("!document.querySelector('#notizia').hidden&&document.querySelector('#notizia [data-fai]').textContent==='Compila'")
+        s.clic("#notizia [data-fai]")
+        s.aspetta("document.activeElement.id==='cp_valore'")
+        self.assertEqual(s.js("[document.querySelector('#cp_nome').textContent,!!document.querySelector('.obbligo')]"), ["Nome e cognome", True])
+        s.scrivi("Mario Zanzibarri")
+        self.tasto(s, "Enter", 13)
+        self.assertEqual(s.js("[document.querySelector('#cp_nome').textContent,document.activeElement.type]"), ["Data di nascita", "date"])
+        s.js("(e=>{e.value='2010-02-03';e.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('#cp_valore'))")
+        self.tasto(s, "Enter", 13)
+        s.scrivi("dodici")
+        self.assertTrue(s.js("document.querySelector('#cp_nota').classList.contains('male')"))
+        s.clic("#cp_svuota")
+        s.scrivi("1.250,50")
+        s.clic("#cp_dopo")
+        s.scrivi("100")
+        s.aspetta("compilaPDF.stato().qui===3&&leggiPDF.stato().doc.versione>0")
+        s.clic("#cp_fine")
+        self.assertEqual(s.js("[...document.querySelectorAll('[data-vai]')].map(b=>b.firstChild.textContent)"), ["Accetto"])
+        s.clic("[data-vai]")
+        s.aspetta("document.querySelector('.foglio[data-n=\"1\"] .campiModulo .questo')")
+        s.js("document.querySelector('.foglio[data-n=\"1\"] .campiModulo .questo').click()")            # sul foglio, come col mouse
+        self.assertTrue(s.js("document.querySelector('#corpoCompila input').checked"))
+        s.clic("#cp_fine" if s.js("!document.querySelector('#cp_fine').hidden") else "#cp_dopo")
+        self.assertEqual(s.js("document.querySelector('.esitoCompila').textContent"), "I campi obbligatori ci sono tutti.")
+        s.js("window.uscito=null;const vecchia=URL.createObjectURL;URL.createObjectURL=f=>{window.uscito=f;return vecchia.call(URL,f)}")
+        s.clic("#cp_salva")
+        s.aspetta("window.uscito&&document.querySelector('#cp_nota').textContent.includes('Download')")
+        self.assertEqual(s.js("window.uscito.name"), "compilabile_compilato.pdf")
+        dati = base64.b64decode(s.js("window.uscito.arrayBuffer().then(b=>btoa(Array.from(new Uint8Array(b),c=>String.fromCharCode(c)).join('')))"))
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            v = {w.field_name: w.field_value for p in d for w in p.widgets()}
+        self.assertEqual([v[k] for k in ("f1_01", "nascita", "a", "b", "tot")], ["Mario Zanzibarri", "03/02/2010", "1250.5", "100", "1350.5"])
+        self.assertFalse(s.js("compilaPDF.daSalvare()"))
+        self.tasto(s, "Escape", 27)
+        self.assertTrue(s.js("document.querySelector('#compila').hidden&&!document.querySelector('.campiModulo button')"))
+
+    def test_timbro(self):
+        """Si sceglie o si scrive, si mette, si cambia; nel PDF e' testo vero e riaprendolo si puo' ancora cambiare."""
+        import pymupdf
+        s = self.apri("/modifica")
+        s.js("localStorage.removeItem('timbri');localStorage.removeItem('timbro_colore')")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("typeof doc!=='undefined'&&doc&&document.querySelector('.pagina img')")
+        s.clic("#btnAltro")
+        s.clic("#btnTimbro")
+        self.assertTrue(s.js("$('dlgTimbro').open&&$('tm_metti').disabled&&$('tm_gruppo_miei').hidden"))
+        s.clic("[data-timbro=PAGATO]")
+        s.clic("#tm_data")
+        s.clic("#tm_metti")
+        s.aspetta("oggetti.length===1&&!$('dlgTimbro').open")
+        self.assertRegex(s.js("oggetti[0].timbro"), r"^PAGATO\n\d\d/\d\d/\d{4}$")
+        self.assertEqual(s.js("[$('p_titolo').textContent.split(' ')[0],$('i_sfondo').parentElement.hidden,oggetti[0].timbroColore]"), ["Timbro", True, "#c62828"])
+        largo = s.js("oggetti[0].rect[2]-oggetti[0].rect[0]")
+        s.clic("#i_cambia")
+        s.js("$('tm_testo').value='Ricevuto dalla segreteria';$('tm_testo').dispatchEvent(new Event('input',{bubbles:true}))")
+        s.clic("[data-tinta='#1a4fa0']")
+        s.clic("#tm_metti")
+        s.aspetta("oggetti[0].timbro==='Ricevuto dalla segreteria'")
+        self.assertGreater(s.js("oggetti[0].rect[2]-oggetti[0].rect[0]"), largo * 1.5)
+        self.assertEqual(s.js("localStorage.getItem('timbri')"), None)          # cambiandone uno non se ne tiene un altro
+        s.js("nuovoTimbro()")
+        s.js("$('tm_testo').value='  Classe   3A ';$('tm_testo').dispatchEvent(new Event('input',{bubbles:true}))")
+        s.clic("#tm_metti")
+        s.aspetta("oggetti.length===2")
+        s.js("nuovoTimbro()")
+        self.assertEqual(s.js("[...document.querySelectorAll('#tm_miei [data-timbro]')].map(b=>b.dataset.timbro)"), ["Classe 3A"])
+        s.clic("#tm_miei .via")
+        self.assertTrue(s.js("$('tm_gruppo_miei').hidden"))
+        s.clic("#tm_no")
+        s.js("creaPDF().then(r=>r.blob.arrayBuffer()).then(b=>window.fatto=btoa(Array.from(new Uint8Array(b),c=>String.fromCharCode(c)).join('')))")
+        dati = base64.b64decode(s.aspetta("window.fatto"))
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            self.assertEqual(d[0].get_images(), [])
+            r = s.js("oggetti[0].rect")
+            trovato = d[0].search_for("Ricevuto dalla segreteria")[0]
+            self.assertTrue(r[0] < trovato.x0 and trovato.x1 < r[2] and r[1] < trovato.y1 and trovato.y0 < r[3])
+        (self.dir / "timbrato.pdf").write_bytes(dati)
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "timbrato.pdf")
+        s.aspetta("typeof doc!=='undefined'&&doc&&oggetti.length===2&&document.querySelectorAll('.ogg.immagine img').length===2")
+        self.assertEqual(s.js("oggetti.map(c=>[c.timbro,c.timbroColore])"), [["Ricevuto dalla segreteria", "#1a4fa0"], ["Classe 3A", "#1a4fa0"]])
+        self.assertFalse(s.js("daSalvare()"))
+
     def test_firma_ripresa(self):
         s = self.apri("/modifica")
         s.file("#file", self.dir / "lettera.pdf")
@@ -1219,10 +1307,12 @@ class Pagine(unittest.TestCase):
         s = self.apri("/leggi")
         s.file("#file", self.dir / "lettera.pdf")
         s.aspetta("document.querySelector('.parole span')")
+        s.js("document.querySelector('#notizia').hidden||document.querySelector('#notizia [data-fai]').click()")      # un'altra prova l'ha gia' letto: «Torna all'inizio»
+        s.aspetta("(d=>d>0&&d<20)(document.querySelector('.foglio').getBoundingClientRect().y-scorri.getBoundingClientRect().y)")      # il bordo alto si vede
         x, y = s.js("(r=>[r.x+60,r.y+60])(document.querySelector('.foglio').getBoundingClientRect())")
         self.destro(s, x, y)
         self.voce(s, "Segnalibro")
-        self.assertEqual(s.js("leggiPDF.stato().doc.segnalibri"), [0])
+        self.assertIn(0, s.js("leggiPDF.stato().doc.segnalibri"))
         self.destro(s, x, y)
         self.voce(s, "Vista", "Carta seppia")
         self.assertEqual(s.js("localStorage.getItem('leggi_carta')"), "seppia")

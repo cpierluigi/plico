@@ -217,8 +217,9 @@ Object.assign(ICONE,{davanti:'<path d="M4 9V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v3M8 
 // ------------------------------------------------------------ quello che era stato aggiunto la volta scorsa (riprese.py)
 function rimettiAggiunte(r){
   if(!r)return 0;
+  for(const c of r.oggetti)if(c.timbro)c.immagine=vestiTimbro(c);
   const nomi={};for(const [k,v] of Object.entries(r.immagini)){nomi[k]="i"+numeroImmagine++;immagini[nomi[k]]={...v,altra:null}}
-  oggetti=r.oggetti.map(c=>({...c,uid:prossimo++,...(c.immagine?{immagine:nomi[c.immagine]}:{})}));filigrana=r.filigrana;
+  oggetti=r.oggetti.map(c=>({...c,uid:prossimo++,...(c.immagine?{immagine:nomi[c.immagine]||c.immagine}:{})}));filigrana=r.filigrana;
   for(const c of oggetti)if(c.firma&&!elencoFirme.includes(c.immagine))elencoFirme.push(c.immagine);
   return oggetti.length+!!filigrana;
 }
