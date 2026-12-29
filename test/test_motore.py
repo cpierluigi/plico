@@ -1055,6 +1055,60 @@ class Modifica(unittest.TestCase):
             self.assertEqual([k.pixel(*q) for q in ((130, 130), (20, 20), (40, 45), (80, 45), (110, 90))],
                              [(255, 0, 0), (255, 255, 255), (0, 0, 255), (255, 255, 255), (0, 255, 0)])
 
+    def test_pezzo_su_un_altra_pagina(self):
+        """Disegni, immagini e scritte girate copiati su un'altra pagina: identici, da soli, senza portarsi dietro il resto."""
+        import base64
+        import numpy as np
+        import pymupdf
+        for giro in (0, 90):
+            with pymupdf.open(stream=finti.disegni(giro), filetype="pdf") as d:
+                d.new_page(width=500, height=500)
+                id_ = self.m.carica("d.pdf", d.tobytes())["id"]
+                foglio = d[0].rect
+            tutti = [o for o in self.m.oggetti_pagina(id_, 0)["oggetti"] if o[5] % 10 not in (3, 4, 7) and o[5] < 10]
+            self.assertGreater(len(tutti), 4)
+            for o in tutti:
+                with self.subTest(giro=giro, codice=o[0]):
+                    q = {"da": 0, "codici": [o[0]], "mossi": {}, "vista": o[1:5]}
+                    l, h = o[3] - o[1], o[4] - o[2]
+                    c = {**q, "tipo": "pezzo", "pagina": 1, "rect": [40, 60, 40 + l, 60 + h]}
+                    with pymupdf.open(stream=self.m.crea(id_, {"oggetti": [c]})[0], filetype="pdf") as d:
+                        self.assertFalse(d[1].get_pixmap().is_unicolor)
+                        fuori = d[1].get_pixmap(clip=pymupdf.Rect(0, 0, 500, 55))
+                        self.assertTrue(fuori.is_unicolor)
+                        self.assertEqual(d[1].get_text().strip() != "", o[5] == 6)
+                    f = self.m.pezzo(id_, q)
+                    k = pymupdf.Pixmap(base64.b64decode(f["img"]))
+                    self.assertTrue(k.alpha and np.frombuffer(k.samples, np.uint8)[3::4].any())
+            # copiato dopo averlo spostato e ingrandito, e l'originale tagliato
+            o = tutti[0]
+            q = {"da": 0, "codici": ["d0.1" if o[0] == "d0" else o[0] + ".1"], "mossi": {o[0] + ".1": [2, 0, 0, 2, 0, 0, 0]}, "vista": [2 * x for x in o[1:5]]}
+            if o[3] * 2 < foglio.width and o[4] * 2 < foglio.height:
+                self.assertFalse(pymupdf.Pixmap(pymupdf.Pixmap(base64.b64decode(self.m.pezzo(id_, q)["img"])), 0).is_unicolor)
+            # come immagine per un altro programma
+            png = self.m.ritratto(id_, {"misura": [l + 8, h + 8], "oggetti": [{**c, "rect": [4, 4, 4 + l, 4 + h]}]})
+            self.assertFalse(pymupdf.Pixmap(png).is_unicolor)
+
+    def test_pezzo_non_porta_il_resto(self):
+        import pymupdf
+        k = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 300, 300), False)
+        k.set_rect(k.irect, (9, 90, 200))
+        with pymupdf.open() as d:
+            p = d.new_page(width=300, height=300)
+            p.insert_text((20, 40), "Dato riservato", fontsize=14)
+            p.insert_image(pymupdf.Rect(20, 60, 80, 120), pixmap=k)
+            p.draw_rect(pymupdf.Rect(150, 150, 200, 200), color=(1, 0, 0), fill=(1, 0, 0))
+            id_ = self.m.carica("d.pdf", d.tobytes())["id"]
+        import modifica
+        import pezzi
+        o = next(o for o in self.m.oggetti_pagina(id_, 0)["oggetti"] if o[5] < 2)
+        doc, n = pezzi.isola(modifica, id_, {"da": 0, "codici": [o[0]], "vista": o[1:5]})
+        self.assertEqual((doc[n].get_text().strip(), doc[n].get_images(), doc[n].get_fonts()), ("", [], []))
+        doc, n = pezzi.isola(modifica, id_, {"da": 0, "codici": ["r0"], "vista": [20, 20, 200, 60]})
+        self.assertEqual((doc[n].get_text().strip(), doc[n].get_images()), ("Dato riservato", []))
+        doc, n = pezzi.isola(modifica, id_, {"da": 0, "figure": [0], "vista": [20, 60, 80, 120]})
+        self.assertEqual((doc[n].get_text().strip(), len(doc[n].get_images())), ("", 1))
+
     def _comandi(self, comandi, lato=200):
         """Un foglio con quei comandi, gia' caricato."""
         import pymupdf

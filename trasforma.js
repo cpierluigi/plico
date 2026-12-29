@@ -1,4 +1,4 @@
-// «Modifica PDF»: ingrandire, ruotare, duplicare, distribuire e portare avanti o dietro. Vale per quello che c'e' gia' nel PDF e per
+// «Modifica PDF»: ingrandire, ruotare, distribuire e portare avanti o dietro. Vale per quello che c'e' gia' nel PDF e per
 // quello che si aggiunge. Il lato server e' in mosse.py: «mossi» = {codice: [dx,dy]} o {codice: [a,b,c,d,e,f,piano]}; «d12.1» e' una copia.
 "use strict";
 
@@ -109,26 +109,6 @@ function copiaDi(c){                               // una riga del PDF copiata d
   }else{x=structuredClone(c);for(const k of ["originale","nuovo","via"])delete x[k];if(c.tipo==="figura"){x.copia=true;x.via=false}}
   x.uid=prossimo++;return x;
 }
-function duplica(){
-  finisciScrittura();const c=scelte1();
-  if(c){
-    if(c.altro||bloccata(c))return;
-    const x=copiaDi(c),riga=c.tipo==="riga"||c.tipo==="paragrafo",r=rettangoloDi(c);
-    sposta(x,riga?0:12,riga?(c.tipo==="riga"?c.dim*1.4:r[3]-r[1]+6):12);dentroPagina(x);oggetti.push(x);if(x.tipo==="figura")prendiFigura(x);scegli(x.uid);fatto(x);return;
-  }
-  if(!gruppo.size)return;
-  sciogliGruppo();const nuove=new Set;let ferme=0;
-  for(const o of gruppo.values()){
-    if(o.k!=="dis"){const c=trova(o.i);if(!c||c.altro){ferme++;continue}const x=copiaDi(c);sposta(x,12,12);oggetti.push(x);nuove.add(chiave({n:o.n,k:"ogg",i:x.uid}));continue}
-    if(gruppoFisso(o)){ferme++;continue}
-    const d=disegniDi(o.n),v=d.mossi[o.i],base=originaleDi(o.i);let i=1;while(d.mossi[base+"."+i])i++;
-    const k=base+"."+i;scriviMossa(d,k,perM(mossaDi(v),[1,0,0,1,12,12]),pianoDi(v));nuove.add(chiave({n:o.n,k:"dis",i:k}));
-  }
-  const pagine=new Set([...gruppo.values()].map(o=>o.n));gruppo.clear();
-  for(const n of pagine)for(const o of tutti(n))if(nuove.has(chiave(o)))gruppo.set(chiave(o),o);
-  fatto();if(ferme)avviso("avviso",ferme===1?"Un oggetto non si può duplicare: è una nota, un link o un segno sul testo.":ferme+" oggetti non si possono duplicare: sono note, link o segni sul testo.");
-}
-
 function mettiPiano(c,piano){                      // davanti: per ultimo e sopra tutto; dietro: sotto anche a quello che c'era gia'
   if(!siGira(c))return false;
   oggetti=oggetti.filter(x=>x!==c);if(piano>0){oggetti.push(c);delete c.dietro;c.sopra=true}else{oggetti.unshift(c);c.dietro=true;delete c.sopra}
@@ -228,18 +208,11 @@ document.querySelectorAll("[data-gira]").forEach(b=>b.onclick=()=>ruota(+b.datas
 document.querySelectorAll("[data-scala]").forEach(b=>b.onclick=()=>ridimensionaGruppo(+b.dataset.scala));
 document.querySelectorAll("[data-piano]").forEach(b=>b.onclick=()=>piano(+b.dataset.piano));
 document.querySelectorAll("[data-distribuisci]").forEach(b=>b.onclick=()=>distribuisci(+b.dataset.distribuisci));
-document.querySelectorAll("[data-duplica]").forEach(b=>b.onclick=duplica);
 document.querySelectorAll("[data-sostituisci]").forEach(b=>b.onclick=chiediSostituta);
 $("o_giro").onchange=()=>{const c=scelte1(),v=+$("o_giro").value;if(c&&Number.isFinite(v))ruota(v-(c.giro||0))};
 
-function vociTrasforma(c){                         // per il menu del tasto destro; senza c: per il gruppo
-  const uno=c?siGira(c)&&!bloccata(c):![...gruppo.values()].every(gruppoFisso);if(!uno)return [];
-  return [immagineScelta()&&["immagine","Sostituisci l'immagine…",chiediSostituta],["destra","Ruota a destra",()=>ruota(90)],["sinistra","Ruota a sinistra",()=>ruota(-90)],
-    ["davanti","Porta in primo piano",()=>piano(1)],["dietro","Porta in fondo",()=>piano(-1)]];
-}
 Object.assign(ICONE,{davanti:'<path d="M4 9V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v3M8 14v-4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1zM14 17v-5M11.500 14l2.500-2.500 2.500 2.500"/>',
   dietro:'<path d="M20 15v4a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-3M4 5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM10 7v5M7.500 9.500 10 12l2.500-2.500"/>'});
-document.querySelectorAll("[data-ico]").forEach(b=>b.insertAdjacentHTML("afterbegin",'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+ICONE[b.dataset.ico]+"</svg>"));
 
 // ------------------------------------------------------------ quello che era stato aggiunto la volta scorsa (riprese.py)
 function rimettiAggiunte(r){

@@ -625,6 +625,25 @@ $("informazioni").onclick = () => {
 };
 $("vaiModifica").onclick = () => document.querySelector('header nav a[href="/modifica"]').click();       // stessa copia temporanea di sempre (passaggio.js)
 
+// ------------------------------------------------------------ tasto destro (il menu e' in tasto_destro.js)
+$("scorri").addEventListener("contextmenu", e => {
+  if (!doc || e.target.closest(".collegamenti a[target]")) return;                         // sui link di internet serve il menu del browser
+  const s = getSelection(), scelto = !s.isCollapsed && fogli.contains(s.anchorNode) ? s.toString().replace(/\s+/g, " ").trim() : "";
+  const n = Math.max(0, elementi.findIndex(f => { const r = f.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }));
+  const segnata = doc.segnalibri.includes(n), premi = id => () => $(id).click(), breve = scelto.length > 24 ? scelto.slice(0, 24).trim() + "…" : scelto;
+  const voce = (id, v) => [v === $(id).value ? "spunta" : "vuota", [...$(id).options].find(o => o.value === v).textContent, () => { $(id).value = v; $(id).onchange({ target: $(id) }); }];
+  apriMenu(e, [
+    { righe: [["copia", "Copia", () => document.execCommand("copy"), "Ctrl+C", !scelto], ["tutte", "Scegli tutto", () => { attuale = n; tuttaLaPagina(); }, "Ctrl+A", !elementi[n].querySelector(".parole")?.firstChild],
+      ["segnalibro", segnata ? "Togli segno" : "Segnalibro", () => segna(n)], ["stampa", "Stampa", premi("stampa"), "Ctrl+P"]] }, null,
+    scelto && ["cerca", `Cerca «${breve}»`, () => { $("cerca").value = scelto.slice(0, 100); cerca(); }],
+    !scelto && ["cerca", "Cerca nel PDF…", () => { $("cerca").focus(); $("cerca").select(); }, "Ctrl+F"],
+    ["assistente", "Chiedi all’assistente", () => { if ($("assistente").hidden) $("apriAssistente").click(); }], null,
+    ["zoom", "Ingrandimento", [["piu", "Ingrandisci", () => taglia(1), "Ctrl++"], ["meno", "Rimpicciolisci", () => taglia(-1), "Ctrl+−"], null, ["spazi", "Larghezza", () => ingrandisci("largo"), "Ctrl+0"], ["pagina", "Pagina intera", () => ingrandisci("intera")]]],
+    ["occhio", "Vista", [...["una", "due", "libro"].map(v => voce("disposizione", v)), null, ...["bianca", "seppia", "scura"].map(v => voce("carta", v).with(1, "Carta " + v))]],
+    ["gira", "Ruota le pagine", premi("gira")], ["righe", "Lettura comoda", premi("comoda")], ["scansione", "Leggi le scansioni", premi("riconosci")], null,
+    ["matita", "Modifica questo PDF", premi("vaiModifica")], ["info", "Informazioni sul PDF", premi("informazioni")]]);
+});
+
 // ------------------------------------------------------------ tastiera
 addEventListener("keydown", e => {
   if (!doc || document.querySelector("dialog[open]")) return;

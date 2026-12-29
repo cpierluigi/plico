@@ -539,6 +539,19 @@ def figura(id_, pagina, n):
     return {"img": base64.b64encode(pix.tobytes("png")).decode()}
 
 
+@_serializza_pdf
+def pezzo(id_, q):
+    """Oggetti del PDF copiati da un'altra pagina, da soli: per mostrarli sul foglio (pezzi.py)."""
+    import pezzi
+    return pezzi.foto(sys.modules[__name__], id_, q)
+
+
+@_serializza_pdf
+def ritratto(id_, r):
+    import pezzi
+    return pezzi.ritratto(sys.modules[__name__], id_, r)
+
+
 # ---------------------------------------------------------------- scrivere
 
 def _colore(c, altrimenti=(0, 0, 0)):
@@ -974,6 +987,7 @@ def _costruisci(id_, r):
     import colori
     import fogli
     import paragrafi
+    import pezzi
     import pymupdf
     import riprese
     doc = _apri(id_)
@@ -1073,6 +1087,8 @@ def _costruisci(id_, r):
                 _evidenzia(p, _rettangolo(c), _colore(c.get("colore"), (1, .9, .2)))
             elif tipo == "tratto":
                 _tratto(p, c)
+            elif tipo == "pezzo":
+                pezzi.metti(sys.modules[__name__], r.get("sorgente") or id_, p, c)
             elif tipo in ("riquadro", "ellisse") or tipo == "linea" and len(c.get("punti") or []) == 2:
                 fogli.forma(sys.modules[__name__], p, c)
 

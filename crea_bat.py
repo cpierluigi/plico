@@ -354,9 +354,13 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
      immagini non passano; nei PDF complicati l'impaginazione puo' chiedere un ritocco;
    - SELEZIONA qualsiasi cosa: clicca una linea, un disegno o un'immagine, oppure trascina un riquadro
      da un punto vuoto. Verso destra prende quello che sta tutto dentro, verso sinistra anche quello
-     che tocca. Maiusc aggiunge o toglie, Ctrl + A sceglie tutto, Canc elimina, Ctrl + C copia
-     il testo. Trascina quello che hai scelto, o usa le frecce, per spostarlo. Con il pulsante
+     che tocca. Maiusc aggiunge o toglie, Ctrl + A sceglie tutto, Canc elimina.
+     Trascina quello che hai scelto, o usa le frecce, per spostarlo. Con il pulsante
      «Seleziona» prendi anche gli sfondi e le scansioni a tutta pagina;
+   - TAGLIA, COPIA, INCOLLA (Ctrl + X, C, V): uno o piu' oggetti, nella stessa pagina, in un'altra o in un
+     altro PDF aperto in Plico. In Word le scritte arrivano come testo, disegni e immagini come figura.
+     Testi e immagini copiati da altri programmi si incollano nel PDF. Per avere solo le parole di un
+     gruppo: tasto destro, «Copia solo il testo». Note e link non si copiano;
    - INGRANDISCI, RUOTA, DUPLICA: con uno o piu' oggetti scelti, il pallino nell'angolo cambia la misura
      e quello in alto il giro (Maiusc: di 15 in 15 gradi). A destra e col tasto destro trovi anche
      «Davanti», «Dietro», «Spazi uguali» e, per le foto, «Sostituisci l'immagine». Note e link non si ruotano;
@@ -370,9 +374,10 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
      Il foglio resta uguale. Ci vogliono circa 5 secondi a pagina;
    - ALTRO: qui trovi penna, forme, link, QR code, ritaglio, estrai, numeri di pagina, filigrana e password;
    - TASTO DESTRO sul foglio, su un oggetto o su una miniatura: i comandi adatti a quel punto
-     (c'e' anche in «Moduli» e in «Pagine»);
+     (c'e' anche in «Leggi», in «Moduli» e in «Pagine»);
+   - Ctrl + S salva il PDF, Ctrl + P lo stampa con le modifiche fatte;
    - PAGINE: con i pulsanti sopra le miniature, o col tasto destro, aggiungi una pagina bianca o le pagine
-     di un altro PDF e giri le pagine. Quelle girate tengono dentro le modifiche già fatte;
+     di un altro PDF, giri, duplichi, tagli, copi e incolli le pagine. Quelle girate tengono dentro le modifiche già fatte;
    - In «Altro»: riquadri, ellissi, linee e frecce (Maiusc le tiene dritte). «Evidenzia»: sottolinea, barra e note;
    - «Link»: trascina sopra una scritta e scegli il sito, l'email o la pagina che si apre. Quelli che ci
      sono gia' si cambiano o si tolgono col tasto destro;

@@ -601,7 +601,7 @@ class Pagine(unittest.TestCase):
 
         def voce(bottone, nome):
             s.clic(bottone)
-            s.js(f"[...menuD.querySelectorAll('button')].find(b=>b.innerText.trim()==={nome!r}).click()")
+            self.voce(s, nome)
         s.clic("#btnAltro")
         s.clic("#menuAltro [data-modo=freccia]")
         self.trascina(s, [qui(300, 520), qui(350, 540), qui(420, 560)])
@@ -723,7 +723,7 @@ class Pagine(unittest.TestCase):
         self.assertLess(max(abs(a - b) for a, b in zip(s.js("cassaGruppo()").__getitem__(slice(0, 2)), r[:2])), 1)
         # un quarto di giro, una copia, davanti a tutto
         s.clic("#gr_misura [data-gira]")
-        s.clic("#gr_piano [data-duplica]")
+        s.clic("#gr_appunti [data-duplica]")
         self.assertEqual(s.js("[...gruppo.values()].map(o=>o.i)"), ["d1.1"])
         s.clic("#gr_piano [data-piano='1']")
         self.assertEqual(s.js("oggetti.find(c=>c.tipo==='disegni').mossi['d1.1'][6]"), 1)
@@ -1093,6 +1093,143 @@ class Pagine(unittest.TestCase):
         s.aspetta("fetch('/bozze').then(r=>r.json()).then(r=>!r.attivo)")
         s.clic("#autosalva input")
         s.aspetta("fetch('/bozze').then(r=>r.json()).then(r=>r.attivo)")
+
+    def destro(self, s, x, y):
+        s.aspetta("!menuD||!menuD.matches(':popover-open')")
+        for t in ("mousePressed", "mouseReleased"):
+            s.fai("Input.dispatchMouseEvent", type=t, x=x, y=y, button="right", clickCount=1)
+        s.aspetta("menuD.matches(':popover-open')")
+
+    def voce(self, s, *nomi):
+        """Una voce del menu aperto; per i sottomenu si danno i due nomi."""
+        for nome in nomi:
+            s.aspetta(f"[...menuD.querySelectorAll('button:enabled')].some(b=>b.children[1].textContent==={nome!r})")
+            s.js(f"[...menuD.querySelectorAll('button')].findLast(b=>b.children[1].textContent==={nome!r}).click()")
+
+    def incolla_da_fuori(self, s, testo="", immagine=False):
+        """Come Ctrl+V con negli appunti qualcosa copiato da un altro programma."""
+        s.js(f"""(async()=>{{const d=new DataTransfer;if({json.dumps(testo)})d.setData('text/plain',{json.dumps(testo)});
+            if({json.dumps(immagine)}){{const c=new OffscreenCanvas(40,20);c.getContext('2d').fillRect(0,0,40,20);d.items.add(new File([await c.convertToBlob()],'image.png',{{type:'image/png'}}))}}
+            document.body.dispatchEvent(new ClipboardEvent('paste',{{clipboardData:d,bubbles:true,cancelable:true}}))}})()""")
+
+    def test_taglia_copia_incolla(self):
+        """Un gruppo passa da una pagina all'altra: copiato, tagliato, annullato, ripreso dopo un riavvio, salvato."""
+        import pymupdf
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "disegni.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':1')")
+        s.js("prendiGruppo(tutti(0).filter(o=>['d1','d2','d3'].includes(o.i)));0")
+        self.tasto(s, "c", 67, True)
+        s.aspetta("appunti&&!$('btnIncolla').disabled")
+        self.assertEqual(s.js("modifiche().length"), 0)                                   # copiare non cambia niente
+        s.js("scegli(null);incolla({n:1})")
+        s.aspetta("oggetti.some(c=>c.tipo==='pezzo')")
+        self.assertEqual(s.js("(c=>[c.pagina,c.da,c.codici.length,c.rect.map(Math.floor)])(oggetti.find(c=>c.tipo==='pezzo'))"), [1, 0, 3, [49, 49, 200, 150]])
+        s.aspetta("elPagina(1).querySelector('.ogg img')")
+        s.js("$('annulla').onclick()")
+        self.assertEqual(s.js("modifiche().length"), 0)
+        s.js("$('ripristina').onclick();0")
+        self.assertEqual(s.js("modifiche().length"), 1)
+        s.js("prendiGruppo(tutti(0).filter(o=>o.k==='figura'&&o.i===1));0")                            # un'immagine del PDF, tagliata
+        self.tasto(s, "x", 88, True)
+        s.aspetta("tutti(0).every(o=>o.k!=='figura'||o.i!==1)")
+        s.js("incolla({n:1,x:20,y:200})")
+        s.aspetta("modifiche().some(c=>c.pagina===1&&Math.abs(c.rect[1]-200)<2)")
+        s.js("bozzeProva.giro()")
+        s.aspetta("document.querySelector('#copiaAuto').textContent.startsWith('Copia automatica')")
+        s.chiudi()
+        self.schede.remove(s)
+        s = self.apri("/modifica")
+        s.aspetta("document.querySelector('#bozze .riprendi')")
+        s.clic("#bozze .riprendi")
+        s.aspetta("doc&&oggetti.filter(c=>c.pagina===1).length===2")
+        s.clic("#crea")
+        with pymupdf.open(stream=s.scaricato("disegni_modificato.pdf"), filetype="pdf") as d:
+            a, b = d[0].get_pixmap(dpi=72), d[1].get_pixmap(dpi=72)
+            self.assertEqual(b.pixel(60, 60), a.pixel(60, 60))
+            self.assertEqual(b.pixel(60, 60)[2], 255)                                     # il riquadro celeste c'e' in tutte e due
+            self.assertGreater(a.pixel(310, 60)[0], 250)                                  # l'immagine tagliata non e' piu' a pagina 1
+            self.assertLess(b.pixel(30, 210)[0], 200)
+
+    def test_incolla_da_altri_programmi(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "avviso.pdf")
+        s.aspetta("doc&&doc.pagine.length")
+        self.incolla_da_fuori(s, "Prima riga\r\nSeconda riga\r\n", True)                 # Word manda anche la fotografia del testo
+        s.aspetta("oggetti.length===1")
+        self.assertEqual(s.js("[oggetti[0].tipo,oggetti[0].testo]"), ["testo", "Prima riga\nSeconda riga"])
+        self.incolla_da_fuori(s, "", True)
+        s.aspetta("oggetti.length===2")
+        self.assertEqual(s.js("oggetti[1].tipo"), "immagine")
+        s.js("scegli(oggetti[0].uid);copia()")                                            # quello che si scrive verso Word e' testo
+        self.assertEqual(s.js("[appunti.testo,comeHTML(appunti.scritte).includes('Seconda riga')]"), ["Prima riga\nSeconda riga", True])
+        s.js("scegli(oggetti[1].uid);copia()")
+        self.assertEqual(s.js("ritratto(appunti).then(b=>[b.type,b.size>50])"), ["image/png", True])
+
+    def test_menu_del_tasto_destro(self):
+        s = self.apri("/modifica")
+        s.file("#file", self.dir / "disegni.pdf")
+        s.aspetta("doc&&disegni.get(doc.id+':1')")
+
+        def qui(x, y):
+            a, b, z = s.js("(r=>[r.x,r.y,scala])(elPagina(0).getBoundingClientRect())")
+            return a + x * z, b + y * z
+        self.destro(s, *qui(125, 75))                                                      # sul cerchio
+        self.voce(s, "Copia")
+        s.aspetta("appunti")
+        self.destro(s, *qui(20, 280))                                                      # nel vuoto
+        self.voce(s, "Incolla")
+        s.aspetta("gruppo.size||scelto")
+        self.assertEqual(s.js("modifiche().length"), 1)
+        self.destro(s, *qui(20, 180))
+        self.assertTrue(s.js("[...menuD.querySelectorAll('button')].every(b=>b.querySelector('svg').innerHTML)"))
+        for t, c in (("End", 35), ("Home", 36), ("ArrowDown", 40), ("Escape", 27)):
+            self.tasto(s, t, c)
+        self.assertFalse(s.js("menuD.matches(':popover-open')"))
+        self.destro(s, *qui(20, 180))
+        self.voce(s, "Pagina", "Duplica")
+        s.aspetta("!salvataggio&&ordine.length===3")
+        self.assertEqual(s.js("[ordine[1]>1,doc.pagine[ordine[1]].w]"), [True, 400])
+        s.js("copiaPagine([ordine[0]],true);incollaPagine(ordine[2])")
+        self.assertEqual(s.js("ordine.indexOf(0)"), 2)
+
+    def test_campi_copiati_in_un_altra_pagina(self):
+        import pymupdf
+        with pymupdf.open(self.dir / "modulo.pdf") as d:
+            d.new_page(width=d[0].rect.width, height=d[0].rect.height)
+            d.save(self.dir / "modulo2.pdf")
+        s = self.apri("/moduli")
+        s.file("#file", self.dir / "modulo2.pdf")
+        s.aspetta("doc&&campi.length===3")
+        s.js("scelti=new Set([campi[0].uid]);aggiorna()")
+        self.tasto(s, "c", 67, True)
+        s.js("incollaCampi({n:1,x:50,y:60})")
+        self.assertEqual(s.js("(c=>[c.pagina,c.rect[0],c.rect[1],c.nome!==campi[0].nome])(campi.find(c=>scelti.has(c.uid)))"), [1, 50, 60, True])
+        self.tasto(s, "x", 88, True)
+        self.assertEqual(s.js("campi.length"), 3)
+        self.tasto(s, "v", 86, True)
+        self.assertEqual(s.js("campi.length"), 4)
+        self.destro(s, *s.js("(r=>[r.x+r.width/2,r.y+r.height/2])(document.querySelector('.campo').getBoundingClientRect())"))
+        self.voce(s, "Copia")
+        s.clic("#crea")
+        with pymupdf.open(stream=s.scaricato("modulo2_compilabile.pdf"), filetype="pdf") as d:
+            self.assertEqual(sum(len(list(p.widgets())) for p in d), 4)
+
+    def test_menu_del_lettore(self):
+        s = self.apri("/leggi")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("document.querySelector('.parole span')")
+        x, y = s.js("(r=>[r.x+60,r.y+60])(document.querySelector('.foglio').getBoundingClientRect())")
+        self.destro(s, x, y)
+        self.voce(s, "Segnalibro")
+        self.assertEqual(s.js("leggiPDF.stato().doc.segnalibri"), [0])
+        self.destro(s, x, y)
+        self.voce(s, "Vista", "Carta seppia")
+        self.assertEqual(s.js("localStorage.getItem('leggi_carta')"), "seppia")
+        s.js("localStorage.removeItem('leggi_carta')")
+        self.destro(s, x, y)
+        self.voce(s, "Scegli tutto")
+        self.assertIn("Gentile", s.js("getSelection().toString()"))
 
     def test_moduli_dall_inizio_alla_fine(self):
         import pymupdf

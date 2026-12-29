@@ -249,13 +249,6 @@
   #barra .compatto button:not(.attivo) .et, #strumenti.compatto .et { display:none; }
   #barra .compatto button { min-width:36px; }
   #barra .gruppo + .gruppo { border-left:1px solid #d6dbe9; padding-left:10px; }
-  #menuDestro { position:fixed; inset:auto; margin:0; padding:5px; min-width:230px; max-height:94vh; overflow:auto; border:1px solid #cfd5e4; border-radius:10px; background:#fff; color:#243452; box-shadow:0 10px 34px #1b1f4a33; }
-  #menuDestro button { display:flex; width:100%; align-items:center; gap:10px; text-align:left; background:none; border:0; border-radius:6px; margin:0; padding:6px 9px; font:500 .86rem "Segoe UI",sans-serif; color:inherit; }
-  #menuDestro button:is(:hover,:focus-visible):enabled { background:#e6f7f1; outline:0; }
-  #menuDestro button span { flex:1; }
-  #menuDestro .ico { width:17px; height:17px; color:#007d74; }
-  #menuDestro kbd { font:.76rem "Segoe UI",sans-serif; color:#6a7390; }
-  #menuDestro hr { border:0; border-top:1px solid #e3e6f0; margin:4px 6px; }
 </style>
 <style>#opzioni-calcolo:not([hidden]){display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;padding:7px 18px;border-bottom:1px solid #dfe3ef}#opzioni-calcolo label{white-space:nowrap;cursor:pointer}</style>
 <link rel="stylesheet" href="/interfaccia.css">
@@ -763,22 +756,52 @@ function duplica() {
     if (scelta.length) $("esito").innerHTML = '<div class="avviso">Firme già apposte e pulsanti già presenti nel PDF non si possono duplicare.</div>';
     return;
   }
-  salvaStato(); scelti.clear();
-  for (const n of new Set(sel.map(c => c.pagina))) {
-    const gruppo = sel.filter(c => c.pagina === n), [x0, y0, x1, y1] = ingombro(gruppo), { w, h } = doc.pagine[n];
+  inserisciCopie(sel, gruppo => {
     // la copia va sotto; se non c'e' posto, a destra; altrimenti un po' spostata
-    const [dx, dy] = y1 + (y1 - y0) + 4 <= h ? [0, y1 - y0 + 4] : x1 + (x1 - x0) + 4 <= w ? [x1 - x0 + 4, 0]
+    const [x0, y0, x1, y1] = ingombro(gruppo), { w, h } = doc.pagine[gruppo[0].pagina];
+    return y1 + (y1 - y0) + 4 <= h ? [0, y1 - y0 + 4] : x1 + (x1 - x0) + 4 <= w ? [x1 - x0 + 4, 0]
       : [x1 + 10 <= w ? 10 : -Math.min(10, x0), y1 + 10 <= h ? 10 : -Math.min(10, y0)];
+  });
+}
+function inserisciCopie(lista, dove, pagina = null) {              // copie con un nome nuovo, spostate di quanto dice «dove» per ogni pagina
+  const nuovi = new Map();
+  salvaStato(); scelti.clear();
+  for (const n of new Set(lista.map(c => c.pagina))) {
+    const gruppo = lista.filter(c => c.pagina === n), [dx, dy] = dove(gruppo);
     for (const c of gruppo) {
       const copia = JSON.parse(JSON.stringify(c));
       const base = c.nome.replace(/ riga \d+$/, "").replace(/ \d+$/, "") || "Campo", usati = new Set(campi.map(x => x.nome));
-      let k = 2; while (usati.has(`${base} ${k}`)) k++;
+      let nome = pagina !== null && !usati.has(c.nome) ? c.nome : "", k = 2; while (!nome) { if (!usati.has(`${base} ${k}`)) nome = `${base} ${k}`; k++; }
       delete copia.tipo_originale; delete copia.selezionato; delete copia.membri; delete copia.legame;
-      Object.assign(copia, { xref: null, uid: prossimo++, nome: `${base} ${k}`, rect: [c.rect[0] + dx, c.rect[1] + dy, c.rect[2] + dx, c.rect[3] + dy] });
-      inserisci(copia); scelti.add(copia.uid);
+      Object.assign(copia, { xref: null, uid: prossimo++, nome, pagina: pagina ?? n, rect: [c.rect[0] + dx, c.rect[1] + dy, c.rect[2] + dx, c.rect[3] + dy] });
+      inserisci(copia); scelti.add(copia.uid); nuovi.set(c.uid, copia.uid);
     }
   }
   aggiorna();
+  return nuovi;
+}
+
+// taglia, copia e incolla: gli stessi campi in un'altra pagina, o in un altro PDF aperto in questa scheda
+let campiCopiati = [];
+const quantiCampi = n => n === 1 ? "1 campo" : `${n} campi`;
+function copiaCampi(taglia) {
+  const sel = campi.filter(c => scelti.has(c.uid) && c.tipo !== "altro");
+  if (!sel.length) return;
+  campiCopiati = JSON.parse(JSON.stringify(sel));
+  if (taglia) { scelti = new Set(sel.map(c => c.uid)); eliminaScelti(); }
+  $("esito").textContent = `${quantiCampi(sel.length)} ${taglia ? (sel.length > 1 ? "tagliati" : "tagliato") : (sel.length > 1 ? "copiati" : "copiato")}. Vai nella pagina che vuoi e premi Ctrl + V.`;
+}
+function incollaCampi(qui = null) {                                 // qui = { n, x, y } dal tasto destro; altrimenti nella pagina che si guarda, allo stesso posto
+  if (!campiCopiati.length || !doc) return;
+  const n = qui?.n ?? paginaAttuale, { w, h } = doc.pagine[n], tutti = ingombro(campiCopiati);
+  let dx = qui ? qui.x - tutti[0] : 0, dy = qui ? qui.y - tutti[1] : 0;
+  const occupato = () => campi.some(c => c.pagina === n && campiCopiati.some(k => Math.abs(k.rect[0] + dx - c.rect[0]) < 2 && Math.abs(k.rect[1] + dy - c.rect[1]) < 2));
+  for (let i = 0; !qui && i < 40 && occupato(); i++) { dx += 10; dy += 10; }
+  dx = Math.max(-tutti[0], Math.min(dx, w - tutti[2])); dy = Math.max(-tutti[1], Math.min(dy, h - tutti[3]));
+  const nuovi = inserisciCopie(campiCopiati, () => [dx, dy], n);
+  for (const c of campi) if (c.calcolo && scelti.has(c.uid)) c.calcolo = { ...c.calcolo, fonti: c.calcolo.fonti.map(u => nuovi.get(u) ?? u).filter(u => campi.some(x => x.uid === u)) };
+  aggiorna();
+  $("esito").textContent = `${quantiCampi(campiCopiati.length)} ${campiCopiati.length > 1 ? "incollati" : "incollato"} a pagina ${n + 1}. Ctrl + Z annulla.`;
 }
 $("duplica").onclick = duplica;
 
@@ -1141,58 +1164,33 @@ function stringi(){
 for(const b of document.querySelectorAll("#barra button,#strumenti button"))if(!b.hasAttribute("aria-label")&&b.querySelector(".et"))b.setAttribute("aria-label",b.querySelector(".et").textContent);
 new ResizeObserver(()=>requestAnimationFrame(stringi)).observe($("barra"));new ResizeObserver(()=>requestAnimationFrame(stringi)).observe($("strumenti"));document.fonts.ready.then(stringi);
 const ICONE={"testo": "<path d=\"M5 7V4h14v3M12 4v16M9 20h6\"/>", "spunta": "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"m8 12 3 3 5-6\"/>", "radio": "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3\" fill=\"currentColor\"/>", "lista": "<path d=\"M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01\"/>", "tendina": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"10\" rx=\"2\"/><path d=\"m13.5 11 2 2 2-2\"/>", "caselle": "<rect x=\"2\" y=\"8\" width=\"20\" height=\"8\" rx=\"1\"/><path d=\"M8.7 8v8M15.3 8v8\"/>", "paragrafo": "<path d=\"M4 6h16M4 10.5h16M4 15h16M4 19.5h9\"/>", "riquadro": "<rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"1.5\"/>", "firma": "<path d=\"M3 20h18M4 15c3-8 6-11 7-9s-4 9-1 9 3-4 5-4 0 3 2 3 2-1 3-2\"/>", "duplica": "<rect x=\"9\" y=\"9\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1\"/>", "cestino": "<path d=\"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5\"/>", "allinea_s": "<path d=\"M4 3v18M8 7h12M8 16h7\"/>", "allinea_a": "<path d=\"M3 4h18M7 8v12M16 8v7\"/>", "pagina": "<path d=\"M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7zM14 3v4h4\"/>", "pagine": "<rect x=\"8\" y=\"3\" width=\"12\" height=\"14\" rx=\"1.5\"/><path d=\"M4 7v13a1 1 0 0 0 1 1h11\"/>", "annulla": "<path d=\"M9 14 4 9l5-5M4 9h10a5.5 5.5 0 0 1 0 11h-3\"/>", "regola": "<path d=\"M3 7h10M19 7h2M3 17h2M11 17h10\"/><circle cx=\"16\" cy=\"7\" r=\"2.5\"/><circle cx=\"8\" cy=\"17\" r=\"2.5\"/>", "tab": "<path d=\"M3 12h13M11 7l5 5-5 5M20.5 5v14\"/>", "prova": "<path d=\"M7 4.5v15l12-7.5z\"/>"};
-// menu del tasto destro: voci = [icona, scritta, funzione, tasti, spenta] oppure null per una riga di separazione
-const menuD=document.createElement("div");menuD.id="menuDestro";menuD.popover="auto";menuD.setAttribute("role","menu");document.body.append(menuD);
-function apriMenu(e,voci){
-  e.preventDefault();menuD.replaceChildren();
-  voci=voci.filter(v=>v!==false).filter((v,i,a)=>v||(i&&i<a.length-1&&a[i-1]));
-  for(const v of voci){
-    if(!v){menuD.append(document.createElement("hr"));continue}
-    const b=document.createElement("button");b.setAttribute("role","menuitem");b.disabled=!!v[4];
-    b.innerHTML='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+ICONE[v[0]]+"</svg><span></span><kbd></kbd>";
-    b.children[1].textContent=v[1];b.children[2].textContent=v[3]||"";
-    b.onclick=()=>{menuD.hidePopover();v[2]()};menuD.append(b);
-  }
-  if(!menuD.matches(":popover-open"))menuD.showPopover();
-  menuD.style.left=Math.max(4,Math.min(e.clientX,innerWidth-menuD.offsetWidth-6))+"px";
-  menuD.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menuD.offsetHeight-6))+"px";
-  menuD.querySelector("button:enabled")?.focus({preventScroll:true});
-}
-menuD.oncontextmenu=e=>e.preventDefault();
-menuD.onkeydown=e=>{
-  const v=[...menuD.querySelectorAll("button:enabled")],k=v.indexOf(document.activeElement),d={ArrowDown:1,ArrowUp:-1}[e.key];
-  if(e.key!=="Escape")e.stopPropagation();else{e.stopPropagation();e.preventDefault();menuD.hidePopover()}
-  if(d){e.preventDefault();v[(k+d+v.length)%v.length]?.focus()}
-};
 areaPDF.addEventListener("contextmenu",e=>{
   if(provaAttiva||ordinando||calcolando!==null||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;   // dove si scrive serve il menu del browser
   const pag=e.target.closest(".pagina"),el=e.target.closest(".campo");if(!pag)return;
   if(modoNuovo)impostaModo(null);
   document.activeElement?.blur();
-  const n=+pag.dataset.n,c=el&&campi.find(x=>x.uid===+el.dataset.uid);
+  const n=+pag.dataset.n,c=el&&campi.find(x=>x.uid===+el.dataset.uid),R=pag.getBoundingClientRect(),dove={n,x:(e.clientX-R.left)/scala,y:(e.clientY-R.top)/scala};
   if(c){
     if(!scelti.has(c.uid)){scelti.clear();scelti.add(c.uid);aggiorna()}
     const piu=scelti.size>1,allinea=v=>()=>document.querySelector(`[data-allinea="${v}"]`).onclick();
     apriMenu(e,[
-      ["duplica",piu?`Duplica ${scelti.size} campi`:"Duplica",duplica,"Ctrl+D"],
+      {righe:[["taglia","Taglia",()=>copiaCampi(true),"Ctrl+X"],["copia","Copia",()=>copiaCampi(false),"Ctrl+C"],["incolla","Incolla",()=>incollaCampi(dove),"Ctrl+V",!campiCopiati.length],
+        ["duplica","Duplica",duplica,"Ctrl+D"],["cestino","Elimina",eliminaScelti,"Canc"]]},null,
       ["regola","Proprietà",()=>{pannelloVisibile(true);if(!piu){$("p_nome").focus();$("p_nome").select()}}],null,
-      piu&&["allinea_s","Allinea a sinistra",allinea("sinistra")],piu&&["allinea_a","Allinea in alto",allinea("alto")],
+      piu&&["allinea_s","Allinea",[["allinea_s","A sinistra",allinea("sinistra")],["allinea_c","Al centro",allinea("centro")],["allinea_d","A destra",allinea("destra")],null,["allinea_a","In alto",allinea("alto")],["allinea_m","A metà altezza",allinea("mezzo")],["allinea_b","In basso",allinea("basso")]]],
       piu&&["regola","Stessa larghezza del primo",()=>document.querySelector('[data-misura="0"]').onclick()],
       piu&&["regola","Stessa altezza del primo",()=>document.querySelector('[data-misura="1"]').onclick()],null,
-      ["pagine","Seleziona i campi dello stesso tipo",()=>{scelti=new Set(campi.filter(x=>x.tipo===c.tipo).map(x=>x.uid));aggiorna()}],null,
-      ["cestino",piu?`Elimina ${scelti.size} campi`:"Elimina",eliminaScelti,"Canc"]]);
+      ["tutte","Seleziona i campi dello stesso tipo",()=>{scelti=new Set(campi.filter(x=>x.tipo===c.tipo).map(x=>x.uid));aggiorna()}]]);
     return;
   }
   const qui={button:0,clientX:e.clientX,clientY:e.clientY,preventDefault(){}};
   const metti=tipo=>()=>{impostaModo(tipo);iniziaDisegno(qui,n,pag);document.dispatchEvent(new MouseEvent("mouseup"))};
   apriMenu(e,[
+    {righe:[["incolla","Incolla",()=>incollaCampi(dove),"Ctrl+V",!campiCopiati.length],["tutte","Scegli tutti",()=>$("soloPagina").onclick(),"Ctrl+A",!campi.some(x=>x.pagina===n)],["annulla","Annulla",annulla,"Ctrl+Z",$("annulla").disabled],["prova","Anteprima",()=>$("modalita").onclick()]]},null,
     ["testo","Campo di testo qui",metti("testo")],["spunta","Checkbox qui",metti("spunta")],["radio","Opzione qui",metti("radio")],
     ["tendina","Tendina qui",metti("menu")],["lista","Elenco qui",metti("lista")],["caselle","Caselle qui",metti("caselle")],
     ["riquadro","Riquadro libero qui",metti("riquadro")],["firma","Firma…",()=>$("btnFirma").onclick()],null,
-    ["pagina","Seleziona i campi della pagina",()=>$("soloPagina").onclick(),"Ctrl+A",!campi.some(x=>x.pagina===n)],
-    ["pagine","Seleziona tutti i campi",()=>$("tutti").onclick(),"",!campi.length],null,
-    ["annulla","Annulla",annulla,"Ctrl+Z",$("annulla").disabled],
-    ["prova","Anteprima",()=>$("modalita").onclick()]]);
+    ["tutte","Seleziona tutti i campi",()=>$("tutti").onclick(),"",!campi.length]]);
 });
 function paginaN(n){return areaPDF.querySelector('.pagina[data-n="'+n+'"]')}
 function inizializzaVista(){
@@ -1771,7 +1769,15 @@ document.addEventListener("keydown", e => {
     if (!e.repeat && !ordinando) { document.activeElement?.blur(); duplica(); }
     return;
   }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "s") { e.preventDefault(); if (!e.repeat) $("crea").click(); return; }
   if (inCampo) return;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && !ordinando && calcolando === null && "cxv".includes(e.key.toLowerCase())) {
+    const k = e.key.toLowerCase();
+    if (k === "v" ? !campiCopiati.length : !scelti.size || String(getSelection())) return;
+    e.preventDefault(); if (e.repeat) return;
+    if (k === "v") incollaCampi(); else copiaCampi(k === "x");
+    return;
+  }
   if (calcolando !== null && ["Escape", "Enter"].includes(e.key)) { e.preventDefault(); modoCalcolo(null); aggiorna(); return; }
   if (e.key === "Escape" && ordinando) { modoOrdine(false); aggiorna(); return; }
   if (e.key === "Escape") { impostaModo(null); scelti.clear(); aggiorna(); return; }
@@ -1832,6 +1838,7 @@ window.lavoroBozza={tipo:"moduli",id:()=>doc?.id,nome:()=>doc.nome,file:()=>pdfD
 <script>firmaAMano(f=>{const id="f"+numeroFirma++;firme[id]={...f,altra:null};elencoFirme.push(id);firmaScelta={modo:"immagine",immagine:id};$("dlgFirma").close();impostaModo("firma")})</script>
 <script src="/bozze.js"></script>
 <script src="/elenco.js"></script>
+<script src="/tasto_destro.js"></script>
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>
 <script src="/menu.js"></script>

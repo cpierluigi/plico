@@ -129,7 +129,7 @@ class Gestore(BaseHTTPRequestHandler):
                   "/modifica": "modifica.html", "/leggi": "leggi.html", "/moduli": "moduli.html"}
         if url.path in ("/favicon.ico", "/logo.png"):
             return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/qr.js", "/trasforma.js", "/menu.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/qr.js", "/trasforma.js", "/appunti.js", "/tasto_destro.js", "/menu_modifica.js", "/menu.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -327,6 +327,13 @@ class Gestore(BaseHTTPRequestHandler):
                     return self._json(200, modifica.figura(r.get("id", ""), r.get("pagina", 0), r.get("indice", 0)))
                 return self._json(200, modifica.sfondo(r.get("id", ""), r.get("pagina", 0), r.get("righe") or [], r.get("figure") or [],
                                                        r.get("zoom") or 1.8, r.get("codici") or [], r.get("mossi") or None))
+            if self.path in ("/modifica/pezzo", "/modifica/ritratto"):
+                r = self._leggi_json(80 * 1024 * 1024)
+                if r is None:
+                    raise ValueError("È troppo grande da copiare tutto insieme.")
+                if self.path.endswith("pezzo"):
+                    return self._json(200, modifica.pezzo(r.get("id", ""), r))
+                return self._file(modifica.ritratto(r.get("id", ""), r), "copia.png", "image/png", {})
             if self.path == "/modifica/colore":
                 r = self._leggi_json(1000) or {}
                 return self._json(200, modifica.colore(r.get("id", ""), r.get("pagina", 0), r.get("indice", -1)))

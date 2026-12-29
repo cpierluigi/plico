@@ -1,5 +1,9 @@
 # Novità di Plico
 
+- **Versione 1.22**: in Modifica ci sono **Taglia, Copia e Incolla** (Ctrl + X, C, V) per un oggetto o per un gruppo: nella stessa pagina, in un’altra, o in un altro PDF aperto in Plico. In Word e negli altri programmi le scritte arrivano come testo, disegni e immagini come figura; e quello che copi da lì si incolla nel PDF.
+- **Tasto destro rifatto** in Modifica, Moduli, Pagine e, per la prima volta, in Leggi: i comandi di sempre in alto, il resto in gruppi, con allineamenti, rotazione, ordine, misura e comandi della pagina.
+- Le **pagine** si duplicano, si tagliano e si copiano dalle miniature. In **Moduli** si tagliano, copiano e incollano anche i campi, da una pagina all’altra.
+- **Ctrl + S** salva il PDF e **Ctrl + P** lo stampa con le modifiche fatte.
 - **Versione 1.21.2**: passando da uno strumento all’altro **si resta nella stessa scheda** e il PDF aperto ti segue. Da Leggi a Modifica si va subito; se hai modifiche in corso Plico chiede, e può ancora aprire una nuova scheda.
 - **Versione 1.21.1**: in Modifica un gruppo di oggetti scelti si sposta **trascinando il riquadro da un punto qualsiasi**, anche dal bianco fra un oggetto e l’altro. Prima da lì ricominciava la selezione.
 - Spostando un paragrafo senza riscriverlo, **le sue righe restano quelle che erano**: a volte una parola finiva a capo.
