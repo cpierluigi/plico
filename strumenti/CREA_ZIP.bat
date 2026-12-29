@@ -4,8 +4,8 @@ pushd "%~dp0.."
 echo.
 echo  Crea uno zip con il minimo indispensabile per spostare il programma.
 echo.
-echo   1 = SENZA modello: circa 20 MB. Sul nuovo PC il modello si riscarica (serve internet).
-echo   2 = CON modello: circa 2,7 GB. Funziona anche su un PC senza internet.
+echo   1 = SENZA modello: circa 20 MB. Sul nuovo PC, se serve, si installa da Anonimizza.
+echo   2 = CON modello: circa 2,7 GB. Da Anonimizza si scarica solo il motore (circa 200 MB).
 echo.
 choice /c 12 /n /m "  Scegli 1 o 2: "
 set "PYZ=python"

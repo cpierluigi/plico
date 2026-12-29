@@ -34,6 +34,7 @@ QUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(QUI))
 import aggiornamenti  # noqa: E402
 import cartella_dati  # noqa: E402
+import motore_ia  # noqa: E402
 
 PORTA = int(os.environ.get("ANONIMIZZATORE_PORTA", 8771))
 BASE = f"http://127.0.0.1:{PORTA}"
@@ -268,27 +269,19 @@ def prepara_programma(sha, tmp):
 
 
 def prepara_modello():
-    from huggingface_hub import snapshot_download
-    if shutil.disk_usage(QUI).free < 7 * 1024 ** 3:
-        raise Errore("Servono almeno 7 GB liberi per il modello nuovo.")
-    tmp = QUI / "modello_scaricamento"
-    fatto = threading.Event()
+    if shutil.disk_usage(QUI).free < 4 * 1024 ** 3:
+        raise Errore("Servono almeno 4 GB liberi per il modello nuovo.")
+    ultimo = 0
 
-    def avanza():
-        while not fatto.wait(3):
-            with contextlib.suppress(OSError):
-                gb = sum(p.stat().st_size for p in tmp.rglob("*") if p.is_file()) / 1e9
-                di(f"Scarico il modello (circa 2,8 GB): {gb:.1f} GB…".replace(f"{gb:.1f}", f"{gb:.1f}".replace(".", ",")))
-    t = threading.Thread(target=avanza, daemon=True)
-    t.start()
+    def avanza(fatto, totale, controllo):
+        nonlocal ultimo
+        if time.time() - ultimo > 1:
+            ultimo = time.time()
+            di("Controllo il modello scaricato…" if controllo else f"Scarico il modello: {fatto / 1e9:.1f} di {totale / 1e9:.1f} GB…".replace(".", ","))
     try:
-        snapshot_download(repo_id="openai/privacy-filter", local_dir=str(tmp), allow_patterns=["original/*"])
-    finally:
-        fatto.set()
-        t.join()
-    if not (tmp / "original" / "config.json").is_file():
-        raise Errore("Il modello scaricato è incompleto.")
-    return tmp / "original"
+        return motore_ia.scarica_modello(QUI / "modello_scaricamento", avanza)
+    except motore_ia.Errore as e:
+        raise Errore(str(e).replace("premi Riprendi", "riprova")) from None
 
 
 # ------------------------------------------------------------ sostituzioni (a programma chiuso)

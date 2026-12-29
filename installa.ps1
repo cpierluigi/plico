@@ -72,7 +72,7 @@ try {
     Remove-Item -Path $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 if ($env:ANONIMIZZATORE_NON_AVVIARE) { return }
-# collegamento sul Desktop e primo avvio (la prima volta installa Python, le librerie e il modello)
+# collegamento sul Desktop e primo avvio (la prima volta installa Python e le librerie; il modello lo mette Anonimizza, a chi serve)
 $ws = New-Object -ComObject WScript.Shell
 $lnk = $ws.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Plico - Editor PDF.lnk'))
 $lnk.TargetPath = Join-Path $dest 'AVVIA.bat'

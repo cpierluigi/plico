@@ -31,6 +31,7 @@ PORTA = int(os.environ.get("ANONIMIZZATORE_PORTA", 8771))
 sys.path.insert(0, str(QUI))
 import documenti  # noqa: E402
 import ia  # noqa: E402
+import motore_ia  # noqa: E402
 import lingue_ocr  # noqa: E402
 import comprimi  # noqa: E402
 import gruppo  # noqa: E402
@@ -165,7 +166,8 @@ class Gestore(BaseHTTPRequestHandler):
         elif url.path == "/stato":
             if url.query == "pagina":            # Anonimizza e' aperta: il modello non si spegne
                 ia.pagina_aperta()
-            self._json(200, {**ia.stato(), "pid": os.getpid(), "versione": VERSIONE})
+            altro = {"ia": motore_ia.stato()} if url.query == "pagina" else {}
+            self._json(200, {**ia.stato(), **altro, "pid": os.getpid(), "versione": VERSIONE})
         elif url.path == "/documenti/stato":
             self._json(200, documenti.stato(parse_qs(url.query).get("id", [""])[0]))
         elif url.path == "/documenti/controllo":
@@ -267,10 +269,21 @@ class Gestore(BaseHTTPRequestHandler):
                 fatto = collegamento.crea(forza=True)
                 return self._json(200, {"messaggio": "Fatto: l’icona è sul Desktop e nel menu Start." if len(fatto) == 2 else
                                         "Icona creata solo in parte: guarda sul Desktop e nel menu Start." if fatto else "Non sono riuscito a creare l’icona."})
-            if self.path in ("/modello/carica", "/modello/spegni"):
+            if self.path in ("/modello/carica", "/modello/spegni", "/modello/installa", "/modello/annulla", "/modello/elimina"):
                 self._leggi(1024)
                 if not self._dalla_pagina():
                     return self._json(403, {"errore": "Richiesta non valida."})
+                if self.path == "/modello/annulla":
+                    motore_ia.annulla()
+                    return self._json(200, {"errore": None})
+                if self.path in ("/modello/installa", "/modello/elimina"):
+                    if aggiorna.in_corso():
+                        return self._json(200, {"errore": "C’è un aggiornamento in corso: riprova quando ha finito."})
+                    try:
+                        motore_ia.installa() if self.path == "/modello/installa" else motore_ia.elimina()
+                    except motore_ia.Errore as e:
+                        return self._json(200, {"errore": str(e)})
+                    return self._json(200, {"errore": None})
                 if self.path == "/modello/carica":
                     ia.carica()
                 elif not ia.spegni():
@@ -535,6 +548,8 @@ class Gestore(BaseHTTPRequestHandler):
             raise ValueError("Niente da aggiornare: premi di nuovo «Controlla adesso».")
         if aggiorna.in_corso():
             raise ValueError("C'è già un aggiornamento in corso.")
+        if motore_ia.stato()["in_corso"]:
+            raise ValueError("Sto installando l'IA di Anonimizza: aggiorna quando ha finito.")
         aggiorna.avvia_in_sottofondo(next((r["sha"] for r in buoni if r.get("programma")), None),
                                      [r["id"] for r in buoni if not r.get("programma")])
         self._json(200, {"ok": True})
@@ -637,6 +652,11 @@ def _registro_se_senza_finestra():
 
 def _bat_spostati(qui=QUI):
     """Dalla 1.12 questi file stanno in «strumenti»: dopo un aggiornamento toglie le copie rimaste fuori."""
+    if (qui / "motore_ia.py").is_file():         # dalla 1.26 il modello lo scarica lui
+        try:
+            (qui / "scarica_modello.py").unlink(missing_ok=True)
+        except OSError:
+            pass
     for nome in ("AVVIA_CON_FINESTRA", "AGGIORNA", "CREA_ZIP", "DISINSTALLA", "SCARICA_E_INSTALLA"):
         if (qui / "strumenti" / f"{nome}.bat").is_file():
             try:
@@ -666,6 +686,7 @@ def main():
     if os.environ.get("ANONIMIZZATORE_NO_BROWSER") != "1":
         webbrowser.open(url)
     server.serve_forever()
+    motore_ia.annulla()                          # il modello a meta' riprende la prossima volta
     ia.spegni(anche_al_lavoro=True)
     print("Programma chiuso.")
 

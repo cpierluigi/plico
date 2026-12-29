@@ -14,6 +14,7 @@ import urllib.request
 from pathlib import Path
 
 import cartella_dati
+import ia
 
 QUI = Path(__file__).resolve().parent
 PYMUPDF_SICURA = "2.3"      # versione provata con il rimedio di spezza_testo.py (18/12/2026)
@@ -92,8 +93,11 @@ def _privacy_filter():
             "nota": f"ultima modifica su GitHub: {data}" + ("" if stato == "ok" else " · nuova versione del codice")}
 
 
+DA_ANONIMIZZA = "facoltativo: si installa da Anonimizza, solo se ti serve"
+
+
 def _modello():
-    locale = QUI / "modello" / "model.safetensors"
+    locale = ia.MODELLO / "model.safetensors"
     inst = locale.stat().st_size if locale.exists() else None
     try:
         info = json.loads(_get("https://huggingface.co/api/models/openai/privacy-filter?blobs=true"))
@@ -104,7 +108,7 @@ def _modello():
                 "nota": f"Hugging Face non raggiungibile ({type(e).__name__})"}
     gb = lambda n: f"{n / 1e9:.2f} GB" if n else "—"
     if inst is None:
-        stato, nota = "manca", "il modello non c'è ancora: si scarica con l'aggiornamento (2,8 GB)"
+        stato, nota = "manca", DA_ANONIMIZZA
     elif remoto is None or inst == remoto:
         stato, nota = "ok", f"uguale a quello pubblicato (aggiornato su Hugging Face il {data})"
     else:
@@ -286,7 +290,9 @@ def controlla():
         {"id": "python-docx", **_pypi("python-docx", "python-docx (file Word)")},
     ]
     for r in elenco[1:]:
-        r["possibile"] = r["proposto"] = r["stato"] == "aggiornabile" or (r["id"] == "modello" and r["stato"] == "manca")
+        if r["id"] in ("modello", "privacy-filter", "torch") and not ia.installata():      # l'IA di Anonimizza non c'e': niente da aggiornare
+            r.update(stato="facoltativa", installata="—", nota=DA_ANONIMIZZA)
+        r["possibile"] = r["proposto"] = r["stato"] == "aggiornabile"
     return elenco
 
 

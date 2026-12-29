@@ -111,7 +111,15 @@
     <section id="modello" aria-label="Intelligenza artificiale"><div class="dentroModello">
       <svg class="segnoModello" width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true"><circle class="binario" cx="28" cy="28" r="25"/><circle class="giro" cx="28" cy="28" r="25" pathLength="100"/><path class="scudetto" d="M28 14l11 4.2v8.3c0 7.6-4.4 12.5-11 15.5-6.6-3-11-7.9-11-15.5v-8.3z"/><path class="spuntaModello" pathLength="1" d="M22.5 28l4 4 7.5-8"/></svg>
       <div class="paroleModello"><b id="titolo-modello"></b><span id="testo-modello"></span><span class="frase" aria-hidden="true">Gentile <i>Anna Esempio</i>, il rimborso arriva a <i>Via Inventata 12</i> entro il <i>30 marzo</i>.</span></div>
-      <button type="button" class="primario" id="carica-modello">Carica</button><span id="tempo-modello"></span></div></section>
+      <span id="tempo-modello"></span><button type="button" id="elimina-ia" hidden>Elimina</button><button type="button" class="primario" id="carica-modello">Carica</button></div>
+      <ul class="fattiIA"><li><b id="ia-rete">3 GB</b> da scaricare, una volta sola</li><li><b>4 GB</b> sul disco<span id="ia-liberi"></span></li><li><b>Tutto qui</b> i documenti non escono dal PC</li></ul>
+      <div class="corsoIA"><ol class="passiIA"><li>Motore</li><li>Modello</li><li>Controllo</li></ol>
+        <div class="binarioIA" id="barra-ia" role="progressbar" aria-label="Installazione dell’intelligenza artificiale" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <div class="contiIA"><span id="conti-ia"></span><b id="cento-ia"></b></div></div>
+      <p class="erroreIA" id="errore-ia" role="alert" hidden></p></section>
+    <dialog id="dlg-elimina-ia" aria-labelledby="ti-elimina-ia"><form method="dialog"><h2 id="ti-elimina-ia">Elimino l’intelligenza artificiale?</h2>
+      <p>Liberi circa 4 GB. Anonimizza non potrà più cercare i dati da sola, finché non la installi di nuovo. Le tue liste e tutto il resto di Plico restano come sono.</p>
+      <div class="azioni"><button value="">Annulla</button><button class="primario" value="si">Elimina</button></div></form></dialog>
   </div>
 
   <div class="card">
@@ -196,7 +204,8 @@ let lavoro = null, tipoFile = "", elementi = [], pronto = false, liste = { sempr
 let zone = {}, disegno = false;   // zone manuali: { pagina: [{x0,y0,x1,y1} in frazioni 0-1] }
 
 // --- il modello di intelligenza artificiale: si carica solo quando serve (3 GB di memoria)
-const FASI = { fermo: "IA spenta", attesa: "Preparo l’IA…", pronto: "IA pronta", errore: "IA non disponibile" };
+const FASI = { manca: "IA da installare", installa: "Installo l’IA…", fermo: "IA spenta", attesa: "Preparo l’IA…", pronto: "IA pronta", errore: "IA non disponibile" };
+const POST = percorso => fetch(percorso, { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: "" });
 let daFare = null, partito = 0;   // daFare: il documento scelto prima che il modello fosse pronto
 function statoModello(fase, errore = "") {
   const prima = document.body.dataset.modello, stato = $("stato"), avviso = $("errore-modello");
@@ -210,21 +219,54 @@ function statoModello(fase, errore = "") {
   // chi apre la pagina con il modello gia' pronto non vede il pannello; chi ha aspettato vede la spunta
   $("modello").hidden = pronto && prima !== "attesa";
   $("modello").classList.toggle("fatto", pronto);
-  $("titolo-modello").textContent = { attesa: "Preparo l’intelligenza artificiale", pronto: "Pronta", errore: "L’intelligenza artificiale non si è caricata" }[fase] || "Intelligenza artificiale spenta";
-  $("testo-modello").textContent = fase === "pronto" ? "Puoi anonimizzare i tuoi documenti." : "Riconosce nomi, indirizzi e altri dati. Occupa circa 3 GB di memoria, quindi si accende solo quando serve.";
-  $("carica-modello").textContent = fase === "errore" ? "Riprova" : "Carica";
+  $("titolo-modello").textContent = { manca: "Installa l’intelligenza artificiale", installa: "Installo l’intelligenza artificiale", attesa: "Preparo l’intelligenza artificiale", pronto: "Pronta", errore: "L’intelligenza artificiale non si è caricata" }[fase] || "Intelligenza artificiale spenta";
+  $("testo-modello").textContent = fase === "pronto" ? "Puoi anonimizzare i tuoi documenti." : fase === "manca" ? "Trova da sola nomi, indirizzi e altri dati da coprire. Serve solo ad Anonimizza: il resto di Plico funziona già." :
+    fase === "installa" ? "Puoi usare il resto di Plico o chiudere questa pagina: basta che il programma resti aperto." : "Riconosce nomi, indirizzi e altri dati. Occupa circa 3 GB di memoria, quindi si accende solo quando serve.";
+  $("carica-modello").textContent = { errore: "Riprova", manca: "Installa", installa: "Annulla" }[fase] || "Carica";
+  $("carica-modello").disabled = false;
+  $("elimina-ia").hidden = !["fermo", "errore"].includes(fase);
+}
+const gb = (n, cifre = 1) => (n / 1e9).toFixed(cifre).replace(".", ",");
+/** Il pannello dell'installazione: cosa serve, oppure a che punto e' («ia» e' motore_ia.stato()). */
+function mostraIA(ia, fase) {
+  const errore = fase === "manca" ? ia.errore : "";
+  if ($("errore-ia").textContent !== (errore || "")) $("errore-ia").textContent = errore || "";
+  $("errore-ia").hidden = !errore;
+  if (fase === "manca") {
+    $("ia-rete").textContent = ia.gia > 1e7 ? `Ancora ${gb(Math.max(ia.serve, 1e8))} GB` : "3 GB";
+    $("ia-liberi").textContent = ia.libero == null ? "" : ` (liberi: ${gb(ia.libero, ia.libero < 2e10 ? 1 : 0)})`;
+    $("carica-modello").textContent = ia.gia > 1e7 ? "Riprendi" : errore ? "Riprova" : "Installa";
+    $("elimina-ia").hidden = !(ia.gia > 1e7);
+    return;
+  }
+  document.querySelectorAll(".passiIA li").forEach((li, i) => { li.className = i + 1 < ia.passo ? "fatto" : i + 1 === ia.passo ? "ora" : ""; li.toggleAttribute("aria-current", i + 1 === ia.passo); });
+  const misura = ia.totale > 0 && ia.fatto < ia.totale, cento = misura ? Math.floor(ia.fatto / ia.totale * 100) : null, barra = $("barra-ia");
+  barra.classList.toggle("incerta", !misura);
+  barra.firstElementChild.style.width = misura ? cento + "%" : "";
+  misura ? barra.setAttribute("aria-valuenow", cento) : barra.removeAttribute("aria-valuenow");
+  $("cento-ia").textContent = misura ? cento + "%" : "";
+  const manca = ia.velocita > 1e4 ? (ia.totale - ia.fatto) / ia.velocita : 0;
+  const quanto = !manca ? "" : manca < 60 ? " · meno di un minuto" : ` · circa ${Math.round(manca / 60)} ${Math.round(manca / 60) === 1 ? "minuto" : "minuti"}`;
+  const peso = n => ia.totale >= 1e9 ? gb(n) : Math.round(n / 1e6), unita = ia.totale >= 1e9 ? "GB" : "MB";
+  $("conti-ia").textContent = misura ? `${peso(ia.fatto)} di ${peso(ia.totale)} ${unita}${quanto}` :
+    { 1: ia.totale ? "Metto il motore al suo posto: può volerci qualche minuto" : "Preparo il motore…", 2: "Mi collego…", 3: "Controllo che il file sia intero…" }[ia.passo] || "";
 }
 async function controllaStato() {
   try {
-    const r = await (await fetch("/stato?pagina")).json();
-    statoModello(r.caricato ? "pronto" : r.in_corso ? "attesa" : r.errore ? "errore" : "fermo", r.caricato || r.in_corso ? "" : r.errore || "");
+    const r = await (await fetch("/stato?pagina")).json(), ia = r.ia || { installata: true };
+    if (!r.caricato && !r.in_corso && (ia.in_corso || !ia.installata)) {
+      statoModello(ia.in_corso ? "installa" : "manca");
+      mostraIA(ia, document.body.dataset.modello);
+    } else statoModello(r.caricato ? "pronto" : r.in_corso ? "attesa" : r.errore ? "errore" : "fermo", r.caricato || r.in_corso ? "" : r.errore || "");
   } catch { statoModello("errore", "Programma chiuso. Riapri AVVIA.bat."); }
   const fase = document.body.dataset.modello;
   if (fase === "attesa") {
     const s = Math.round((Date.now() - partito) / 1000);
     $("tempo-modello").textContent = s < 3 ? "Di solito meno di un minuto" : s < 90 ? `${s} secondi` : "Ci mette più del solito: aspetta ancora un po’";
     clearTimeout(controllaStato.poi); controllaStato.poi = setTimeout(controllaStato, 1000);
-  } else if (daFare && fase !== "fermo") {
+  } else if (fase === "installa") {
+    clearTimeout(controllaStato.poi); controllaStato.poi = setTimeout(controllaStato, 1000);
+  } else if (daFare && !["fermo", "manca"].includes(fase)) {
     const f = daFare; daFare = null;
     if (pronto) carica(f); else $("msg-analisi").innerHTML = '<div class="errore">Non posso analizzare il documento: l’intelligenza artificiale non si è caricata. Il motivo è scritto in cima alla pagina.</div>';
   }
@@ -233,13 +275,35 @@ async function controllaStato() {
 }
 async function caricaModello() {
   statoModello("attesa");
-  try { await fetch("/modello/carica", { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: "" }); } catch {}
+  try { await POST("/modello/carica"); } catch {}
   controllaStato();
 }
-$("carica-modello").onclick = caricaModello;
+$("carica-modello").onclick = async () => {
+  const fase = document.body.dataset.modello;
+  if (!["manca", "installa"].includes(fase)) return caricaModello();
+  $("carica-modello").disabled = true;
+  try {
+    const r = await (await POST(fase === "manca" ? "/modello/installa" : "/modello/annulla")).json();
+    if (fase === "installa") await new Promise(ok => setTimeout(ok, 600));      // il tempo di fermarsi
+    await controllaStato();
+    if (r.errore) { $("errore-ia").textContent = r.errore; $("errore-ia").hidden = false; }
+  } catch { controllaStato(); }
+  $("carica-modello").disabled = false;
+};
+$("elimina-ia").onclick = () => $("dlg-elimina-ia").showModal();
+$("dlg-elimina-ia").querySelector("form").onsubmit = async e => {
+  if (e.submitter?.value !== "si") return;
+  const b = $("elimina-ia");
+  b.disabled = $("carica-modello").disabled = true; b.textContent = "Elimino…";
+  let errore = "";
+  try { errore = (await (await POST("/modello/elimina")).json()).errore; } catch {}
+  b.disabled = $("carica-modello").disabled = false; b.textContent = "Elimina";
+  await controllaStato();
+  if (errore) { $("errore-ia").textContent = errore; $("errore-ia").hidden = false; }
+};
 $("spegni-modello").onclick = async () => {
   try {
-    const r = await (await fetch("/modello/spegni", { method: "POST", headers: { "X-Anonimizzatore": "1" }, body: "" })).json();
+    const r = await (await POST("/modello/spegni")).json();
     if (r.errore) alert(r.errore);
   } catch {}
   controllaStato();
@@ -329,7 +393,13 @@ async function carica(file) {
   daFare = null; $("avanzamento").textContent = "";
   if (file.size > 40 * 1024 * 1024) { $("msg-analisi").innerHTML = '<div class="errore">File troppo grande (massimo 40 MB).</div>'; return; }
   if (!pronto) {
-    daFare = file; $("avanzamento").textContent = "Preparo l’intelligenza artificiale, poi comincio da solo.";
+    daFare = file;
+    if (["manca", "installa"].includes(document.body.dataset.modello)) {
+      $("avanzamento").textContent = "Prima serve l’intelligenza artificiale: " + (document.body.dataset.modello === "manca" ? "premi Installa in cima alla pagina. " : "la sto installando. ") + "Poi comincio da solo.";
+      requestAnimationFrame(() => $("modello").scrollIntoView({ block: "center" }));
+      return;
+    }
+    $("avanzamento").textContent = "Preparo l’intelligenza artificiale, poi comincio da solo.";
     if (document.body.dataset.modello !== "attesa") caricaModello();
     return;
   }

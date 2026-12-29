@@ -1,5 +1,8 @@
 # Novità di Plico
 
+- **Versione 1.26**: **installazione molto più leggera**. L’intelligenza artificiale, che serve solo ad Anonimizza e pesa più di 3 GB, non si scarica più insieme a Plico: la installi dalla pagina Anonimizza, se e quando ti serve.
+- L’installazione è guidata: vedi quanto manca, puoi annullarla e usare intanto il resto di Plico. Se cade la linea o chiudi il programma, **riprende da dov’era**.
+- Con **«Elimina»** togli l’intelligenza artificiale e recuperi lo spazio. Se l’hai già installata non cambia niente.
 - **Versione 1.25.1**: nella pagina iniziale ogni file recente ha la sua **×** per toglierlo dall’elenco, e **«Svuota»** cancella in un colpo solo i recenti e, se vuoi, anche le copie temporanee dei lavori non finiti. I tuoi PDF restano dove sono.
 - **Versione 1.25**: Plico si apre su una **pagina iniziale** nuova. Trascini un PDF (o più file, foto, documenti Word) e scegli che cosa farne; accanto ritrovi gli ultimi aperti e i lavori lasciati a metà.
 - **«Che cosa vuoi fare?»**: scrivi «timbro», «password», «word», «unire»… e arrivi dritto al comando, anche con un errore di battitura. Sotto c’è l’elenco di tutte le funzioni.

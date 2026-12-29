@@ -7,6 +7,7 @@ fa eccezione l'assistente di Leggi, solo se lo colleghi tu a un servizio e solo 
 - 🕵️ **Anonimizza** PDF (anche scansionati), Word e testi: trova nomi, indirizzi, email, telefoni, codici fiscali,
   IBAN… con un modello di intelligenza artificiale open source ([OpenAI Privacy Filter](https://github.com/openai/privacy-filter))
   e un filtro a regole; tu controlli l'elenco e scegli pseudonimi, segnaposto o riquadri neri.
+  L’intelligenza artificiale (circa 3 GB da scaricare) si installa e si elimina da questa pagina, solo se ti serve.
   Il modello (circa 3 GB di memoria) si carica solo quando serve, e si spegne da solo quando chiudi la pagina.
 - 🗜️ **Comprimi** PDF, anche tanti insieme (immagini in JPEG 2000), e mettici una password.
 - 📑 **Pagine**: unisci, dividi, riordina, ruota, togli pagine di PDF e foto.
@@ -33,7 +34,7 @@ irm https://raw.githubusercontent.com/cpierluigi/plico/main/installa.ps1 | iex
 ```
 
 Il programma va nella cartella `Plico` del tuo utente, compare l'icona **Plico - Editor PDF** (il procione) sul Desktop e nel menu Start
-e parte da solo. La prima volta installa Python (se manca), le librerie e il modello: serve internet, 5-15 minuti.
+e parte da solo. La prima volta installa Python (se manca) e le librerie: serve internet, pochi minuti. L’intelligenza artificiale di Anonimizza si aggiunge dopo, dalla sua pagina.
 
 **Per aggiornare** clicca il logo in alto, apri *Aggiornamenti* e premi «Aggiorna tutto». Se hai una versione vecchia, senza quel pulsante, rilancia lo stesso comando: i file del programma vengono sostituiti (quelli vecchi restano in
 una cartella `_vecchio_<data>`), mentre le tue liste personali, il modello e le lingue OCR restano.
@@ -53,8 +54,8 @@ Python resta installato: se non ti serve più, toglilo da Impostazioni → App. 
 1. Serve Windows 10/11. `INSTALLA.bat` usa il Python che c'è già (dalla 3.10, anche quello del Microsoft Store) e, se manca, installa
    la 3.14. Per la 3.15 controlla da solo se PyTorch e il lettore delle scansioni sono usciti: finché mancano affianca la 3.14.
 2. Scarica questa repository (pulsante verde **Code → Download ZIP**) ed estraila in una cartella.
-3. Doppio clic su **`AVVIA.bat`**: la prima volta parte da solo `INSTALLA.bat`, che installa le librerie e scarica
-   il modello (circa 3 GB, serve internet una volta sola).
+3. Doppio clic su **`AVVIA.bat`**: la prima volta parte da solo `INSTALLA.bat`, che installa le librerie
+   (serve internet una volta sola). L’intelligenza artificiale di Anonimizza (circa 3 GB) si installa dalla sua pagina.
 4. Si apre il browser su `http://127.0.0.1:8771`. Da qui in poi basta l'icona **Plico - Editor PDF** (il procione) sul Desktop o nel menu Start.
 
 Le istruzioni complete sono in [`LEGGIMI.txt`](LEGGIMI.txt).

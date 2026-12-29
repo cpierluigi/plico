@@ -325,8 +325,30 @@ body.anonimizza #zona{position:relative}
 [data-modello=attesa] .giro{opacity:1}[data-modello=pronto] .giro{opacity:1;stroke-dasharray:100 0}[data-modello=pronto] .spuntaModello{stroke-dashoffset:0}
 #spegni-modello{margin:0;padding:8px 13px;border:1px solid #bfe7df;border-radius:22px;background:white;color:#006e65;font:600 13px/1.35 "Segoe UI"}
 #spegni-modello[hidden]{display:none}
+/* Installare l'IA: cosa serve, a che punto e', cosa e' andato storto */
+.fattiIA,.corsoIA{display:none}
+[data-modello=manca] #modello,[data-modello=installa] #modello{height:auto}
+:is([data-modello=manca],[data-modello=installa]) .dentroModello{height:auto;padding:20px 22px}
+[data-modello=manca] #modello{border-color:#bfe3dc;background:linear-gradient(180deg,#f3fbf9,#fff 70%)}
+[data-modello=manca] .scudetto{fill:#d5f0ea;stroke:#007d74}[data-modello=installa] .scudetto{fill:#0a9688;stroke:#007d74}[data-modello=installa] .giro{opacity:1}
+[data-modello=manca] .fattiIA{display:grid;grid-template-columns:repeat(3,1fr);margin:0;padding:0;border-top:1px solid #dcece8;list-style:none}
+.fattiIA li{padding:13px 22px 15px;color:var(--muted);font-size:13px;line-height:1.45}.fattiIA li+li{border-left:1px solid #dcece8}.fattiIA b{display:block;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+[data-modello=installa] .corsoIA{display:block;padding:2px 22px 20px}
+.passiIA{display:flex;gap:26px;margin:0 0 12px;padding:0;list-style:none;counter-reset:passo;color:#63788b;font-size:13px;font-weight:600}
+.passiIA li{display:flex;align-items:center;gap:8px;counter-increment:passo}
+.passiIA li:before{content:counter(passo);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e8eff4;font-size:12px;transition:background .3s,color .3s}
+.passiIA .ora{color:var(--ink)}.passiIA :is(.ora,.fatto):before{background:#007d74;color:white}
+.passiIA .fatto{color:#106d61}.passiIA .fatto:before{content:"";background:#007d74 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 11.5l3 3 6-6.5'/%3E%3C/svg%3E")}
+.binarioIA{height:8px;overflow:hidden;border-radius:8px;background:#e3ecf1}.binarioIA i{display:block;width:0;height:100%;border-radius:8px;background:#0a9688;transition:width .9s linear}
+.binarioIA.incerta i{width:32%;transition:none}
+.contiIA{display:flex;justify-content:space-between;gap:16px;min-height:20px;margin-top:9px;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}.contiIA b{color:#00665f}
+.erroreIA{margin:0;padding:12px 22px;border-top:1px solid #f3c3c9;background:#fdecee;color:#a51d35;font-size:13.5px;line-height:1.5}.erroreIA[hidden]{display:none}
+body.anonimizza[data-modello=installa] main #modello #carica-modello,#elimina-ia{margin:0;border:1px solid #c9d7e1;border-radius:9px;background:white;color:#36506a;box-shadow:none}
+#elimina-ia{flex:none;padding:10px 14px;font:600 13.5px/1.35 "Segoe UI"}#elimina-ia:hover{border-color:#e3a5ae;color:#a51d35;background:#fff}#elimina-ia[hidden]{display:none}
+#stato[data-fase=manca]{border-color:#d5dfe8;background:#f4f7fa;color:#4b6075}#stato[data-fase=manca]:before{background:#8da0b1}#stato[data-fase=installa]:before{animation:respira 1.4s ease-in-out infinite}
+#dlg-elimina-ia{max-width:430px;padding:26px;border:0;border-radius:18px;box-shadow:0 24px 70px #0b1f3340}#dlg-elimina-ia::backdrop{background:#0b1f3366}@media(max-width:480px){#dlg-elimina-ia{max-width:calc(100vw - 32px);box-sizing:border-box}}#dlg-elimina-ia h2{margin:0 0 10px}#dlg-elimina-ia p{margin:0 0 20px;color:var(--muted);line-height:1.55}#dlg-elimina-ia .azioni{display:flex;justify-content:flex-end;gap:10px}
 #modello.fatto{height:0;margin-bottom:0;opacity:0;border-width:0;transition:height .45s 1.6s ease,margin .45s 1.6s ease,opacity .35s 1.6s ease,border-width .1s 2s}
-@media(max-width:640px){#modello{height:auto}#modello.fatto{display:none}.dentroModello{flex-wrap:wrap;padding:18px}.paroleModello{flex-basis:60%}#tempo-modello{text-align:left}}
+@media(max-width:640px){[data-modello=manca] .fattiIA{grid-template-columns:1fr}.fattiIA li+li{border-left:0;border-top:1px solid #dcece8}.passiIA{gap:14px}#modello{height:auto}#modello.fatto{display:none}.dentroModello{flex-wrap:wrap;padding:18px}.paroleModello{flex-basis:60%}#tempo-modello{text-align:left}}
 @media(prefers-reduced-motion:no-preference){
 [data-modello=attesa] .lettura{animation:leggi 3.6s ease-in-out infinite}
 [data-modello=attesa] .coperta{stroke-dasharray:1 2;animation:copri 3.6s ease-in-out infinite}
@@ -334,6 +356,8 @@ body.anonimizza #zona{position:relative}
 [data-modello=attesa] .orbite{animation:orbita 1.6s linear infinite}
 [data-modello=attesa] .scudo{transform-box:fill-box;transform-origin:center;animation:pulsa 1.8s ease-in-out infinite}
 [data-modello=attesa] .spunta{opacity:0}
+.binarioIA.incerta i{animation:scorri 1.5s ease-in-out infinite}
+[data-modello=installa] .giro{animation:gira 1.3s linear infinite}
 [data-modello=attesa] .giro{animation:gira 1.3s linear infinite}
 [data-modello=attesa] .scudetto{transform-origin:center;animation:pulsa 1.8s ease-in-out infinite}
 [data-modello=attesa] .frase i:after{animation:censura 6s ease-in-out infinite}
@@ -342,6 +366,7 @@ body.anonimizza #zona{position:relative}
 [data-modello=pronto] .spunta{stroke-dasharray:1 2;animation:spunta .55s .15s ease-out both}
 [data-modello=pronto] .scudo{transform-box:fill-box;transform-origin:center;animation:arriva .6s cubic-bezier(.3,1.6,.5,1)}
 }
+@keyframes scorri{0%{transform:translateX(-105%)}100%{transform:translateX(320%)}}
 @keyframes leggi{0%{opacity:0;transform:none}12%{opacity:.95}55%{opacity:.95;transform:translateY(88px)}66%,100%{opacity:0;transform:translateY(88px)}}
 @keyframes copri{0%,20%{stroke-dashoffset:1.1}40%,88%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes copri2{0%,32%{stroke-dashoffset:1.1}50%,88%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}

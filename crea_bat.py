@@ -29,7 +29,7 @@ if exist "%~dp0python\python.exe" (
 INSTALLA = COMUNE + r'''if defined ANON_PORTATILE echo  Questa e' la versione portatile: non serve installare niente, apri AVVIA.bat. & pause & popd & exit /b 0
 echo.
 echo  === Installazione Plico - Editor PDF ===
-echo  Servono Python (se manca lo installo io) e internet, solo questa volta (5-15 minuti).
+echo  Servono Python (se manca lo installo io) e internet, solo questa volta (pochi minuti).
 echo.
 set "PYBASE="
 set "NORMALE=not"
@@ -90,20 +90,16 @@ rmdir /s /q "%ANON_VENV%"
 "%PY%" -m pip --version >nul 2>nul || goto errore_ambiente
 :pip_ok
 "%PY%" -m pip install --upgrade pip --quiet
-echo  [1/3] PyTorch (il motore dell'IA)...
-"%PY%" -m pip install torch --index-url https://download.pytorch.org/whl/cpu || goto errore
-echo  [2/3] OpenAI Privacy Filter...
-"%PY%" -m pip install .\privacy-filter || goto errore
-echo  [3/3] Lettori di PDF e Word...
-"%PY%" -m pip install pymupdf==2.3 python-docx pillow || goto errore
+rem L'intelligenza artificiale di Anonimizza (oltre 3 GB) non si mette qui: la installa la sua pagina, a chi serve (motore_ia.py)
+echo  [1/3] Lettori di PDF e Word...
+"%PY%" -m pip install pymupdf==2.3 python-docx pillow --quiet || goto errore
+echo  [2/3] Lettore delle scansioni...
 "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet || echo  Il lettore nuovo delle scansioni non si e' installato: uso quello di riserva.
+echo  [3/3] Firme digitali e PDF/A...
 "%PY%" -m pip install asn1crypto cryptography fonttools --quiet || echo  Le librerie per le firme digitali e il PDF/A non si sono installate: ci riprovo al prossimo avvio.
-if not exist "modello\config.json" (
-  echo  Scarico il modello ^(2,7 GB^)...
-  "%PY%" scarica_modello.py || goto errore
-)
 echo.
 echo  Tutto pronto. Da ora usa AVVIA.bat (funziona anche senza internet).
+echo  Per anonimizzare i documenti serve l'intelligenza artificiale: si installa dalla pagina Anonimizza.
 pause
 popd
 exit /b 0
@@ -204,8 +200,8 @@ pushd "%~dp0"
 echo.
 echo  Crea uno zip con il minimo indispensabile per spostare il programma.
 echo.
-echo   1 = SENZA modello: circa 20 MB. Sul nuovo PC il modello si riscarica (serve internet).
-echo   2 = CON modello: circa 2,7 GB. Funziona anche su un PC senza internet.
+echo   1 = SENZA modello: circa 20 MB. Sul nuovo PC, se serve, si installa da Anonimizza.
+echo   2 = CON modello: circa 2,7 GB. Da Anonimizza si scarica solo il motore (circa 200 MB).
 echo.
 choice /c 12 /n /m "  Scegli 1 o 2: "
 set "PYZ=python"
@@ -260,6 +256,9 @@ STRUMENTI, tutto su questo PC: nessun file va su internet. Fa eccezione l'assist
 solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
 
 1) 🕵️ ANONIMIZZA (http://127.0.0.1:8771/anonimizza)
+   - la prima volta la pagina ti propone di installare l'intelligenza artificiale (circa 3 GB da scaricare, 4 sul disco).
+     Serve solo qui, per questo non arriva con Plico. Intanto puoi usare il resto; se la interrompi, riprende da dov'era.
+     Con «Elimina» la togli e recuperi lo spazio;
    - trascina un PDF (anche scansionato), un Word .docx o un .txt, oppure incolla un testo;
    - controlla l'elenco dei dati trovati: togli la spunta agli errori, aggiungi cio' che manca;
      con ⭐ e 🚫 li metti nelle liste «copri sempre» / «non coprire mai» (file liste_personali.json);
@@ -485,8 +484,8 @@ CALCOLI E CONTROLLI NEI MODULI
 
 SPOSTARE IL PROGRAMMA: strumenti\\CREA_ZIP.bat
    Crea sul Desktop uno zip con il minimo indispensabile:
-   1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);
-   2 = con modello (circa 2,7 GB, funziona anche senza internet).
+   1 = senza modello (circa 20 MB, sul nuovo PC l'IA si installa da Anonimizza, se serve);
+   2 = con modello (circa 2,7 GB: da Anonimizza si scarica solo il motore, circa 200 MB).
    Sul nuovo PC: estrai lo zip e fai doppio clic su AVVIA.bat.
    Lo zip e' PULITO (come la copia pubblica, con licenza e note legali): si puo' dare
    a chiunque. Le tue liste «copri sempre / non coprire mai» NON ci sono: restano qui.
@@ -509,7 +508,7 @@ SUL NAS
 
 CARTELLE
    strumenti\\      quello che serve di rado: avvio con la finestra, aggiornamento, zip, disinstallazione
-   modello\\        il modello di OpenAI Privacy Filter (2,7 GB)
+   modello\\        il modello di OpenAI Privacy Filter (2,7 GB), se hai installato l'IA da Anonimizza
    privacy-filter\\ il codice open source del filtro
    tessdata\\       lettore di riserva delle scansioni: italiano e inglese
 """

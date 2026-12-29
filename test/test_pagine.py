@@ -283,14 +283,57 @@ class Pagine(unittest.TestCase):
     def test_stato_del_modello_solo_in_anonimizza(self):
         s = self.apri("/anonimizza")
         self.assertTrue(s.js("!!document.querySelector('main .segni #stato')&&!document.querySelector('header #stato')"))
-        s.aspetta("document.body.dataset.modello==='errore'")                 # nelle prove il modello non c'e'
-        self.assertEqual(s.js("$('carica-modello').textContent"), "Riprova")
-        self.assertTrue(s.js("!$('errore-modello').hidden"))
+        s.aspetta("document.body.dataset.modello==='manca'")                  # nelle prove l'IA non c'e': si propone, non e' un guasto
+        self.assertEqual(s.js("$('carica-modello').textContent"), "Installa")
+        self.assertTrue(s.js("$('errore-modello').hidden&&document.querySelector('.fattiIA').offsetHeight>0"))
+
+    def test_installa_l_ia_da_anonimizza(self):
+        """Pagina vera e programma finto: si installa, si annulla, si riprende, parte il documento che aspettava; poi si elimina."""
+        s = self.apri("/anonimizza")
+        s.aspetta("document.body.dataset.modello==='manca'")
+        s.js("""window.V={installata:false,in_corso:false,passo:0,fatto:0,totale:0,velocita:0,errore:null,gia:0,libero:9e10,serve:3.7e9}; window.finto={ia:V}; window.chiesti=[]; window.vera=fetch; window.no=null;
+          window.fetch=(u,o)=>{const r=x=>Promise.resolve(new Response(JSON.stringify(x)));
+            if(u==='/stato?pagina')return r(finto);
+            if(u.startsWith('/modello/')){chiesti.push(u.slice(9));if(no)return r({errore:no});
+              finto={ia:u.endsWith('installa')?{...V,in_corso:true,passo:1}:u.endsWith('annulla')?{...V,gia:1.2e9,serve:1.6e9}:V};return r({errore:null})}
+            if(u==='/documenti/analizza')return r({errore:'basta così'});
+            return vera(u,o)};0""")
+        s.js("$('incolla').value='Ciao Anna';$('vai-testo').click()")          # il documento aspetta, senza far partire 3 GB da solo
+        s.aspetta("$('avanzamento').textContent.includes('premi Installa')")
+        self.assertEqual(s.js("chiesti.length"), 0)
+        s.js("no='Sul disco non c’è abbastanza spazio';0")
+        s.clic("#carica-modello")
+        s.aspetta("!$('errore-ia').hidden&&$('errore-ia').textContent.includes('spazio')&&!$('carica-modello').disabled")
+        s.js("no=null;0")
+        s.clic("#carica-modello")
+        s.aspetta("document.body.dataset.modello==='installa'&&$('carica-modello').textContent==='Annulla'&&!$('carica-modello').disabled")
+        self.assertTrue(s.js("$('errore-ia').hidden&&$('barra-ia').classList.contains('incerta')&&$('elimina-ia').hidden"))
+        s.js("finto={ia:{...V,in_corso:true,passo:2,fatto:1.4e9,totale:2.8e9,velocita:1e7}};0")
+        s.aspetta("$('cento-ia').textContent==='50%'")
+        self.assertEqual(s.js("[$('conti-ia').textContent,$('barra-ia').getAttribute('aria-valuenow'),document.querySelector('.passiIA .ora').textContent].join()"), "1,4 di 2,8 GB · circa 2 minuti,50,Modello")
+        s.clic("#carica-modello")
+        s.aspetta("document.body.dataset.modello==='manca'&&$('carica-modello').textContent==='Riprendi'&&!$('carica-modello').disabled&&!$('elimina-ia').hidden")
+        self.assertEqual(s.js("$('ia-rete').textContent"), "Ancora 1,6 GB")
+        s.clic("#carica-modello")
+        s.aspetta("document.body.dataset.modello==='installa'")
+        s.js("finto={in_corso:true,ia:{...V,installata:true}};0")
+        s.aspetta("document.body.dataset.modello==='attesa'")
+        s.js("finto={caricato:true,ia:{...V,installata:true}};0")
+        s.aspetta("$('msg-analisi').textContent.includes('basta così')")
+        s.js("finto={ia:{...V,installata:true}};controllaStato();scrollTo(0,0)")
+        s.aspetta("document.body.dataset.modello==='fermo'&&!$('elimina-ia').hidden")
+        s.clic("#elimina-ia")
+        s.clic("#dlg-elimina-ia [value='']")
+        self.assertEqual(s.js("chiesti.join()"), "installa,installa,annulla,installa")
+        s.clic("#elimina-ia")
+        s.clic("#dlg-elimina-ia [value=si]")
+        s.aspetta("document.body.dataset.modello==='manca'&&$('carica-modello').textContent==='Installa'")
+        self.assertEqual(s.js("chiesti.at(-1)"), "elimina")
 
     def test_modello_a_richiesta(self):
         """Pagina vera e programma finto: spento, si carica, è pronto (se è solo provato, dopo un aggiornamento, resta spento); un documento scelto prima aspetta e parte da solo."""
         s = self.apri("/anonimizza")
-        s.aspetta("document.body.dataset.modello==='errore'")
+        s.aspetta("document.body.dataset.modello==='manca'")
         s.js("""window.finto={pronto:true}; window.chiesti=[]; window.vera=fetch;
           window.fetch=(u,o)=>{const r=x=>Promise.resolve(new Response(JSON.stringify(x)));
             if(u==='/stato?pagina')return r(finto);

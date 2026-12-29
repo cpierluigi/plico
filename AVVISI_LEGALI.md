@@ -66,7 +66,7 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
 |---|---|---|---|
 | [PyMuPDF](https://github.com/pymupdf/PyMuPDF) / MuPDF | Artifex Software | AGPL-3.0 (o commerciale) | installato con `pip` da INSTALLA.bat |
 | [OpenAI Privacy Filter](https://github.com/openai/privacy-filter) (codice `opf`) | OpenAI | Apache 2.0 | copia **non modificata** nella cartella `privacy-filter/` (licenza in `privacy-filter/LICENSE`) |
-| Modello OpenAI Privacy Filter | OpenAI | Apache 2.0 (come indicato dal produttore) | scaricato da Hugging Face (`openai/privacy-filter`) all'installazione, **non** incluso qui |
+| Modello OpenAI Privacy Filter | OpenAI | Apache 2.0 (come indicato dal produttore) | scaricato da Hugging Face (`openai/privacy-filter`) quando lo installi da Anonimizza, **non** incluso qui |
 | [Tesseract tessdata_best](https://github.com/tesseract-ocr/tessdata_best) (`ita`, `eng`) | Google / Tesseract OCR | Apache 2.0 | file `tessdata/*.traineddata`; altre lingue si scaricano dalla pagina |
 | [RapidOCR](https://github.com/RapidAI/RapidOCR) | RapidOCR Authors | Apache 2.0 | installato con `pip` |
 | Modelli PP-OCRv6 di [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | Baidu / PaddleOCR | Apache 2.0 | dentro il pacchetto RapidOCR |
@@ -85,7 +85,7 @@ L'autore non risponde di danni, perdite di dati o violazioni derivanti dall'uso 
 | [packaging](https://github.com/pypa/packaging) | PyPA | Apache 2.0 o BSD 2-Clause | installato con `pip` |
 | [lxml](https://lxml.de) | lxml dev team | BSD 3-Clause | installato con `pip` (serve a python-docx) |
 
-Le librerie installate con `pip` non sono contenute in questa repository: le scarica `INSTALLA.bat`
+Le librerie installate con `pip` non sono contenute in questa repository: le scarica `INSTALLA.bat` (quelle dell’intelligenza artificiale, la pagina Anonimizza)
 da PyPI (e PyTorch da download.pytorch.org), ognuna con la propria licenza. Insieme a quelle elencate
 `pip` può installare altre piccole librerie di supporto, anch'esse con licenze libere.
 

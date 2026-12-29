@@ -16,7 +16,7 @@
   td, th { border-bottom: 1px solid #ececf5; padding: 8px; text-align: left; vertical-align: top; }
   th { background: var(--chiaro); }
   .s { font-weight: 700; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
-  .ok { background: #D9F5E8; } .aggiornabile { background: #FFF3C4; } .bloccata { background: #e4ebf1; } .manca, .errore { background: #FFE0E0; }
+  .ok { background: #D9F5E8; } .aggiornabile { background: #FFF3C4; } .bloccata, .facoltativa { background: #e4ebf1; } .manca, .errore { background: #FFE0E0; }
   .avvisami { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; cursor: pointer; } .avvisami input { margin-top: 4px; accent-color: #007d74; }
   .piccolo { font-size: .9rem; color: #4A4A68; }
   code { background: var(--chiaro); padding: 2px 6px; border-radius: 6px; }
@@ -116,7 +116,7 @@ const esc = s => String(s ?? "—").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&
 const TRATTI = { si: "m5 12 5 5 9-10", su: "M12 20V5M5 12l7-7 7 7", giu: "M12 4v11M7 11l5 5 5-5M5 20h14", no: "m7 7 10 10M17 7 7 17", attento: "M12 8v5M12 16.5v.01M12 3 2 20h20z", cestino: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5", ricarica: "M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-14-5M4 13a8 8 0 0 0 14 5" };
 const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRATTI[n]}"/></svg>`;
 const riga = (tipo, icona, testo) => `<p class="con-icona"><span class="con-icona ${tipo}">${ico(icona)}</span><b>${esc(testo)}</b></p>`;
-const NOMI = { ok: "aggiornato", aggiornabile: "aggiornabile", bloccata: "tenuto fermo", manca: "manca", errore: "non controllato" };
+const NOMI = { ok: "aggiornato", aggiornabile: "aggiornabile", bloccata: "tenuto fermo", manca: "manca", facoltativa: "non installato", errore: "non controllato" };
 const giorno = d => String(d ?? "").split("-").reverse().join("/");
 const casella = (id, x, testo) => x.possibile ? `<label class="scelta"><input type="checkbox" data-cosa="${esc(id)}"${x.proposto ? " checked" : ""}>${testo}</label>` : testo;
 function mostraProgramma(p) {

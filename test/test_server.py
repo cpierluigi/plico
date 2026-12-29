@@ -49,11 +49,13 @@ class Server(unittest.TestCase):
             shutil.rmtree(c["cartella"])
 
     def test_modello_solo_dalla_pagina(self):
-        for x in ("carica", "spegni"):
+        for x in ("carica", "spegni", "installa", "annulla", "elimina"):
             self.assertEqual(self.p.chiedi("/modello/" + x, {})[0], 403)
         self.assertEqual(self.p.chiedi("/modello/spegni", {}, **NOSTRA)[0], 200)
         self.assertIn("Manca il modello", json.loads(self.p.chiedi("/modello/carica", {}, **NOSTRA)[2])["errore"])
         self.assertFalse(json.loads(self.p.chiedi("/stato")[2])["in_corso"])
+        dalla_pagina = json.loads(self.p.chiedi("/stato?pagina")[2])["ia"]
+        self.assertEqual((dalla_pagina["installata"], dalla_pagina["in_corso"]), (False, False))
         r = json.loads(self.p.chiedi("/documenti/analizza", {"nome": "a.txt", "dati": "YQ=="})[2])
         self.assertTrue(r["senza_modello"] and r["errore"])
 

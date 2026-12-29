@@ -23,7 +23,7 @@ if exist "%~dp0python\python.exe" (
 if defined ANON_PORTATILE echo  Questa e' la versione portatile: non serve installare niente, apri AVVIA.bat. & pause & popd & exit /b 0
 echo.
 echo  === Installazione Plico - Editor PDF ===
-echo  Servono Python (se manca lo installo io) e internet, solo questa volta (5-15 minuti).
+echo  Servono Python (se manca lo installo io) e internet, solo questa volta (pochi minuti).
 echo.
 set "PYBASE="
 set "NORMALE=not"
@@ -84,20 +84,16 @@ rmdir /s /q "%ANON_VENV%"
 "%PY%" -m pip --version >nul 2>nul || goto errore_ambiente
 :pip_ok
 "%PY%" -m pip install --upgrade pip --quiet
-echo  [1/3] PyTorch (il motore dell'IA)...
-"%PY%" -m pip install torch --index-url https://download.pytorch.org/whl/cpu || goto errore
-echo  [2/3] OpenAI Privacy Filter...
-"%PY%" -m pip install .\privacy-filter || goto errore
-echo  [3/3] Lettori di PDF e Word...
-"%PY%" -m pip install pymupdf==2.3 python-docx pillow || goto errore
+rem L'intelligenza artificiale di Anonimizza (oltre 3 GB) non si mette qui: la installa la sua pagina, a chi serve (motore_ia.py)
+echo  [1/3] Lettori di PDF e Word...
+"%PY%" -m pip install pymupdf==2.3 python-docx pillow --quiet || goto errore
+echo  [2/3] Lettore delle scansioni...
 "%PY%" -m pip install rapidocr==3.10.1 onnxruntime opencv-python-headless --quiet || echo  Il lettore nuovo delle scansioni non si e' installato: uso quello di riserva.
+echo  [3/3] Firme digitali e PDF/A...
 "%PY%" -m pip install asn1crypto cryptography fonttools --quiet || echo  Le librerie per le firme digitali e il PDF/A non si sono installate: ci riprovo al prossimo avvio.
-if not exist "modello\config.json" (
-  echo  Scarico il modello ^(2,7 GB^)...
-  "%PY%" scarica_modello.py || goto errore
-)
 echo.
 echo  Tutto pronto. Da ora usa AVVIA.bat (funziona anche senza internet).
+echo  Per anonimizzare i documenti serve l'intelligenza artificiale: si installa dalla pagina Anonimizza.
 pause
 popd
 exit /b 0

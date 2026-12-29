@@ -25,6 +25,9 @@ STRUMENTI, tutto su questo PC: nessun file va su internet. Fa eccezione l'assist
 solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
 
 1) 🕵️ ANONIMIZZA (http://127.0.0.1:8771/anonimizza)
+   - la prima volta la pagina ti propone di installare l'intelligenza artificiale (circa 3 GB da scaricare, 4 sul disco).
+     Serve solo qui, per questo non arriva con Plico. Intanto puoi usare il resto; se la interrompi, riprende da dov'era.
+     Con «Elimina» la togli e recuperi lo spazio;
    - trascina un PDF (anche scansionato), un Word .docx o un .txt, oppure incolla un testo;
    - controlla l'elenco dei dati trovati: togli la spunta agli errori, aggiungi cio' che manca;
      con ⭐ e 🚫 li metti nelle liste «copri sempre» / «non coprire mai» (file liste_personali.json);
@@ -250,8 +253,8 @@ CALCOLI E CONTROLLI NEI MODULI
 
 SPOSTARE IL PROGRAMMA: strumenti\CREA_ZIP.bat
    Crea sul Desktop uno zip con il minimo indispensabile:
-   1 = senza modello (circa 20 MB, sul nuovo PC il modello si riscarica);
-   2 = con modello (circa 2,7 GB, funziona anche senza internet).
+   1 = senza modello (circa 20 MB, sul nuovo PC l'IA si installa da Anonimizza, se serve);
+   2 = con modello (circa 2,7 GB: da Anonimizza si scarica solo il motore, circa 200 MB).
    Sul nuovo PC: estrai lo zip e fai doppio clic su AVVIA.bat.
    Lo zip e' PULITO (come la copia pubblica, con licenza e note legali): si puo' dare
    a chiunque. Le tue liste «copri sempre / non coprire mai» NON ci sono: restano qui.
@@ -274,6 +277,6 @@ SUL NAS
 
 CARTELLE
    strumenti\      quello che serve di rado: avvio con la finestra, aggiornamento, zip, disinstallazione
-   modello\        il modello di OpenAI Privacy Filter (2,7 GB)
+   modello\        il modello di OpenAI Privacy Filter (2,7 GB), se hai installato l'IA da Anonimizza
    privacy-filter\ il codice open source del filtro
    tessdata\       lettore di riserva delle scansioni: italiano e inglese

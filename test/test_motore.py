@@ -39,8 +39,9 @@ class Modello(unittest.TestCase):
         self.addCleanup(t.cleanup)
         self.dir = Path(t.name)
         (self.dir / "opf.py").write_text(OPF_FINTO)
-        (self.dir / "config.json").write_text("{}")
-        for p in (mock.patch.object(ia, "MODELLO", self.dir), mock.patch.object(ia, "print", create=True), mock.patch.object(ia, "_lavori", 0),
+        for nome in ("config.json", "model.safetensors"):
+            (self.dir / nome).write_text("{}")
+        for p in (mock.patch.object(ia, "MODELLO", self.dir), mock.patch.object(ia, "librerie", lambda: True), mock.patch.object(ia, "print", create=True), mock.patch.object(ia, "_lavori", 0),
                   mock.patch.dict(ia._stato, caricato=False, in_corso=False, provato=False, errore=None),
                   mock.patch.dict(os.environ, {"PYTHONPATH": t.name, "TIKTOKEN_CACHE_DIR": t.name})):
             p.start()

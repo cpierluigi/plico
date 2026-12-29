@@ -3,6 +3,7 @@
 Occupa piu' di 3 GB di memoria: si carica quando serve e si spegne quando non serve piu'. Vive in un processo a parte, perche' solo
 la fine di un processo restituisce davvero tutta la memoria. Con quel processo si parla per righe JSON: un testo, i dati trovati.
 """
+import importlib.util
 import json
 import os
 import shutil
@@ -13,8 +14,21 @@ import threading
 import time
 from pathlib import Path
 
+import cartella_dati
+
 QUI = Path(__file__).resolve().parent
-MODELLO = Path(os.environ.get("ANONIMIZZATORE_MODELLO", QUI / "modello"))
+
+
+def _dove():
+    """Di solito accanto al programma. Se il programma e' sul NAS e li' il modello non c'e', con i dati di questo PC: dalla rete e' lento."""
+    if "ANONIMIZZATORE_MODELLO" in os.environ:
+        return Path(os.environ["ANONIMIZZATORE_MODELLO"])
+    accanto = QUI / "modello"
+    return cartella_dati.cartella() / "modello" if str(QUI).startswith("\\\\") and not (accanto / "config.json").exists() else accanto
+
+
+MODELLO = _dove()
+SEGNO = Path(sys.prefix) / "plico_ia_a_meta.txt"      # c'e' mentre motore_ia.py installa le librerie: se resta, sono a meta'
 PAGINA_CHIUSA = 150         # secondi senza notizie dalla pagina (una scheda nascosta si fa viva anche solo una volta al minuto)
 SENZA_LAVORO = 15 * 60      # secondi con la pagina aperta ma senza analisi
 
@@ -25,6 +39,19 @@ _stato = {"caricato": False, "in_corso": False, "provato": False, "errore": None
 _chiesto = False            # lo vuole chi usa il programma (e non solo la prova dopo un aggiornamento)
 _lavori = 0                 # analisi in corso: finche' ce n'e' una non si spegne
 _visto = _usato = 0.0       # ultima notizia dalla pagina, ultima analisi
+
+
+def modello_intero():
+    return (MODELLO / "config.json").exists() and (MODELLO / "model.safetensors").exists()
+
+
+def librerie():
+    return not SEGNO.exists() and all(importlib.util.find_spec(x) for x in ("torch", "opf"))
+
+
+def installata():
+    """Modello e librerie ci sono? Li mette e li toglie motore_ia.py, dalla pagina di Anonimizza."""
+    return modello_intero() and librerie()
 
 
 def stato():
@@ -47,8 +74,8 @@ def carica(prova=False):
         _chiesto = _chiesto or not prova
         if _stato["caricato"] or _stato["in_corso"]:
             return
-        if not (MODELLO / "config.json").exists():
-            _stato["errore"] = "Manca il modello: esegui INSTALLA.bat (gli altri strumenti funzionano lo stesso)."
+        if not installata():                     # aggiorna.py riconosce questa frase: non e' un guasto
+            _stato["errore"] = "Manca il modello: installa l'IA da Anonimizza (gli altri strumenti funzionano lo stesso)."
             return
         _stato.update(in_corso=True, errore=None)
         _usato = time.monotonic()
@@ -148,7 +175,6 @@ def cerca(testo):
 def _vocabolario():
     """Il vocabolario del modello (3,5 MB) sta con i dati del programma: nella cartella temporanea, dove lo mette la libreria,
     Windows prima o poi lo cancella, e senza internet il modello non partirebbe piu'."""
-    import cartella_dati
     qui = cartella_dati.cartella() / "vocabolario"
     if "TIKTOKEN_CACHE_DIR" not in os.environ:
         prima = Path(tempfile.gettempdir()) / "data-gym-cache"
