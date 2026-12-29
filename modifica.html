@@ -915,7 +915,7 @@ function bottoni(){
   $("annulla").disabled=!storia.length;$("ripristina").disabled=!futuro.length;
   const c=trova(scelto);$("elimina").disabled=!c&&!gruppo.size;$("duplica").disabled=!gruppo.size&&(!c||!!c.altro||bloccata(c));
 }
-addEventListener("beforeunload",e=>{if(doc&&daSalvare()){e.preventDefault();e.returnValue=""}});
+addEventListener("beforeunload",e=>{if(doc&&daSalvare()&&!window.passaggioPDF?.esce){e.preventDefault();e.returnValue=""}});
 
 // ------------------------------------------------------------ caratteri e misure
 const CSS={helv:"Arial,Helvetica,sans-serif",tiro:'"Times New Roman",serif',cour:'"Courier New",monospace'};

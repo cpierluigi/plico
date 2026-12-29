@@ -436,9 +436,10 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
    - «Modifica» apre lo stesso PDF nello strumento 8.
 
 CONTINUARE CON LO STESSO PDF IN UN ALTRO STRUMENTO
-   Con un PDF aperto clicca un'altra voce del menu (per esempio da Modifica a Moduli) e scegli
-   «Continua con il PDF»: si apre una nuova scheda con una copia gia' aggiornata. Le due schede
-   sono indipendenti: scarica la versione definitiva prima di chiudere il programma.
+   Con un PDF aperto clicca un'altra voce del menu (per esempio da Leggi a Modifica): lo ritrovi
+   aperto li', nella stessa scheda. Se hai modifiche in corso scegli «Continua con il PDF»: passano
+   anche quelle. Per tenere aperti tutti e due gli strumenti c'e' «Continua in una nuova scheda».
+   Quando hai finito scarica il PDF: finche' non lo scarichi la copia nuova sta solo nel programma.
 
 SALVATAGGIO AUTOMATICO (in Modifica e Moduli)
    Finche' ci sono modifiche non salvate, il programma ne tiene una copia su questo PC, aggiornata

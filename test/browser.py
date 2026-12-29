@@ -76,6 +76,10 @@ class Browser:
         r = urllib.request.Request(f"http://127.0.0.1:{self.porta}/json/new?about:blank", method="PUT")
         return Scheda(self, json.load(urllib.request.urlopen(r, timeout=30)), url)
 
+    def quante(self):
+        """Quante schede ci sono aperte."""
+        return sum(i["type"] == "page" for i in json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.porta}/json/list", timeout=30)))
+
     def aperta_da_sola(self, pezzo, secondi=40):
         """Una scheda aperta dal programma, per esempio passando il PDF a un altro strumento."""
         limite = time.time() + secondi

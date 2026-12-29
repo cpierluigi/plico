@@ -151,6 +151,12 @@
     elenca();
   };
   elenca();
+  // Prima di passare a un altro strumento: true se il lavoro si potrà riprendere da qui.
+  window.salvaBozza = async () => {
+    while (occupato) await new Promise(r => setTimeout(r, 50));
+    await giro();
+    return !L.id() || !L.modificato() || mia === L.id() && ultima === JSON.stringify(L.stato());
+  };
   window.bozzeProva = { async giro() {             // per i test automatici
     while (occupato) await new Promise(r => setTimeout(r, 50));
     await giro();

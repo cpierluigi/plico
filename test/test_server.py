@@ -71,6 +71,18 @@ class Server(unittest.TestCase):
         self.assertEqual(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"})[0], 403)
         self.assertEqual(json.loads(self.p.chiedi("/schermo", {"titolo": "Modifica PDF"}, X_Anonimizzatore="1")[2]), {"premuto": False})
 
+    def test_passaggio(self):
+        """Il PDF che passa a un altro strumento si ritira una volta sola, e solo dalla nostra pagina."""
+        self.assertEqual(self.p.chiedi("/passaggio", b"%PDF-1", X_Nome="a.pdf")[0], 403)
+        codice = json.loads(self.p.chiedi("/passaggio", b"%PDF-1", X_Nome="Perch%C3%A9.pdf", **NOSTRA)[2])["codice"]
+        self.assertEqual(self.p.chiedi("/passaggio/ritira", {"codice": codice})[0], 403)
+        c, h, corpo = self.p.chiedi("/passaggio/ritira", {"codice": codice}, **NOSTRA)
+        self.assertEqual((c, h["X-Nome-File"], corpo), (200, "Perch%C3%A9.pdf", b"%PDF-1"))
+        for x in (codice, "", None, 3, ["a"]):
+            self.assertEqual(self.p.chiedi("/passaggio/ritira", {"codice": x}, **NOSTRA)[0], 404, x)
+        primo, *altri = [json.loads(self.p.chiedi("/passaggio", b"%PDF-1", X_Nome="a.pdf", **NOSTRA)[2])["codice"] for _ in range(5)]
+        self.assertEqual([self.p.chiedi("/passaggio/ritira", {"codice": x}, **NOSTRA)[0] for x in (primo, *altri)], [404, 200, 200, 200, 200])
+
     def test_pagine(self):
         for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/qr.js", "/trasforma.js", "/menu.js", "/collega.js", "/avviso.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)

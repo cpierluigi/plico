@@ -1,5 +1,6 @@
 # Novità di Plico
 
+- **Versione 1.21.2**: passando da uno strumento all’altro **si resta nella stessa scheda** e il PDF aperto ti segue. Da Leggi a Modifica si va subito; se hai modifiche in corso Plico chiede, e può ancora aprire una nuova scheda.
 - **Versione 1.21.1**: in Modifica un gruppo di oggetti scelti si sposta **trascinando il riquadro da un punto qualsiasi**, anche dal bianco fra un oggetto e l’altro. Prima da lì ricominciava la selezione.
 - Spostando un paragrafo senza riscriverlo, **le sue righe restano quelle che erano**: a volte una parola finiva a capo.
 - **Versione 1.21**: in Modifica immagini, disegni e scritte che erano **già nel PDF** si **ingrandiscono, si ruotano, si duplicano** e vanno **davanti o dietro**, anche più di uno insieme. Trascina il pallino nell’angolo per la misura e quello in alto per il giro, oppure usa i pulsanti o il tasto destro. Una foto si **sostituisce** con un’altra nello stesso posto.

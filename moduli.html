@@ -1787,7 +1787,7 @@ document.addEventListener("keydown", e => {
     });
   }
 });
-window.addEventListener("beforeunload", e => { if (doc && storia.length) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (doc && storia.length && !window.passaggioPDF?.esce) { e.preventDefault(); e.returnValue = ""; } });
 
 // ------------------------------------------------------------ crea
 $("crea").onclick = async () => {

@@ -47,6 +47,7 @@ import busta  # noqa: E402
 import esporta  # noqa: E402
 import moduli  # noqa: E402
 import bozze  # noqa: E402
+import passaggio  # noqa: E402
 import elenco  # noqa: E402
 import schermo  # noqa: E402
 import collegamento  # noqa: E402
@@ -226,6 +227,15 @@ class Gestore(BaseHTTPRequestHandler):
                 # spengo dopo aver risposto (shutdown aspetta la fine di serve_forever: va in un altro thread)
                 threading.Thread(target=stato["server"].shutdown, daemon=True).start()
                 return
+            if self.path == "/passaggio":                        # il PDF aperto passa a un altro strumento
+                dati = self._leggi_o_errore()
+                return self._json(200, passaggio.lascia(self._nome(), dati)) if self._dalla_pagina() else self._json(403, {"errore": "Richiesta non valida."})
+            if self.path == "/passaggio/ritira":
+                codice = (self._leggi_json(1000) or {}).get("codice")
+                if not self._dalla_pagina():
+                    return self._json(403, {"errore": "Richiesta non valida."})
+                r = passaggio.ritira(codice)
+                return self._file(r[1], r[0], "application/pdf", {}) if r else self._json(404, {"errore": "La copia non c’è più."})
             if self.path == "/unisci/carica":
                 return self._json(200, unisci.carica(self._nome(), self._leggi_o_errore()))
             if self.path == "/unisci/crea":

@@ -1,5 +1,5 @@
-// Passaggio di una copia PDF tra due schede della stessa applicazione locale.
-// Il file non passa tramite URL, appunti o archivi persistenti del browser.
+// Con un PDF aperto, un'altra voce del menu lo riapre lì, nella stessa scheda.
+// Il file lo tiene il programma in memoria (passaggio.py) finché l'altra pagina non lo ritira: non passa tramite URL, appunti o archivi del browser.
 (() => {
   "use strict";
   const percorso = p => p === "/unisci" ? "/pagine" : p;
@@ -8,7 +8,7 @@
     "/":"Anonimizza", "/leggi":"Leggi", "/modifica":"Modifica", "/moduli":"Moduli",
     "/pagine":"Pagine", "/comprimi":"Comprimi", "/pulisci":"Dati nascosti", "/sblocca":"Sblocca", "/immagini":"Immagini"
   }));
-  const risultati = new Map(), attese = new Map();
+  const risultati = new Map();
   const id = s => document.getElementById(s);
   function elemento(tag, testo) {
     const e = document.createElement(tag);
@@ -16,20 +16,14 @@
     return e;
   }
   window.passaggioPDF = {
+    esce:false,                                    // si cambia pagina apposta: il browser non deve chiedere conferma
     reset(){ risultati.clear(); },
     risultato(blob,nome,chiave="ultimo",selezione=null){
       if (!/\.pdf$/i.test(nome)) return;
       risultati.set(chiave, {file:new File([blob],nome,{type:"application/pdf"}),selezione});
-    },
-    ritira(scheda) {
-      const r = attese.get(scheda);
-      if (!r || scheda.location.origin !== location.origin ||
-          percorso(scheda.location.pathname) !== r.destinazione) return null;
-      clearTimeout(r.timer);
-      attese.delete(scheda);
-      return r.file;
     }
   };
+  addEventListener("pageshow",()=>{ window.passaggioPDF.esce=false; });
 
   const stile = elemento("style");
   stile.textContent = [
@@ -55,6 +49,17 @@
     return r.blob();
   }
 
+  const posta = (url,corpo,altro) => fetch(url,{method:"POST",headers:{"X-Anonimizzatore":"1",...altro},body:corpo});
+  /** Dove aprire «destinazione» perché trovi il PDF. */
+  async function lascia(f,destinazione) {
+    const blob=await f.prepara();
+    if (!blob.size) throw new Error("PDF vuoto.");
+    const r=await (await posta("/passaggio",blob,{"Content-Type":"application/octet-stream","X-Nome":encodeURIComponent(f.nome)})).json();
+    if (r.errore) throw new Error(r.errore);
+    return destinazione+"#continua-pdf="+r.codice;
+  }
+  function vai(dove) { window.passaggioPDF.esce=true; location.assign(dove); }
+
   function sorgenti() {
     if (qui === "/modifica" && doc) return [{
       nome:doc.nome, prepara:async()=>{
@@ -74,7 +79,8 @@
       .map(({file})=>({nome:file.name, prepara:()=>file}));
   }
 
-  function scegli(destinazione, disponibili) {
+  const spiega = e => e instanceof TypeError ? "Passaggio interrotto. Verifica che il programma sia aperto." : e.message;
+  function scegli(destinazione, disponibili, guasto="") {
     const d = elemento("dialog");
     d.id = "passaPDF";
     const titolo = elemento("h2","Continua in "+nomi.get(destinazione));
@@ -86,62 +92,84 @@
     disponibili.forEach((f,i)=>elenco.add(new Option((i+1)+". "+f.nome,i)));
     if (disponibili.length>1) d.append(elenco);
     else if (disponibili.length) d.append(elemento("strong",disponibili[0].nome));
-    const nota = qui==="/moduli" ? "Passano i campi e i valori iniziali. Le risposte di prova restano qui." :
+    const nota = qui==="/moduli" ? "Passano i campi e i valori iniziali. Le risposte di prova no." :
       qui==="/pagine" ? "Passa un unico PDF con le pagine nell’ordine attuale. Controlla i campi e le formule dopo il riordino." :
       qui==="/" ? "Passa l’ultimo PDF anonimizzato creato. Se hai cambiato le selezioni, ricrealo e verifica il rapporto prima di proseguire." :
       qui==="/pulisci" ? "Puoi scegliere fra le copie prodotte e i PDF risultati già puliti. Verifica gli avvisi di pulizia." :
       qui==="/leggi" ? "Passa il PDF che stai leggendo." :
       qui==="/sblocca" ? "Passa la copia senza password." :
       qui==="/immagini" || qui==="/comprimi" ? "Passa l’ultimo PDF ricevuto o prodotto. Le immagini e gli archivi ZIP restano esclusi." :
-      "Passano le modifiche attuali. La cronologia di Annulla resta qui.";
+      "Passano le modifiche attuali. Annulla riparte da capo.";
     if (disponibili.length) {
-      d.append(elemento("p",nota),elemento("p","Si aprirà una copia temporanea in una nuova scheda. Le due versioni sono indipendenti. Scarica quella definitiva prima di chiudere."));
+      d.append(elemento("p",nota),elemento("p",window.lavoroBozza ? "Si apre in questa scheda. Quando hai finito scarica il PDF." :
+        "Si apre in questa scheda, al posto del lavoro che vedi adesso. Per tenerli tutti e due usa una nuova scheda."));
     } else {
       d.append(elemento("p",qui==="/" ? "Crea prima il PDF anonimizzato e verifica il rapporto. Il PDF originale non viene trasferito." :
-        "Completa prima la pulizia del PDF. La scheda con il documento rimane aperta."));
+        "Completa prima la pulizia del PDF."),
+        elemento("p","Per non perdere quello che hai fatto qui, apri l’altro strumento in una nuova scheda."));
     }
     const errore = elemento("div");
     errore.setAttribute("role","alert");
+    errore.textContent=guasto;
     const continua = elemento("button","Continua con il PDF");
     continua.className="principale";
-    const vuota = elemento("button","Apri senza documento");
+    const nuova = elemento("button",disponibili.length ? "Continua in una nuova scheda" : "Apri in una nuova scheda");
+    if (!disponibili.length) nuova.className="principale";
+    const vuota = elemento("button","Apri qui senza documento");
     const annulla = elemento("button","Annulla");
     d.append(errore);
     if (disponibili.length) d.append(continua);
-    d.append(vuota,annulla);
+    d.append(nuova,vuota,annulla);
     document.body.append(d);
     d.onclose=()=>d.remove();
     annulla.onclick=()=>d.close();
-    vuota.onclick=()=>{
-      if (window.open(destinazione,"_blank")) d.close();
-      else errore.textContent="Consenti l’apertura di nuove schede per Plico.";
+    vuota.onclick=async()=>{
+      // Senza la copia automatica resta la domanda del browser: le modifiche andrebbero perse davvero.
+      if (await window.salvaBozza?.()) vai(destinazione);
+      else location.assign(destinazione);
     };
-    continua.onclick=async()=>{
-      const f=disponibili[Number(elenco.value)];
-      const scheda=window.open("about:blank","_blank");
-      if (!scheda) { errore.textContent="Consenti l’apertura di nuove schede per Plico."; return; }
-      scheda.document.title="Preparo il PDF";
-      scheda.document.body.textContent="Preparo il PDF per "+nomi.get(destinazione)+"…";
+    async function passa(scheda) {
       d.oncancel=e=>e.preventDefault();
       for (const e of d.querySelectorAll("button,select")) e.disabled=true;
       try {
-        const blob=await f.prepara();
-        if (!blob.size) throw new Error("PDF vuoto.");
-        if (scheda.closed || scheda.location.href!=="about:blank") throw new Error("Passaggio annullato.");
-        const file=new File([blob],f.nome,{type:"application/pdf"});
-        const timer=setTimeout(()=>attese.delete(scheda),60000);
-        attese.set(scheda,{file,destinazione,timer});
-        scheda.location.replace(destinazione+"#continua-pdf");
+        const dove=await lascia(disponibili[Number(elenco.value)],destinazione);
+        if (scheda) {
+          if (scheda.closed) throw new Error("Passaggio annullato.");
+          scheda.location.replace(dove);
+        } else {
+          await window.salvaBozza?.();             // le modifiche sono già nel PDF che passa; qui si potranno anche riprendere
+          vai(dove);
+        }
         d.close();
       } catch(e) {
-        attese.delete(scheda);
-        try { if (!scheda.closed && scheda.location.href==="about:blank") scheda.close(); } catch {}
-        errore.textContent=e instanceof TypeError ? "Passaggio interrotto. Verifica che il programma sia aperto." : e.message;
+        scheda?.close();
+        errore.textContent=spiega(e);
         d.oncancel=null;
         for (const b of d.querySelectorAll("button,select")) b.disabled=false;
       }
+    }
+    continua.onclick=()=>passa(null);
+    nuova.onclick=()=>{
+      const scheda=window.open(disponibili.length?"about:blank":destinazione,"_blank");
+      if (!scheda) { errore.textContent="Consenti l’apertura di nuove schede per Plico."; return; }
+      scheda.opener=null;
+      if (!disponibili.length) return d.close();
+      scheda.document.title="Preparo il PDF";
+      scheda.document.body.textContent="Preparo il PDF per "+nomi.get(destinazione)+"…";
+      passa(scheda);
     };
     d.showModal();
+  }
+
+  let inViaggio=false;
+  /** Qui non c'è niente da perdere: si va subito, senza domande. */
+  async function diretto(destinazione,lista) {
+    if (inViaggio) return;
+    inViaggio=true;
+    document.documentElement.style.cursor="progress";
+    try { vai(await lascia(lista[0],destinazione)); }
+    catch(e) { scegli(destinazione,lista,spiega(e)); }
+    finally { inViaggio=false; document.documentElement.style.cursor=""; }
   }
 
   document.addEventListener("click",e=>{
@@ -155,19 +183,23 @@
         !(qui==="/pulisci" && id("risultati").childElementCount)) return;
     e.preventDefault();
     if (dest==="/aggiornamenti") {
-      window.open(dest,"_blank","noopener");
+      window.open(dest,"plico-aggiornamenti");      // sempre la stessa scheda: il lavoro resta qui
       return;
     }
-    if (dest!==qui && !id("passaPDF")) scegli(dest,lista);
+    if (dest===qui || id("passaPDF")) return;
+    if (lista.length===1 && (qui==="/leggi" || window.lavoroBozza && !window.lavoroBozza.modificato())) diretto(dest,lista);
+    else scegli(dest,lista);
   });
 
-  function ricevi() {
-    let file;
-    try { file=window.opener?.passaggioPDF?.ritira(window); } catch {}
-    window.opener=null;
+  async function ricevi(codice) {
     history.replaceState(null,"",location.pathname);
+    let file;
+    try {
+      const r=await posta("/passaggio/ritira",JSON.stringify({codice}),{"Content-Type":"application/json"});
+      if (r.ok) file=new File([await r.blob()],decodeURIComponent(r.headers.get("X-Nome-File")),{type:"application/pdf"});
+    } catch {}
     if (!file) {
-      alert("Copia temporanea non disponibile. Torna alla scheda di partenza e riprova.");
+      alert("Il PDF non è arrivato fin qui: aprilo di nuovo.");
       return;
     }
     if (qui==="/modifica" || qui==="/moduli") return carica(file);
@@ -195,5 +227,5 @@
       } finally {usa.disabled=false;}
     };
   }
-  if (location.hash==="#continua-pdf") ricevi();
+  if (location.hash.startsWith("#continua-pdf=")) ricevi(location.hash.slice(14));
 })();

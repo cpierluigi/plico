@@ -1119,19 +1119,45 @@ class Pagine(unittest.TestCase):
         self.assertEqual(self.bozze(), [])
 
     def test_passaggio_fra_strumenti(self):
+        """Con modifiche in corso si sceglie; si resta nella stessa scheda, le modifiche passano e il lavoro di prima si puo' riprendere."""
         s = self.apri("/modifica")
         s.file("#file", self.dir / "lettera.pdf")
         s.aspetta("doc&&doc.pagine.length===3")
         self.cambia_riga(s, "Gentile cliente", "Riga passata")
+        prima = self.b.quante()
         s.clic('header nav a[href="/moduli"]')
         s.aspetta("document.querySelector('#passaPDF').open")
         s.clic("#passaPDF .principale")
-        m = self.b.aperta_da_sola("/moduli")
+        s.aspetta("location.pathname==='/moduli'&&typeof doc!=='undefined'&&doc&&doc.pagine.length===3")
+        self.assertEqual(self.b.quante(), prima)
+        self.assertEqual(s.js("[location.hash,doc.nome,document.body.classList.contains('editor')]"), ["", "lettera.pdf", True])
+        self.assertEqual([b["tipo"] for b in self.bozze()], ["modifica"])
+        s.js("$('crea').click()")
+        self.assertIn("Riga passata", finti.testo(s.scaricato("lettera_compilabile.pdf")))
+
+    def test_passaggio_diretto(self):
+        """Da Leggi, o da un PDF non toccato, si va subito: niente domande e niente schede in piu'."""
+        s = self.apri("/leggi")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("document.querySelector('.foglio img')")
+        prima = self.b.quante()
+        s.clic("#vaiModifica")
+        s.aspetta("location.pathname==='/modifica'&&typeof doc!=='undefined'&&doc&&doc.pagine.length===3")
+        for x in ("/leggi", "/pagine"):
+            s.aspetta("typeof doc==='undefined'||doc")
+            s.clic(f'header nav a[href="{x}"]')
+            s.aspetta(f"location.pathname==='{x}'&&(document.querySelector('.foglio img')||typeof pagine!=='undefined'&&pagine.length===3)")
+        self.assertEqual(self.b.quante(), prima)
+        # Pagine non ha la copia automatica: si chiede, e in una nuova scheda il lavoro resta
+        s.clic('header nav a[href="/comprimi"]')
+        s.aspetta("document.querySelector('#passaPDF').open")
+        s.js("[...document.querySelectorAll('#passaPDF button')].find(b=>b.textContent.includes('nuova scheda')).click()")
+        m = self.b.aperta_da_sola("/comprimi")
         self.schede.append(m)
-        m.aspetta("typeof doc!=='undefined'&&doc&&doc.pagine.length===3")
-        self.assertTrue(m.js("document.body.classList.contains('editor')"))
-        m.js("$('crea').click()")
-        self.assertIn("Riga passata", finti.testo(m.scaricato("lettera_compilabile.pdf")))
+        m.aspetta("document.querySelector('#riceviPDF')")
+        self.assertEqual(s.js("[location.pathname,pagine.length,!!document.querySelector('#passaPDF[open]')]"), ["/pagine", 3, False])
+        s.fai("Page.bringToFront")
+        s.aspetta("!document.querySelector('#passaPDF')")
 
     def test_tutto_schermo_di_riserva(self):
         """Senza F11: la scelta di un file chiude il tutto schermo, la pagina lo rimette al primo clic, Esc rinuncia."""
