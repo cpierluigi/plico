@@ -44,8 +44,12 @@
       <p id="messaggio" role="status"></p>
       <input type="file" id="file" multiple hidden accept=".pdf,.p7m,.docx,.txt,.jpg,.jpeg,.png">
     </section>
-    <section id="ultimi" aria-labelledby="titoloUltimi"><h3 id="titoloUltimi">Aperti di recente</h3><ul></ul><a href="/leggi" hidden>Tutti i recenti</a><div id="idee" hidden><h3>Per cominciare</h3><ul></ul></div></section>
+    <section id="ultimi" aria-labelledby="titoloUltimi"><div class="testa"><h3 id="titoloUltimi">Aperti di recente</h3><button type="button" id="svuota">Svuota</button></div><ul></ul><a href="/leggi" hidden>Tutti i recenti</a><div id="idee" hidden><h3>Per cominciare</h3><ul></ul></div></section>
   </div>
+  <dialog id="dlgTogli" aria-labelledby="titoloTogli"><form method="dialog">
+    <h2 id="titoloTogli"></h2><p></p><div class="scelte"></div>
+    <div class="fine"><button value="no">Annulla</button><button value="si" class="si"></button></div>
+  </form></dialog>
   <section id="funzioni" aria-labelledby="titoloFunzioni"><h2 id="titoloFunzioni">Tutte le funzioni</h2><div class="gruppi"></div></section>
   <p class="locale"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>I tuoi file restano su questo computer.</p>
 </main>

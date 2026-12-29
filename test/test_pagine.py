@@ -1504,6 +1504,43 @@ class Pagine(unittest.TestCase):
         s.clic("#riceviPDF button")
         s.scaricato("lettera_compresso.pdf")
 
+    def test_pagina_iniziale_svuota(self):
+        """La × toglie un file solo; «Svuota» cancella i recenti e, se lo si chiede, anche i lavori da finire."""
+        m = self.apri("/modifica")
+        m.file("#file", self.dir / "lettera.pdf")
+        m.aspetta("doc&&doc.pagine.length===3")
+        self.cambia_riga(m, "Gentile cliente", "Riga da finire")
+        m.js("bozzeProva.giro()")
+        self.assertEqual(len(self.bozze()), 1)
+        s = self.apri("/")
+        s.js("memoria.svuota()")
+        for nome, segnalibri in (("a.pdf", []), ("b.pdf", [{"n": 1}]), ("c.pdf", [])):
+            s.js(f"memoria.metti({{impronta:'{nome}',nome:'{nome}',pagina:1,pagine:3,quando:Date.now(),segnalibri:{json.dumps(segnalibri)}}})")
+        nomi = "[...document.querySelectorAll('#ultimi>ul b')].map(b=>b.textContent).sort().join()"
+        s.fai("Page.reload")
+        s.aspetta(nomi + "==='a.pdf,b.pdf,c.pdf'")                            # il lavoro aperto nell'altra scheda non si propone
+        m.fai("Page.navigate", url="about:blank")
+        s.fai("Page.reload")
+        s.aspetta(nomi + "==='a.pdf,b.pdf,c.pdf,lettera.pdf'")
+        s.clic("#ultimi [aria-label*=' a.pdf']")
+        s.aspetta(nomi + "==='b.pdf,c.pdf,lettera.pdf'")
+        s.clic("#ultimi [aria-label*=' b.pdf']")                               # ha un segnalibro: si chiede
+        s.aspetta("document.querySelector('#dlgTogli').open")
+        s.clic("#dlgTogli [value=no]")
+        s.aspetta("!document.querySelector('#dlgTogli').open")
+        self.assertEqual(s.js("memoria.tutti().then(t=>t.length)"), 2)
+        s.clic("#svuota")
+        s.aspetta("document.querySelector('#dlgTogli').open")
+        self.assertEqual(s.js("[...document.querySelectorAll('#dlgTogli input')].map(c=>[c.value,c.checked])"), [["recenti", True], ["bozze", False]])
+        s.clic("#dlgTogli .si")
+        s.aspetta(nomi + "==='lettera.pdf'")
+        self.assertEqual(len(self.bozze()), 1)
+        s.clic("#ultimi .via")
+        s.aspetta("document.querySelector('#dlgTogli').open")
+        s.clic("#dlgTogli .si")
+        s.aspetta("document.querySelector('#ultimi').classList.contains('vuoto')")
+        self.assertEqual(self.bozze(), [])
+
     def test_pannello_strumenti(self):
         s = self.apri("/sblocca")
         self.assertEqual(s.js("[...document.querySelectorAll('header [aria-current=page]')].map(a=>a.pathname)"), ["/sblocca"])

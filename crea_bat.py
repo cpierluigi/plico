@@ -251,7 +251,8 @@ PAGINA INIZIALE. Si apre con Plico, e ci torni con la casetta in alto:
      Plico ti porta fino al comando. Ctrl+K mette il cursore li';
    - trascina uno o piu' file (PDF, .p7m, Word, testi, foto) e scegli che cosa farne: il file viene con te.
      Lo portano con se' anche le voci del menu in alto e quelle dell'elenco «Tutte le funzioni»;
-   - a destra trovi gli ultimi PDF aperti da qui o in Leggi, e i lavori lasciati a meta'.
+   - a destra trovi gli ultimi PDF aperti da qui o in Leggi, e i lavori lasciati a meta'. La × ne toglie uno;
+     «Svuota» cancella i recenti e, se vuoi, le copie temporanee dei lavori. I tuoi PDF restano dove sono.
 MENU IN ALTO: Leggi, Modifica, Pagine e Moduli si aprono subito; in «Strumenti» ci sono Anonimizza,
 Dati nascosti, Comprimi, Sblocca e Immagini.
 

@@ -122,12 +122,74 @@
       await porta([f], "/leggi", { originale: true });
     } catch (e) { dillo(e.message, e.classe); }
   }
+  /** Una riga che si puo' togliere: la × chiama «via», poi il cursore passa alla riga accanto. */
+  function conTogli(li, nome, via) {
+    const b = el("button", "", "via"); b.type = "button"; b.title = "Togli dall’elenco"; b.setAttribute("aria-label", `Togli ${nome} dall’elenco`);
+    b.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+    b.onclick = async () => {
+      const posto = [...li.parentNode.children].indexOf(li);
+      try { if (await via() === false) return; } catch (e) { dillo(e instanceof TypeError ? "Il programma non risponde: è ancora aperto?" : e.message); }
+      await ultimi();
+      const rimasti = $("ultimi").querySelectorAll(".via"); (rimasti[Math.min(posto, rimasti.length - 1)] || $("apri")).focus({ preventScroll: true });
+    };
+    li.classList.add("sua"); li.append(b); return li;
+  }
+  /** Una domanda, con eventuali caselle [id, titolo, spiegazione, segnata]. Risponde con gli id scelti, o null se si annulla. */
+  function chiedi(titolo, testo, scritta, scelte = []) {
+    const d = $("dlgTogli"), si = d.querySelector(".si"), caselle = d.querySelector(".scelte");
+    d.querySelector("h2").textContent = titolo; d.querySelector("p").textContent = testo; si.textContent = scritta;
+    caselle.replaceChildren(...scelte.map(([id, nome, che, segnata]) => {
+      const l = el("label"), c = el("input"), s = el("span"); c.type = "checkbox"; c.value = id; c.checked = segnata;
+      s.append(el("b", nome), el("small", che)); l.append(c, s); return l;
+    }));
+    const segnate = () => [...caselle.querySelectorAll(":checked")].map(c => c.value);
+    caselle.onchange = () => { si.disabled = scelte.length > 0 && !segnate().length; }; caselle.onchange();
+    d.showModal();
+    return new Promise(ok => {                                   // «close» arriva in ritardo se la scheda non e' davanti: vale il pulsante premuto
+      d.querySelector("form").onsubmit = e => ok(e.submitter?.value === "si" ? segnate() : null);
+      d.onclose = () => { if (!d.open) ok(null); };              // Esc
+    });
+  }
+  const contati = (n, uno, tanti) => n === 1 ? "1 " + uno : `${n} ${tanti}`;
+  async function eliminaBozza(b) {
+    const r = await fetch("/bozze/elimina", { method: "POST", headers: { "Content-Type": "application/json", "X-Anonimizzatore": "1" }, body: JSON.stringify({ id: b.id }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).errore || "Non sono riuscito a cancellare la copia.");
+  }
+  /** I lavori lasciati a meta', tranne quelli aperti adesso in un'altra scheda (il blocco e' quello di bozze.js). */
+  async function daFinire() {
+    try {
+      const aperte = new Set((await navigator.locks.query()).held.map(x => x.name));
+      return (await (await fetch("/bozze")).json()).bozze.filter(b => !aperte.has("bozza-" + b.id));
+    } catch { return []; }
+  }
+  async function togliBozza(b) {
+    if (!await chiedi("Elimini questo lavoro?", `Le modifiche a «${b.nome}» non sono ancora in un PDF salvato: si perdono. Il file di partenza resta dov’è.`, "Elimina")) return false;
+    await eliminaBozza(b);
+  }
+  async function togliRecente(v) {
+    const n = v.segnalibri?.length;
+    if (n && !await chiedi("Lo tolgo dai recenti?", `Con «${v.nome}» se ne va${n === 1 ? " anche il segnalibro che hai" : `nno anche i ${n} segnalibri che hai`} messo. Il PDF resta dov’è.`, "Togli")) return false;
+    await memoria.togli(v.impronta);
+  }
+  $("svuota").onclick = async () => {
+    const visti = await memoria.tutti(), bozze = await daFinire(), segnalibri = visti.reduce((t, v) => t + (v.segnalibri?.length || 0), 0), scelte = [];
+    if (visti.length) scelte.push(["recenti", "File recenti", contati(visti.length, "nome", "nomi") + (segnalibri ? ", con " + contati(segnalibri, "segnalibro", "segnalibri") : "") + ". I file restano dove sono.", true]);
+    if (bozze.length) scelte.push(["bozze", "Lavori da finire", contati(bozze.length, "copia temporanea", "copie temporanee") + ". Le modifiche non salvate si perdono.", false]);
+    if (!scelte.length) return ultimi();
+    const via = await chiedi("Che cosa svuoto?", "", "Svuota", scelte);
+    if (!via) return;
+    try {
+      if (via.includes("recenti")) await memoria.svuota();
+      if (via.includes("bozze")) for (const b of bozze) await eliminaBozza(b);
+    } catch (e) { dillo(e instanceof TypeError ? "Il programma non risponde: è ancora aperto?" : e.message); }
+    await ultimi();
+    ($("ultimi").classList.contains("vuoto") ? $("apri") : $("svuota")).focus({ preventScroll: true });
+  };
   async function ultimi() {
-    let bozze = [];
-    try { bozze = (await (await fetch("/bozze")).json()).bozze; } catch {}
+    const bozze = await daFinire();
     const visti = await memoria.tutti(), quante = Math.min(bozze.length, 2), posti = 5 - quante;
-    const righe = bozze.slice(0, 2).map(b => voce(b.nome, `Da finire in ${b.tipo === "moduli" ? "Moduli" : "Modifica"} · ${quandoDetto(b.quando * 1000)}`, "matita", () => location.assign("/" + b.tipo)));
-    righe.push(...visti.slice(0, posti).map(v => voce(v.nome, puntoDetto(v), "foglio", () => riapri(v))));
+    const righe = bozze.slice(0, 2).map(b => voce(b.nome, `Da finire in ${b.tipo === "moduli" ? "Moduli" : "Modifica"} · ${quandoDetto(b.quando * 1000)}`, "matita", () => location.assign("/" + b.tipo))).map((li, i) => conTogli(li, bozze[i].nome, () => togliBozza(bozze[i])));
+    righe.push(...visti.slice(0, posti).map(v => conTogli(voce(v.nome, puntoDetto(v), "foglio", () => riapri(v)), v.nome, () => togliRecente(v))));
     $("ultimi").classList.toggle("vuoto", !righe.length);
     $("idee").hidden = righe.length > 2;
     $("ultimi").querySelector("ul").replaceChildren(...righe);

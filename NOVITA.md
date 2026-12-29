@@ -1,5 +1,6 @@
 # Novità di Plico
 
+- **Versione 1.25.1**: nella pagina iniziale ogni file recente ha la sua **×** per toglierlo dall’elenco, e **«Svuota»** cancella in un colpo solo i recenti e, se vuoi, anche le copie temporanee dei lavori non finiti. I tuoi PDF restano dove sono.
 - **Versione 1.25**: Plico si apre su una **pagina iniziale** nuova. Trascini un PDF (o più file, foto, documenti Word) e scegli che cosa farne; accanto ritrovi gli ultimi aperti e i lavori lasciati a metà.
 - **«Che cosa vuoi fare?»**: scrivi «timbro», «password», «word», «unire»… e arrivi dritto al comando, anche con un errore di battitura. Sotto c’è l’elenco di tutte le funzioni.
 - **Menu in alto più semplice**: Leggi, Modifica, Pagine e Moduli si aprono subito; Anonimizza, Dati nascosti, Comprimi, Sblocca e Immagini sono in «Strumenti», ognuno con una riga che dice a che cosa serve. La casetta riporta alla pagina iniziale, con il PDF che hai aperto.
