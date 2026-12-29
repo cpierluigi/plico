@@ -234,14 +234,14 @@ class Pagine(unittest.TestCase):
         s.aspetta("$('esito').innerText.includes('manca il carattere «Inventato»')")
 
     def test_tutte_le_pagine_si_aprono(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
+        for x in ("/", "/anonimizza", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
             s = self.apri(x)
             self.assertGreater(s.js("document.body.innerText.length"), 100, x)
             self.assertTrue(s.js("document.documentElement.scrollWidth<=innerWidth+1"), x)
 
     def test_menu_sempre_uguale(self):
         posti = {}
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
+        for x in ("/", "/anonimizza", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
             s = self.apri(x)
             for w in (1920, 1400, 1280):
                 s.fai("Emulation.setDeviceMetricsOverride", width=w, height=2500, deviceScaleFactor=1, mobile=False)      # alta: senza barra di scorrimento
@@ -253,7 +253,7 @@ class Pagine(unittest.TestCase):
     def test_chiave_uguale_in_tutte_le_pagine(self):
         """Ogni pagina ha i suoi stili: il modulo della chiave non deve prenderne nessuno."""
         visti = {}
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
+        for x in ("/", "/anonimizza", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/aggiornamenti"):
             s = self.apri(x)
             s.fai("Emulation.setDeviceMetricsOverride", width=1280, height=900, deviceScaleFactor=1, mobile=False)
             s.aspetta("window.menuPlico&&menuPlico.voci.assistente")
@@ -281,7 +281,7 @@ class Pagine(unittest.TestCase):
         s.aspetta("location.pathname==='/aggiornamenti'&&document.querySelector('#controlla')")
 
     def test_stato_del_modello_solo_in_anonimizza(self):
-        s = self.apri("/")
+        s = self.apri("/anonimizza")
         self.assertTrue(s.js("!!document.querySelector('main .segni #stato')&&!document.querySelector('header #stato')"))
         s.aspetta("document.body.dataset.modello==='errore'")                 # nelle prove il modello non c'e'
         self.assertEqual(s.js("$('carica-modello').textContent"), "Riprova")
@@ -289,7 +289,7 @@ class Pagine(unittest.TestCase):
 
     def test_modello_a_richiesta(self):
         """Pagina vera e programma finto: spento, si carica, è pronto (se è solo provato, dopo un aggiornamento, resta spento); un documento scelto prima aspetta e parte da solo."""
-        s = self.apri("/")
+        s = self.apri("/anonimizza")
         s.aspetta("document.body.dataset.modello==='errore'")
         s.js("""window.finto={pronto:true}; window.chiesti=[]; window.vera=fetch;
           window.fetch=(u,o)=>{const r=x=>Promise.resolve(new Response(JSON.stringify(x)));
@@ -1448,6 +1448,75 @@ class Pagine(unittest.TestCase):
         s.js("bozzeProva.giro()")
         self.assertEqual(self.bozze(), [])
 
+    def test_pagina_iniziale_ricerca(self):
+        """Parole di tutti i giorni, accenti ed errori di battitura portano alla funzione giusta."""
+        s = self.apri("/")
+        s.aspetta("document.querySelectorAll('.gruppi [data-funzione]').length>40")
+        for testo, giusta in {"timbro": "timbro", "password": "password", "word": "word", "unire": "unisci", "fima": "firma", "voglio firmare un pdf": "firma", "excel": "excel", "qrcode": "qr", "rimpicciolire": "comprimi",
+                              "passwrod": "password", "metadati": "pulisci", "ocr": "ocr", "accessibilità": "controlla", "togliere la password": "sblocca", "dividere": "dividi", "p7m": "firme", "stampare": "stampa",
+                              "girare": "ruota", "foto": "dafoto", "nomi": "anonimizza", "aggiornare": "aggiornamenti", "numerare": "numeri", "riassunto": "assistente"}.items():
+            trovate = s.js(f"funzioniPlico.trova({json.dumps(testo)}).map(f=>f.id)")
+            self.assertIn(giusta, trovate[:3], (testo, trovate))
+        self.assertEqual(s.js("[funzioniPlico.trova('xyzqw'),funzioniPlico.trova('  '),new Set(funzioniPlico.tutte.map(f=>f.id)).size-funzioniPlico.tutte.length]"), [[], [], 0])
+        s.clic("#cerca")
+        s.scrivi("timbro")
+        s.aspetta("document.querySelector('#risposte [aria-selected=true]')")
+        self.assertEqual(s.js("[document.querySelector('#cerca').getAttribute('aria-expanded'),document.querySelector('#cerca').getAttribute('aria-activedescendant')]"), ["true", "r0"])
+        s.fai("Input.dispatchKeyEvent", type="keyDown", key="Enter", code="Enter", windowsVirtualKeyCode=13, text="\r")
+        s.aspetta("location.pathname==='/modifica'&&document.querySelector('#consiglio')?.innerText.includes('Apri un PDF')")
+        s.file("#file", self.dir / "lettera.pdf")                              # aperto il PDF, si arriva da soli al comando
+        s.aspetta("document.querySelector('#dlgTimbro').open&&!document.querySelector('#consiglio')")
+
+    def test_funzioni_portano_al_comando(self):
+        """Ogni voce dell'elenco indica un comando che c'e' davvero nella pagina a cui porta."""
+        s = self.apri("/")
+        tutte = s.js("funzioniPlico.tutte.map(f=>[f.id,f.dove,['menu','premi','mostra'].map(k=>f[k]).filter(x=>typeof x==='string')])")
+        for dove in sorted({d for _, d, _ in tutte if d}):
+            s = self.apri(dove)
+            for id_, _, quali in [f for f in tutte if f[1] == dove]:
+                for q in quali:
+                    self.assertTrue(s.js(f"!!document.querySelector({json.dumps(q)})"), (id_, q))
+
+    def test_pagina_iniziale_file(self):
+        """Un PDF scelto qui va allo strumento, torna con il pulsante della casa e resta fra i recenti; piu' file insieme si uniscono."""
+        s = self.apri("/")
+        s.aspetta("!document.querySelector('#idee').hidden")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("document.querySelectorAll('.azioni button').length===9&&document.querySelector('#ultimi>ul').innerText.includes('lettera.pdf')")
+        s.clic(".azioni .prima")
+        s.aspetta("location.pathname==='/leggi'&&document.querySelector('.foglio img')")
+        s.js("leggiPDF.salta(1)")
+        s.clic("header .casa")
+        s.aspetta("location.pathname==='/'&&!document.querySelector('#scelto').hidden&&document.querySelector('#ultimi>ul').innerText.includes('Pagina 2 di 3')")
+        s.clic('header nav a[href="/moduli"]')                                # anche il menu porta con se' il file
+        s.aspetta("location.pathname==='/moduli'&&typeof doc!=='undefined'&&doc&&doc.pagine.length===3")
+        s = self.apri("/")
+        (self.dir / "foto_iniziale.png").write_bytes(finti.foto())
+        s.file("#file", [self.dir / "lettera.pdf", self.dir / "foto_iniziale.png"])
+        s.aspetta("document.querySelectorAll('.azioni button').length===1")
+        s.clic(".azioni .prima")
+        s.aspetta("location.pathname==='/pagine'&&typeof pagine!=='undefined'&&pagine.length===4")
+        s = self.apri("/")
+        s.file("#file", self.dir / "lettera.pdf")
+        s.aspetta("document.querySelector('.azioni button')")
+        s.js("document.querySelector('[data-funzione=comprimi]').click()")
+        s.aspetta("location.pathname==='/comprimi'&&document.querySelector('#riceviPDF')?.innerText.includes('lettera.pdf')")
+        s.clic("#riceviPDF button")
+        s.scaricato("lettera_compresso.pdf")
+
+    def test_pannello_strumenti(self):
+        s = self.apri("/sblocca")
+        self.assertEqual(s.js("[...document.querySelectorAll('header [aria-current=page]')].map(a=>a.pathname)"), ["/sblocca"])
+        s.js("document.querySelector('#apriStrumenti').focus()")
+        for tasto in ("ArrowDown", "ArrowDown"):
+            s.fai("Input.dispatchKeyEvent", type="keyDown", key=tasto, code=tasto)
+        self.assertEqual(s.js("[document.activeElement.pathname,document.querySelector('#apriStrumenti').getAttribute('aria-expanded')]"), ["/pulisci", "true"])
+        s.fai("Input.dispatchKeyEvent", type="keyDown", key="Escape", code="Escape", windowsVirtualKeyCode=27)
+        s.aspetta("!document.querySelector('#pannelloStrumenti:popover-open')")
+        s.clic("#apriStrumenti")
+        s.clic('#pannelloStrumenti a[href="/immagini"]')
+        s.aspetta("location.pathname==='/immagini'&&document.readyState==='complete'")
+
     def test_passaggio_fra_strumenti(self):
         """Con modifiche in corso si sceglie; si resta nella stessa scheda, le modifiche passano e il lavoro di prima si puo' riprendere."""
         s = self.apri("/modifica")
@@ -1479,6 +1548,7 @@ class Pagine(unittest.TestCase):
             s.aspetta(f"location.pathname==='{x}'&&(document.querySelector('.foglio img')||typeof pagine!=='undefined'&&pagine.length===3)")
         self.assertEqual(self.b.quante(), prima)
         # Pagine non ha la copia automatica: si chiede, e in una nuova scheda il lavoro resta
+        s.clic("#apriStrumenti")
         s.clic('header nav a[href="/comprimi"]')
         s.aspetta("document.querySelector('#passaPDF').open")
         s.js("[...document.querySelectorAll('#passaPDF button')].find(b=>b.textContent.includes('nuova scheda')).click()")

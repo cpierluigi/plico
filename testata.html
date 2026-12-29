@@ -1,0 +1,26 @@
+
+  <nav aria-label="Strumenti">
+    <a href="/" title="Pagina iniziale" class="casa"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7.5 9 7.5M5.5 9.3V20h13V9.3M10 20v-5.5h4V20"/></svg></a>
+    <a href="/leggi" title="Leggi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg><span>Leggi</span></a>
+    <a href="/modifica" title="Modifica"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></svg><span>Modifica</span></a>
+    <a href="/pagine" title="Pagine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="12" height="14" rx="1.5"/><path d="M4 7v13a1 1 0 0 0 1 1h11"/></svg><span>Pagine</span></a>
+    <a href="/moduli" title="Moduli"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/></svg><span>Moduli</span></a>
+    <button type="button" id="apriStrumenti" popovertarget="pannelloStrumenti" title="Strumenti"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><path d="M16.75 13.5v6.5M13.5 16.75h6.5"/></svg><span>Strumenti</span><svg class="ico freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div id="pannelloStrumenti" popover role="group" aria-label="Altri strumenti">
+      <div>
+        <h2>Privacy</h2>
+        <a href="/anonimizza"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.5 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.5 6.7A16 16 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><b>Anonimizza</b><small>Copre nomi, indirizzi e altri dati personali</small></a>
+        <a href="/pulisci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 10 7-7M10 8l6 6M9.5 9C7 9.5 5.5 12 3 13c1 4 4 7 8 8 1-2.5 3.5-4 4-6.5z"/></svg><b>Dati nascosti</b><small>Toglie autore, commenti e revisioni</small></a>
+      </div>
+      <div>
+        <h2>File</h2>
+        <a href="/comprimi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg><b>Comprimi</b><small>PDF più leggeri, anche con una password</small></a>
+        <a href="/sblocca"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 7.7-1.5M12 14v3"/></svg><b>Sblocca</b><small>Toglie password e blocchi di stampa</small></a>
+        <a href="/immagini"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg><b>Immagini</b><small>Foto in PDF e PDF in immagini</small></a>
+      </div>
+      <a href="/#funzioni" class="tutte">Tutte le funzioni<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+    </div>
+  </nav>
+  <button type="button" data-schermo aria-pressed="false" title="Tutto schermo" aria-label="Tutto schermo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><span>Tutto schermo</span></button>
+  <button type="button" id="spegni" title="Spegne il programma su questo PC" aria-label="Chiudi il programma"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M7 6a8 8 0 1 0 10 0"/></svg></button>
+  <script src="/testata.js"></script>

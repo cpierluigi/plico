@@ -43,38 +43,7 @@ function avvisa(testo, nome, fai) {
 }
 $("notizia").querySelector("[data-via]").onclick = () => avvisa("");
 
-// ------------------------------------------------------------ recenti: nome, punto di lettura e segnalibri, solo in questo browser
-const memoria = {
-  acceso: () => localStorage.getItem("leggi_ricorda") !== "no",
-  async deposito(modo, fai) {
-    const db = await (this.db ||= new Promise((ok, ko) => {
-      const r = indexedDB.open("plico-leggi", 1);
-      r.onupgradeneeded = () => r.result.createObjectStore("recenti", { keyPath: "impronta" });
-      r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
-    }));
-    return new Promise((ok, ko) => {
-      const t = db.transaction("recenti", modo), r = fai(t.objectStore("recenti"));
-      t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => ko(t.error);
-    });
-  },
-  prendi(k) { return this.deposito("readonly", d => d.get(k)).catch(() => null); },
-  async tutti() { return (await this.deposito("readonly", d => d.getAll()).catch(() => null) || []).sort((a, b) => b.quando - a.quando); },
-  async metti(v) {
-    if (!this.acceso()) return;
-    await this.deposito("readwrite", d => d.put(v)).catch(() => {});
-    for (const x of (await this.tutti()).slice(30)) await this.togli(x.impronta);
-  },
-  togli(k) { return this.deposito("readwrite", d => d.delete(k)).catch(() => {}); },
-  svuota() { return this.deposito("readwrite", d => d.clear()).catch(() => {}); }
-};
-async function impronta(f) {
-  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer()));
-  return [...b.slice(0, 16)].map(x => x.toString(16).padStart(2, "0")).join("");
-}
-const quandoDetto = t => {
-  const g = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 864e5);
-  return g <= 0 ? "oggi" : g === 1 ? "ieri" : new Date(t).toLocaleDateString("it-IT");
-};
+// ------------------------------------------------------------ file recenti (recenti.js li divide con la pagina iniziale)
 async function mostraRecenti() {
   const lista = await memoria.tutti(), ul = $("recenti").querySelector("ul");
   $("ricorda").checked = memoria.acceso();
@@ -82,7 +51,7 @@ async function mostraRecenti() {
   $("svuota").hidden = !lista.length;
   ul.replaceChildren(...lista.map(v => {
     const li = document.createElement("li");
-    li.innerHTML = `<button type="button"><b>${esc(v.nome)}</b><small>Pagina ${v.pagina + 1} di ${v.pagine} · ${quandoDetto(v.quando)}${v.segnalibri?.length ? ` · ${v.segnalibri.length} segnalibr${v.segnalibri.length === 1 ? "o" : "i"}` : ""}</small></button><button type="button" title="Togli dai recenti" aria-label="Togli ${esc(v.nome)} dai recenti">✕</button>`;
+    li.innerHTML = `<button type="button"><b>${esc(v.nome)}</b><small>${puntoDetto(v)}</small></button><button type="button" title="Togli dai recenti" aria-label="Togli ${esc(v.nome)} dai recenti">✕</button>`;
     li.firstChild.onclick = () => riapri(v);
     li.lastChild.onclick = async () => { await memoria.togli(v.impronta); mostraRecenti(); };
     return li;
@@ -95,13 +64,8 @@ async function riapri(v) {
     dillo(`Questo browser non può riaprire da solo «${v.nome}»: scegli di nuovo il file e torni a pagina ${v.pagina + 1}.`, "avviso");
     return $("file").click();
   }
-  try {
-    const come = { mode: "read" };
-    if (await v.maniglia.queryPermission(come) !== "granted" && await v.maniglia.requestPermission(come) !== "granted") return dillo("Senza il permesso del browser non posso aprire il file.", "avviso");
-    await apri(await v.maniglia.getFile(), { maniglia: v.maniglia, da: v });
-  } catch (e) {
-    dillo(e.name === "NotFoundError" ? `«${v.nome}» non è più dov’era: è stato spostato, rinominato o cancellato. Cercalo e trascinalo qui.` : spiega(e));
-  }
+  try { await apri(await fileRecente(v), { maniglia: v.maniglia, da: v }); }
+  catch (e) { dillo(spiega(e), e.classe); }
 }
 $("svuota").onclick = async () => {
   const n = (await memoria.tutti()).reduce((t, v) => t + (v.segnalibri?.length || 0), 0);
@@ -685,5 +649,5 @@ addEventListener("keydown", e => {
 });
 
 mostraRecenti();
-window.leggiPDF = { apri, chiedi, salta, porta, rinfresca, avvisa, scarica, spiega, stato: () => ({ attuale, scala, giro, zoom, trovati: trovati.length, questo, doc, cercando }) };
+window.leggiPDF = { apri, ricorda, chiedi, salta, porta, rinfresca, avvisa, scarica, spiega, stato: () => ({ attuale, scala, giro, zoom, trovati: trovati.length, questo, doc, cercando }) };
 })();

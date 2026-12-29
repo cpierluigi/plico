@@ -1,5 +1,9 @@
 # Novità di Plico
 
+- **Versione 1.25**: Plico si apre su una **pagina iniziale** nuova. Trascini un PDF (o più file, foto, documenti Word) e scegli che cosa farne; accanto ritrovi gli ultimi aperti e i lavori lasciati a metà.
+- **«Che cosa vuoi fare?»**: scrivi «timbro», «password», «word», «unire»… e arrivi dritto al comando, anche con un errore di battitura. Sotto c’è l’elenco di tutte le funzioni.
+- **Menu in alto più semplice**: Leggi, Modifica, Pagine e Moduli si aprono subito; Anonimizza, Dati nascosti, Comprimi, Sblocca e Immagini sono in «Strumenti», ognuno con una riga che dice a che cosa serve. La casetta riporta alla pagina iniziale, con il PDF che hai aperto.
+- Passando un PDF a Comprimi o a Immagini, il file e il pulsante restano sempre in vista mentre scegli la qualità.
 - **Versione 1.24.1**: in Modifica, mentre scrivi in un testo, **Taglia, Copia e Incolla** funzionano anche col tasto destro e con i pulsanti in alto, sulle parole che hai selezionato. Prima andavano solo da tastiera. Il menu c’è anche nei riquadri di Moduli.
 - **Versione 1.24**: in Leggi, dal menu «Vista» o col tasto destro, c’è **Controlla il PDF**. **Accessibilità** guarda se il documento si legge bene con una sintesi vocale: titolo, lingua, struttura, descrizione delle figure, nomi dei campi; quello che si può sistemare lo scrivi lì e salvi una copia corretta. **Tipografia** guarda se è pronto per la stampa: abbondanza, caratteri mancanti, foto poco definite, colori RGB o tinte piatte, linee troppo sottili. Un clic porta al punto del foglio. È un aiuto pratico, non una certificazione.
 - In Moduli un campo si può calcolare con una **formula scritta da te**, per esempio A × B × (1 + 22%): scegli i campi, scrivi la formula o parti da un esempio (percentuale, IVA, sconto).

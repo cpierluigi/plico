@@ -7,9 +7,9 @@ const h=$('header h1');
 const versione=h.querySelector('small');
 h.innerHTML='<img src="/logo.png" width="34" height="34" alt="">Plico - Editor PDF';
 if(versione)h.append(versione);
-const page = location.pathname.slice(1) || 'home';
+const page = location.pathname.slice(1) || 'inizio';
 document.body.classList.add(page==='unisci'?'pagine':page);
-for(const a of all('header nav a')) a.setAttribute('aria-label',a.title);
+for(const a of all('header nav a[title]')) a.setAttribute('aria-label',a.title);
 const art=`<svg width="230" height="144" viewBox="0 0 260 168" aria-hidden="true">
 <defs>
 <linearGradient id="pap" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#f0f8ff"/></linearGradient>
@@ -24,7 +24,7 @@ const art=`<svg width="230" height="144" viewBox="0 0 260 168" aria-hidden="true
 <g stroke-linecap="round"><path d="M109 46h24M109 86h46M109 99h32M109 113h20" stroke="#b5cddb" stroke-width="5"/><path class="coperta" pathLength="1" d="M110 60h51" stroke="#1b364f" stroke-width="8"/><path class="coperta seconda" pathLength="1" d="M110 74h31" stroke="#1b364f" stroke-width="8"/></g><path class="lettura" d="M96 30h84" stroke="#12c9ae" stroke-width="3" stroke-linecap="round"/></g></g>
 <g class="scudo" filter="url(#sh)"><path d="M143 88l30-11 30 11v22q-1 26-30 39-30-14-30-39Z" fill="url(#mint)" stroke="#fff" stroke-width="3"/><path d="M173 82v61q25-13 25-35V92Z" fill="#007069" opacity=".15"/><path class="spunta" pathLength="1" d="M160 111l9 9 17-19" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 if($('#incolla')){
- document.body.classList.add('home');
+ document.body.classList.add('anonimizza');
  const card=$('main>.card'),zone=$('#zona');
  card.querySelector('h2').outerHTML='<div class="intro"><div><h2>Anonimizza un documento</h2><p>Individua i dati personali, controlla cosa nascondere e salva una copia protetta.</p></div><div class="segni"><div class="local">'+lock+' Elaborazione locale</div></div></div>';
  card.querySelector('.segni').prepend($('#stato'),$('#spegni-modello'));
@@ -40,7 +40,7 @@ if($('#incolla')){
  $('#box-lingue summary').innerHTML=icon('M2 12h20M12 2a10 10 0 1 0 .01 0M12 2c-6 5-6 15 0 20 6-5 6-15 0-20',20)+'<div>Lingue delle scansioni<small>Imposta le lingue per il riconoscimento del testo (OCR)</small></div>'+icon('M6 9l6 6 6-6');
 }
 // I comandi conservano gli eventi originali e gli stati di abilitazione.
-if(page==='home'){
+if(page==='anonimizza'){
  const progress=$('#card-analisi');
  const torna=document.createElement('button');
  torna.type='button';torna.className='torna';torna.textContent='Cambia documento';
@@ -85,7 +85,7 @@ if(grande){
  }
 }
 for(const z of all('#zona, #zona-foto, #zona-pdf')){
- if(page!=='home'){
+ if(page!=='anonimizza'){
    const foto=z.id==='zona-foto', multi=foto||['pagine','pulisci','sblocca','comprimi'].includes(sezione);
    const desc=z.querySelector('.piccolo')?.textContent || '';
    const titolo=foto?'Trascina qui le foto':sezione==='pagine'?'Trascina qui PDF o immagini':page==='pulisci'?'Trascina qui i documenti':page==='sblocca'?'Trascina qui i PDF protetti':page==='comprimi'?'Trascina qui uno o più PDF':'Trascina qui un PDF';
@@ -122,7 +122,7 @@ if(page==='immagini'){
    const b=document.createElement('button');b.type='button';b.textContent=nome;b.onclick=()=>scegli(i);switcher.append(b);
    cards[i].querySelector('h2').textContent=nome;
  });
- scegli(location.hash==='#continua-pdf'?1:0);
+ scegli(0);
 }
 if(page==='aggiornamenti'){
  $('#controlla').innerHTML=icon('M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-14-5M4 13a8 8 0 0 0 14 5')+' Controlla adesso';

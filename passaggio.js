@@ -5,7 +5,7 @@
   const percorso = p => p === "/unisci" ? "/pagine" : p;
   const qui = percorso(location.pathname);
   const nomi = new Map(Object.entries({
-    "/":"Anonimizza", "/leggi":"Leggi", "/modifica":"Modifica", "/moduli":"Moduli",
+    "/":"Pagina iniziale", "/anonimizza":"Anonimizza", "/leggi":"Leggi", "/modifica":"Modifica", "/moduli":"Moduli",
     "/pagine":"Pagine", "/comprimi":"Comprimi", "/pulisci":"Dati nascosti", "/sblocca":"Sblocca", "/immagini":"Immagini"
   }));
   const risultati = new Map();
@@ -32,11 +32,13 @@
     "#passaPDF h2{color:#202040;font-size:21px;margin:0 0 10px}",
     "#passaPDF p{margin:8px 0 15px;overflow-wrap:anywhere}",
     "#passaPDF button,#passaPDF select,#riceviPDF button{display:block;width:100%;margin:7px 0 0;border:1px solid #d5d9e8;border-radius:9px;padding:10px;color:#25264a;background:#f5f6fb;cursor:pointer;font:600 14px 'Segoe UI',sans-serif;white-space:normal}",
-    "#passaPDF .principale,#riceviPDF button{background:#ffd460;border-color:#ffd460}",
+    "#passaPDF .principale,#riceviPDF button{background:#007d74;border-color:#007d74;color:#fff}",
     "#passaPDF button:hover,#riceviPDF button:hover{filter:brightness(.95)}",
     "#passaPDF button:disabled{opacity:.55;cursor:progress}",
     "#passaPDF [role=alert]{color:#a12716}",
-    "#riceviPDF{max-width:640px;margin:12px auto;padding:12px;background:#fff7d9;color:#262547;border-radius:10px;overflow-wrap:anywhere}"
+    "#riceviPDF{position:sticky;z-index:30;bottom:18px;box-sizing:border-box;display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:12px 12px 12px 18px;border:1px solid #9fd8cd;border-radius:14px;background:#fff;color:#172b42;box-shadow:0 12px 36px #0b1c2f2e;font:15px/20px 'Segoe UI',sans-serif}",
+    "#riceviPDF p{flex:1;min-width:0;margin:0}#riceviPDF b,#riceviPDF small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#riceviPDF small{color:#576b81;font-size:13px}",
+    "#riceviPDF button{width:auto;margin:0;padding:12px 20px;border-radius:10px;font-size:15px}"
   ].join("\n");
   document.head.append(stile);
 
@@ -50,15 +52,27 @@
   }
 
   const posta = (url,corpo,altro) => fetch(url,{method:"POST",headers:{"X-Anonimizzatore":"1",...altro},body:corpo});
-  /** Dove aprire «destinazione» perché trovi il PDF. */
-  async function lascia(f,destinazione) {
+  /** Lascia un file al programma: chi ha il codice lo ritira. */
+  async function deposita(f) {
     const blob=await f.prepara();
-    if (!blob.size) throw new Error("PDF vuoto.");
+    if (!blob.size) throw new Error("Il file «"+f.nome+"» è vuoto.");
     const r=await (await posta("/passaggio",blob,{"Content-Type":"application/octet-stream","X-Nome":encodeURIComponent(f.nome)})).json();
     if (r.errore) throw new Error(r.errore);
-    return destinazione+"#continua-pdf="+r.codice;
+    return r.codice;
   }
-  function vai(dove) { window.passaggioPDF.esce=true; location.assign(dove); }
+  /** Dove aprire «destinazione» perché trovi il PDF. */
+  const lascia = async (f,destinazione) => destinazione+"#continua-pdf="+await deposita(f);
+  /** Dalla pagina iniziale: uno o più file, con il comando a cui arrivare (funzioni.js). «originale»: Leggi lo ricorda fra i recenti. */
+  window.passaggioPDF.porta = async (file,destinazione,{fai,originale}={}) => {
+    const codici=[];
+    for (const f of file) codici.push(await deposita({nome:f.name,prepara:()=>f}));
+    await vai(destinazione+"#continua-pdf="+codici.join(",")+(originale?"&originale=1":"")+(fai?"&fai="+fai:""));
+  };
+  async function vai(dove) {
+    await window.leggiPDF?.ricorda();              // la pagina a cui si era, subito: la prossima mostra i recenti
+    window.passaggioPDF.esce=true;
+    location.assign(dove);
+  }
 
   function sorgenti() {
     if (qui === "/modifica" && doc) return [{
@@ -83,7 +97,7 @@
   function scegli(destinazione, disponibili, guasto="") {
     const d = elemento("dialog");
     d.id = "passaPDF";
-    const titolo = elemento("h2","Continua in "+nomi.get(destinazione));
+    const titolo = elemento("h2",destinazione==="/" ? "Torna alla pagina iniziale" : "Continua in "+nomi.get(destinazione));
     titolo.id="titoloPassa";
     d.setAttribute("aria-labelledby",titolo.id);
     d.append(titolo);
@@ -94,7 +108,7 @@
     else if (disponibili.length) d.append(elemento("strong",disponibili[0].nome));
     const nota = qui==="/moduli" ? "Passano i campi e i valori iniziali. Le risposte di prova no." :
       qui==="/pagine" ? "Passa un unico PDF con le pagine nell’ordine attuale. Controlla i campi e le formule dopo il riordino." :
-      qui==="/" ? "Passa l’ultimo PDF anonimizzato creato. Se hai cambiato le selezioni, ricrealo e verifica il rapporto prima di proseguire." :
+      qui==="/anonimizza" ? "Passa l’ultimo PDF anonimizzato creato. Se hai cambiato le selezioni, ricrealo e verifica il rapporto prima di proseguire." :
       qui==="/pulisci" ? "Puoi scegliere fra le copie prodotte e i PDF risultati già puliti. Verifica gli avvisi di pulizia." :
       qui==="/leggi" ? "Passa il PDF che stai leggendo." :
       qui==="/sblocca" ? "Passa la copia senza password." :
@@ -104,7 +118,7 @@
       d.append(elemento("p",nota),elemento("p",window.lavoroBozza ? "Si apre in questa scheda. Quando hai finito scarica il PDF." :
         "Si apre in questa scheda, al posto del lavoro che vedi adesso. Per tenerli tutti e due usa una nuova scheda."));
     } else {
-      d.append(elemento("p",qui==="/" ? "Crea prima il PDF anonimizzato e verifica il rapporto. Il PDF originale non viene trasferito." :
+      d.append(elemento("p",qui==="/anonimizza" ? "Crea prima il PDF anonimizzato e verifica il rapporto. Il PDF originale non viene trasferito." :
         "Completa prima la pulizia del PDF."),
         elemento("p","Per non perdere quello che hai fatto qui, apri l’altro strumento in una nuova scheda."));
     }
@@ -155,7 +169,7 @@
       scheda.opener=null;
       if (!disponibili.length) return d.close();
       scheda.document.title="Preparo il PDF";
-      scheda.document.body.textContent="Preparo il PDF per "+nomi.get(destinazione)+"…";
+      scheda.document.body.textContent="Preparo il PDF…";
       passa(scheda);
     };
     d.showModal();
@@ -167,7 +181,7 @@
     if (inViaggio) return;
     inViaggio=true;
     document.documentElement.style.cursor="progress";
-    try { vai(await lascia(lista[0],destinazione)); }
+    try { await vai(await lascia(lista[0],destinazione)); }
     catch(e) { scegli(destinazione,lista,spiega(e)); }
     finally { inViaggio=false; document.documentElement.style.cursor=""; }
   }
@@ -179,7 +193,7 @@
     const dest=percorso(a.pathname);
     if (!nomi.has(dest) && dest!=="/aggiornamenti") return;
     const lista=sorgenti();
-    if (!lista.length && !(qui==="/" && lavoro && tipoFile==="pdf") &&
+    if (!lista.length && !(qui==="/anonimizza" && lavoro && tipoFile==="pdf") &&
         !(qui==="/pulisci" && id("risultati").childElementCount)) return;
     e.preventDefault();
     if (dest==="/aggiornamenti") {
@@ -191,41 +205,46 @@
     else scegli(dest,lista);
   });
 
-  async function ricevi(codice) {
+  const arrivo = new URLSearchParams(location.hash.slice(1));
+  const TIPI = {pdf:"application/pdf",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png"};
+  async function ricevi(codici,originale) {
     history.replaceState(null,"",location.pathname);
-    let file;
-    try {
+    const lista=[];
+    for (const codice of codici) try {
       const r=await posta("/passaggio/ritira",JSON.stringify({codice}),{"Content-Type":"application/json"});
-      if (r.ok) file=new File([await r.blob()],decodeURIComponent(r.headers.get("X-Nome-File")),{type:"application/pdf"});
+      if (!r.ok) continue;
+      const nome=decodeURIComponent(r.headers.get("X-Nome-File"));
+      lista.push(new File([await r.blob()],nome,{type:TIPI[nome.split(".").pop().toLowerCase()]||""}));
     } catch {}
-    if (!file) {
-      alert("Il PDF non è arrivato fin qui: aprilo di nuovo.");
-      return;
-    }
+    const file=lista[0];
+    if (lista.length<codici.length) alert(lista.length ? "Qualche file non è arrivato fin qui: aggiungilo di nuovo." : "Il file non è arrivato fin qui: aprilo di nuovo.");
+    if (!file) return;
+    if (qui==="/") return paginaIniziale.prendi(lista,{passati:true});
     if (qui==="/modifica" || qui==="/moduli") return carica(file);
-    if (qui==="/leggi") return leggiPDF.apri(file,{passato:true});
-    if (qui==="/pagine") return carica([file]);
-    if (qui==="/pulisci" || qui==="/sblocca") return analizza(file);
-    if (qui==="/" && pronto) return carica(file);
-    if (qui==="/comprimi" || qui==="/immagini")
+    if (qui==="/leggi") return leggiPDF.apri(file,{passato:!originale});
+    if (qui==="/pagine") return carica(lista);
+    if (qui==="/pulisci" || qui==="/sblocca") return lista.forEach(analizza);
+    if (qui==="/anonimizza" && (pronto || arrivo.has("fai"))) return carica(file);
+    if (qui==="/immagini") document.querySelectorAll(".direzione button")[file.type.startsWith("image/")?0:1].click();
+    if (qui==="/immagini" && file.type.startsWith("image/")) return caricaFoto(lista);
+    if (lista.length===1 && (qui==="/comprimi" || qui==="/immagini"))
       window.passaggioPDF.risultato(file,file.name);
     // Compressione e conversione scaricano subito un file. Lascia scegliere le impostazioni.
-    const box=elemento("div","Copia temporanea · "+file.name);
+    const box=elemento("div"), testo=elemento("p");
     box.id="riceviPDF";
-    const usa=elemento("button",qui==="/"?"Analizza quando il modello è pronto":qui==="/comprimi"?"Comprimi questo PDF":"Converti questo PDF in immagini");
-    box.append(usa);
-    const zona=id(qui==="/immagini"?"zona-pdf":"zona");
-    zona.before(box);
-    box.scrollIntoView({block:"center"});
+    testo.append(elemento("b",lista.length>1 ? lista.length+" file pronti" : file.name),
+      elemento("small",qui==="/comprimi" ? "Scegli la qualità, poi premi." : qui==="/immagini" ? "Scegli qualità e formato, poi premi." : "Pronto da analizzare."));
+    const usa=elemento("button",qui==="/anonimizza"?"Analizza":qui==="/comprimi"?(lista.length>1?"Comprimi tutti":"Comprimi"):"Converti in immagini");
+    box.append(testo,usa);
+    document.querySelector("main").append(box);
     usa.onclick=async()=>{
-      if (qui==="/" && !pronto) {usa.textContent="Modello non ancora pronto. Riprova tra poco.";return;}
       usa.disabled=true;
       try {
-        if (qui==="/") {await carica(file);box.remove();}
-        else if (qui==="/comprimi") await comprimi(file);
-        else await convertiElencoPDF([file]);
+        if (qui==="/anonimizza") {box.remove();await carica(file);}
+        else if (qui==="/comprimi") await scelti(lista);
+        else await convertiElencoPDF(lista);
       } finally {usa.disabled=false;}
     };
   }
-  if (location.hash.startsWith("#continua-pdf=")) ricevi(location.hash.slice(14));
+  if (arrivo.has("continua-pdf")) ricevi(arrivo.get("continua-pdf").split(","),arrivo.has("originale"));
 })();

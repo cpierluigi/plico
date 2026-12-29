@@ -3,6 +3,7 @@
 Programma per Windows, in italiano, che lavora **tutto sul tuo computer** (nessun documento va su internet;
 fa eccezione l'assistente di Leggi, solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa):
 
+- 🏠 **Pagina iniziale**: trascini un file e scegli che cosa farne, ritrovi i recenti, oppure scrivi «timbro», «password», «word»… e arrivi dritto alla funzione.
 - 🕵️ **Anonimizza** PDF (anche scansionati), Word e testi: trova nomi, indirizzi, email, telefoni, codici fiscali,
   IBAN… con un modello di intelligenza artificiale open source ([OpenAI Privacy Filter](https://github.com/openai/privacy-filter))
   e un filtro a regole; tu controlli l'elenco e scegli pseudonimi, segnaposto o riquadri neri.

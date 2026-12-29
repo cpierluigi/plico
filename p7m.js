@@ -1,5 +1,5 @@
 // File .p7m (firmati): ogni strumento riceve il documento che sta dentro la busta (lato server: busta.py).
-// Leggi li apre da se', perche' mostra anche le firme; negli altri strumenti si cambia il file prima che la pagina lo veda.
+// Leggi e la pagina iniziale li tengono interi, perche' si vedono anche le firme; negli altri strumenti si cambia il file prima che la pagina lo veda.
 (() => {
   "use strict";
   const da = new WeakMap();                                       // documento tirato fuori -> { id, nome, originale, pdf }
@@ -29,7 +29,7 @@
   addEventListener("DOMContentLoaded", () => {
     for (const i of document.querySelectorAll('input[type=file][accept*=".pdf"]')) i.accept += ",.p7m";
   });
-  if (location.pathname === "/leggi") return;
+  if (["/", "/leggi"].includes(location.pathname)) return;
   addEventListener("change", async v => {
     const i = v.target;
     if (i.type !== "file" || ![...i.files].some(e)) return;

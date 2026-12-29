@@ -246,10 +246,19 @@ Se qualcosa non va: nella cartella «strumenti», AVVIA_CON_FINESTRA.bat mostra 
 (che finiscono comunque anche in %LOCALAPPDATA%\\Anonimizzatore_personale\\registro.txt;
 con il Python del Microsoft Store tutto questo sta invece in Plico_dati, nella cartella utente).
 
+PAGINA INIZIALE. Si apre con Plico, e ci torni con la casetta in alto:
+   - «Che cosa vuoi fare?»: scrivi una parola («timbro», «password», «word», «unire»…) e premi Invio:
+     Plico ti porta fino al comando. Ctrl+K mette il cursore li';
+   - trascina uno o piu' file (PDF, .p7m, Word, testi, foto) e scegli che cosa farne: il file viene con te.
+     Lo portano con se' anche le voci del menu in alto e quelle dell'elenco «Tutte le funzioni»;
+   - a destra trovi gli ultimi PDF aperti da qui o in Leggi, e i lavori lasciati a meta'.
+MENU IN ALTO: Leggi, Modifica, Pagine e Moduli si aprono subito; in «Strumenti» ci sono Anonimizza,
+Dati nascosti, Comprimi, Sblocca e Immagini.
+
 STRUMENTI, tutto su questo PC: nessun file va su internet. Fa eccezione l'assistente di Leggi,
 solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
 
-1) 🕵️ ANONIMIZZA (pagina principale)
+1) 🕵️ ANONIMIZZA (http://127.0.0.1:8771/anonimizza)
    - trascina un PDF (anche scansionato), un Word .docx o un .txt, oppure incolla un testo;
    - controlla l'elenco dei dati trovati: togli la spunta agli errori, aggiungi cio' che manca;
      con ⭐ e 🚫 li metti nelle liste «copri sempre» / «non coprire mai» (file liste_personali.json);

@@ -1,7 +1,8 @@
 """Plico - Editor PDF (versione del prof, fuori dal corso).
 
 Tutto su questo PC, senza mandare nulla su internet:
-  /               -> anonimizzare documenti (PDF anche scansionati, Word, testo) o un testo incollato
+  /               -> pagina iniziale: un file da trascinare, i recenti, la ricerca fra tutte le funzioni (funzioni.js)
+  /anonimizza     -> anonimizzare documenti (PDF anche scansionati, Word, testo) o un testo incollato
   /comprimi       -> comprimere i PDF con la minor perdita di qualita'
   /pagine         -> unire, dividere, riordinare, ruotare, togliere pagine di PDF e foto
   /sblocca        -> copia di un PDF senza password e senza blocchi
@@ -57,6 +58,12 @@ import salva_pdf  # noqa: E402
 stato = {"versioni": []}
 
 NUMERO = (f' <small title="Versione {VERSIONE}" style="font-size:.62em;font-weight:500;opacity:.75;white-space:nowrap">v{VERSIONE}</small></h1>').encode()
+
+
+def _testata(percorso):
+    """Quello che segue il titolo, uguale in tutte le pagine: il numero (versione.py) e il menu, con la voce della pagina aperta segnata."""
+    percorso = "/pagine" if percorso == "/unisci" else percorso
+    return NUMERO + (QUI / "testata.html").read_bytes().replace(f'<a href="{percorso}"'.encode(), f'<a href="{percorso}" aria-current="page"'.encode(), 1)
 
 
 class Gestore(BaseHTTPRequestHandler):
@@ -124,12 +131,12 @@ class Gestore(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
-        pagine = {"/": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
+        pagine = {"/": "inizio.html", "/anonimizza": "anonimizza.html", "/comprimi": "comprimi.html", "/aggiornamenti": "aggiornamenti.html",
                   "/pagine": "unisci.html", "/unisci": "unisci.html", "/pulisci": "pulisci.html", "/sblocca": "sblocca.html", "/immagini": "immagini.html",
                   "/modifica": "modifica.html", "/leggi": "leggi.html", "/moduli": "moduli.html"}
         if url.path in ("/favicon.ico", "/logo.png"):
             return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/qr.js", "/timbri.js", "/compila.js", "/formule.js", "/controlla.js", "/trasforma.js", "/appunti.js", "/tasto_destro.js", "/menu_modifica.js", "/menu.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/qr.js", "/timbri.js", "/compila.js", "/formule.js", "/controlla.js", "/trasforma.js", "/appunti.js", "/tasto_destro.js", "/menu_modifica.js", "/menu.js", "/testata.js", "/funzioni.js", "/recenti.js", "/inizio.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/testata.css", "/inizio.css", "/leggi.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -139,8 +146,7 @@ class Gestore(BaseHTTPRequestHandler):
             return self._leggi_pagina(url)
         if url.path in pagine:
             try:
-                # il numero accanto al titolo, uguale in tutte le pagine (versione.py)
-                self._invia(200, (QUI / pagine[url.path]).read_bytes().replace(b"</h1>", NUMERO, 1), "text/html; charset=utf-8")
+                self._invia(200, (QUI / pagine[url.path]).read_bytes().replace(b"</h1>", _testata(url.path), 1), "text/html; charset=utf-8")
             except OSError:
                 self._invia(500, f"<meta charset='utf-8'><p>Manca il file {pagine[url.path]}: il programma è incompleto. "
                                  "Rilancia SCARICA_E_INSTALLA.bat: liste e modello restano.</p>", "text/html; charset=utf-8")

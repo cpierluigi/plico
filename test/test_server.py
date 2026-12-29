@@ -80,11 +80,11 @@ class Server(unittest.TestCase):
         self.assertEqual((c, h["X-Nome-File"], corpo), (200, "Perch%C3%A9.pdf", b"%PDF-1"))
         for x in (codice, "", None, 3, ["a"]):
             self.assertEqual(self.p.chiedi("/passaggio/ritira", {"codice": x}, **NOSTRA)[0], 404, x)
-        primo, *altri = [json.loads(self.p.chiedi("/passaggio", b"%PDF-1", X_Nome="a.pdf", **NOSTRA)[2])["codice"] for _ in range(5)]
-        self.assertEqual([self.p.chiedi("/passaggio/ritira", {"codice": x}, **NOSTRA)[0] for x in (primo, *altri)], [404, 200, 200, 200, 200])
+        primo, *altri = [json.loads(self.p.chiedi("/passaggio", b"%PDF-1", X_Nome="a.pdf", **NOSTRA)[2])["codice"] for _ in range(41)]
+        self.assertEqual([self.p.chiedi("/passaggio/ritira", {"codice": x}, **NOSTRA)[0] for x in (primo, *altri)], [404] + [200] * 40)
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/qr.js", "/timbri.js", "/compila.js", "/formule.js", "/controlla.js", "/trasforma.js", "/menu.js", "/collega.js", "/avviso.js", "/interfaccia.css"):
+        for x in ("/", "/anonimizza", "/inizio.js", "/funzioni.js", "/recenti.js", "/testata.js", "/testata.css", "/inizio.css", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/qr.js", "/timbri.js", "/compila.js", "/formule.js", "/controlla.js", "/trasforma.js", "/menu.js", "/collega.js", "/avviso.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)

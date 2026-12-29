@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plico - Editor PDF</title>
+<link rel="stylesheet" href="/interfaccia.css">
+<link rel="stylesheet" href="/testata.css">
+<link rel="stylesheet" href="/inizio.css">
+<script src="/p7m.js"></script>
+</head>
+<body>
+<header>
+  <h1>Pagina iniziale</h1>
+</header>
+<main>
+  <search>
+    <h2><label for="cerca">Che cosa vuoi fare?</label></h2>
+    <div class="casella">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.5a6.5 6.5 0 1 0 .01 0M16 16l5 5"/></svg>
+      <input id="cerca" type="text" role="combobox" aria-expanded="false" aria-controls="risposte" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Scrivi per esempio timbro, password, word, unire…">
+      <kbd aria-hidden="true">Ctrl K</kbd>
+      <ul id="risposte" role="listbox" aria-label="Funzioni trovate" hidden></ul>
+    </div>
+  </search>
+  <div class="alto">
+    <section id="porta" aria-label="Apri un file">
+      <button type="button" id="apri">
+        <svg class="fogli" viewBox="0 0 150 112" aria-hidden="true">
+          <rect class="terzo" x="42" y="16" width="62" height="80" rx="7"/><rect class="secondo" x="46" y="14" width="62" height="80" rx="7"/>
+          <g class="primo"><path d="M51 12h37l19 19v55a7 7 0 0 1-7 7H51a7 7 0 0 1-7-7V19a7 7 0 0 1 7-7z"/><path class="piega" d="M88 12v12a7 7 0 0 0 7 7h12z"/><path class="tratti" d="M56 44h28M56 55h38M56 66h22"/></g>
+          <g class="bollo"><circle cx="106" cy="84" r="17"/><path d="M106 76v16M99 85l7 7 7-7"/></g>
+        </svg>
+        <strong>Trascina qui un PDF</strong>
+        <span>Anche più file insieme, foto o documenti Word: poi scegli che cosa farne.</span>
+        <span class="scegli"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v3M3 19l3-8h16l-3 8z"/></svg>Scegli file</span>
+      </button>
+      <div id="scelto" hidden>
+        <div class="file"><i aria-hidden="true"></i><p><b></b><small></small></p><button type="button" id="cambia">Cambia</button><button type="button" id="togli" aria-label="Lascia stare questo file" title="Lascia stare questo file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        <h3 tabindex="-1">Che cosa ne facciamo?</h3>
+        <div class="azioni"></div>
+        <p class="altro">Ti serve altro? Cercalo in alto o scegli una funzione qui sotto: il file viene con te.</p>
+      </div>
+      <p id="messaggio" role="status"></p>
+      <input type="file" id="file" multiple hidden accept=".pdf,.p7m,.docx,.txt,.jpg,.jpeg,.png">
+    </section>
+    <section id="ultimi" aria-labelledby="titoloUltimi"><h3 id="titoloUltimi">Aperti di recente</h3><ul></ul><a href="/leggi" hidden>Tutti i recenti</a><div id="idee" hidden><h3>Per cominciare</h3><ul></ul></div></section>
+  </div>
+  <section id="funzioni" aria-labelledby="titoloFunzioni"><h2 id="titoloFunzioni">Tutte le funzioni</h2><div class="gruppi"></div></section>
+  <p class="locale"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>I tuoi file restano su questo computer.</p>
+</main>
+<script src="/recenti.js"></script>
+<script src="/funzioni.js"></script>
+<script src="/inizio.js"></script>
+<script src="/schermo.js"></script>
+<script src="/interfaccia.js"></script>
+<script src="/menu.js"></script>
+<script src="/collega.js"></script>
+<script src="/avviso.js"></script>
+<script src="/passaggio.js"></script>
+</body>
+</html>
