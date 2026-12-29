@@ -84,7 +84,7 @@ class Server(unittest.TestCase):
         self.assertEqual([self.p.chiedi("/passaggio/ritira", {"codice": x}, **NOSTRA)[0] for x in (primo, *altri)], [404, 200, 200, 200, 200])
 
     def test_pagine(self):
-        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/qr.js", "/timbri.js", "/compila.js", "/trasforma.js", "/menu.js", "/collega.js", "/avviso.js", "/interfaccia.css"):
+        for x in ("/", "/comprimi", "/pagine", "/pulisci", "/sblocca", "/immagini", "/moduli", "/modifica", "/leggi", "/leggi.js", "/assistente.js", "/leggi.css", "/aggiornamenti", "/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/firma.js", "/qr.js", "/timbri.js", "/compila.js", "/formule.js", "/controlla.js", "/trasforma.js", "/menu.js", "/collega.js", "/avviso.js", "/interfaccia.css"):
             codice, _, corpo = self.p.chiedi(x)
             self.assertEqual(codice, 200, x)
             self.assertGreater(len(corpo), 1000, x)

@@ -126,7 +126,7 @@ addEventListener("pagehide", ricorda);
 
 // ------------------------------------------------------------ aprire e chiudere
 async function apri(file, { maniglia, da, passato } = {}) {
-  if (window.compilaPDF && !compilaPDF.lascia()) return;
+  if (window.compilaPDF && !compilaPDF.lascia() || window.controllaPDF && !controllaPDF.lascia()) return;
   const mio = ++apertura;
   dillo("⏳ Apro il PDF…", "avviso"); if (doc) avvisa("Apro il PDF…");
   try {
@@ -659,7 +659,7 @@ $("scorri").addEventListener("contextmenu", e => {
     ["zoom", "Ingrandimento", [["piu", "Ingrandisci", () => taglia(1), "Ctrl++"], ["meno", "Rimpicciolisci", () => taglia(-1), "Ctrl+−"], null, ["spazi", "Larghezza", () => ingrandisci("largo"), "Ctrl+0"], ["pagina", "Pagina intera", () => ingrandisci("intera")]]],
     ["occhio", "Vista", [...["una", "due", "libro"].map(v => voce("disposizione", v)), null, ...["bianca", "seppia", "scura"].map(v => voce("carta", v).with(1, "Carta " + v))]],
     ["gira", "Ruota le pagine", premi("gira")], ["righe", "Lettura comoda", premi("comoda")], ["scansione", "Leggi le scansioni", premi("riconosci")], null,
-    ["matita", "Modifica questo PDF", premi("vaiModifica")], ["info", "Informazioni sul PDF", premi("informazioni")]]);
+    ["matita", "Modifica questo PDF", premi("vaiModifica")], ["spunta", "Controlla il PDF", () => controllaPDF.apri()], ["info", "Informazioni sul PDF", premi("informazioni")]]);
 });
 
 // ------------------------------------------------------------ tastiera

@@ -173,6 +173,7 @@ document.getElementById("spegni").onclick = async () => {
         <button type="button" id="gira"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>Ruota le pagine</button>
         <button type="button" id="comoda"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h9"/></svg>Lettura comoda</button>
         <button type="button" id="riconosci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M8 12h8M8 15h5"/></svg>Leggi le scansioni</button>
+        <button type="button" id="apriControlla"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 2.5h6v3.5H9zM8.5 13.5l2.5 2.5 4.5-5"/></svg>Controlla il PDF</button>
         <button type="button" id="informazioni"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 11v6M12 7.5v.1"/></svg>Informazioni sul PDF</button></div></details>
       <button type="button" id="stampa" title="Stampa (Ctrl e P)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z"/></svg><span>Stampa</span></button>
       <button type="button" id="vaiModifica" title="Continua in Modifica"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19zM13.5 6.5l4 4"/></svg><span>Modifica</span></button>
@@ -187,11 +188,17 @@ document.getElementById("spegni").onclick = async () => {
       <div id="miniature" data-p="miniature"></div><div data-p="indice" hidden></div><div data-p="segnalibri" hidden></div><div data-p="trovati" hidden></div>
     </aside>
     <div id="scorri" tabindex="0" aria-label="Pagine del PDF"><div id="fogli"></div></div>
-    <aside id="compila" hidden aria-label="Compila il modulo">
+    <aside id="compila" class="lato" hidden aria-label="Compila il modulo">
       <div class="testaAssistente"><b>Compila il modulo</b><button type="button" id="chiudiCompila" title="Chiudi (Esc)" aria-label="Chiudi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
       <div class="quanto"><div id="avanzamento" aria-hidden="true"><i></i></div><small id="quantiCompila"></small></div>
       <div id="corpoCompila"></div>
       <div class="piedeCompila"><button type="button" id="cp_prima">Indietro</button><button type="button" id="cp_fine">Controlla e salva</button><button type="button" id="cp_dopo" class="primario">Avanti</button></div>
+    </aside>
+    <aside id="controlla" class="lato" hidden aria-label="Controlla il PDF">
+      <div class="testaAssistente"><b>Controlla il PDF</b><button type="button" id="chiudiControlla" title="Chiudi (Esc)" aria-label="Chiudi"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
+      <div class="scelteControlla" role="tablist" aria-label="Che cosa controllare"><button type="button" role="tab" id="ct_accessibilita" data-quale="accessibilita" aria-controls="corpoControlla" aria-selected="true">Accessibilità</button><button type="button" role="tab" id="ct_tipografia" data-quale="tipografia" aria-controls="corpoControlla" aria-selected="false" tabindex="-1">Tipografia</button></div>
+      <div id="corpoControlla" role="tabpanel" tabindex="0" aria-labelledby="ct_accessibilita"></div>
+      <div id="piedeControlla" hidden><button type="button" class="primario" id="ct_salva">Salva una copia corretta</button><p class="nota" id="ct_nota" role="status"></p></div>
     </aside>
     <aside id="assistente" hidden aria-label="Assistente">
       <div class="testaAssistente"><b>Assistente</b><button type="button" id="ricomincia" hidden title="Cancella questa conversazione">Ricomincia</button><button type="button" id="ruotaAssistente" title="Servizio, chiave e modello" aria-label="Servizio, chiave e modello"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 .01 0M9 15a2 2 0 1 0 .01 0"/></svg></button><button type="button" id="chiudiAssistente" title="Chiudi" aria-label="Chiudi l’assistente"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div>
@@ -223,6 +230,7 @@ document.getElementById("spegni").onclick = async () => {
 <script src="/leggi.js"></script>
 <script src="/assistente.js"></script>
 <script src="/compila.js"></script>
+<script src="/controlla.js"></script>
 <script src="/schermo.js"></script>
 <script src="/interfaccia.js"></script>
 <script src="/menu.js"></script>

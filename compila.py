@@ -7,10 +7,12 @@ import json
 import re
 from decimal import Decimal, ROUND_HALF_UP
 
+import formule
+
 SOLA_LETTURA, OBBLIGATORIO = 1, 2
 RIGHE, SEGRETO, CASELLE, FISSA, RADIO, PULSANTE, TENDINA, LIBERO, PIU, INSIEME = (1 << n for n in (12, 13, 24, 14, 15, 16, 17, 18, 21, 25))
 SPENTO, LUNGO = "Off", 20000
-NOTI = re.compile(r"(\s*(AF\w+_(Format|Keystroke)\w*\([^;]*\)|AFSimple_Calculate\([^;]*\));?\s*)*", re.S)
+NOTI = re.compile(r"(\s*(AF\w+_(Format|Keystroke|Validate)\w*\([^;]*\)|AFSimple_Calculate\([^;]*\));?\s*)*", re.S)
 
 
 # ------------------------------------------------------------ gli oggetti del PDF
@@ -156,6 +158,13 @@ def _come(js):
 def _calcolo(js):
     """[operazione, nomi, pesi, i vuoti valgono zero] di un campo che si calcola da solo; None se non e' un calcolo noto."""
     m = re.match(r"/\*AnonCalcolo:(\w+)\*/\(function\(\)\{var N=(\[.*?\]),P=(\[.*?\]),v=", js, re.S)
+    if m and m[1] == "FRM":
+        f = re.search(r'pieni=0,G=(\[.*?\]),F=("(?:[^"\\]|\\.)*"),T=', js)
+        try:
+            posti = json.loads(f[1])
+            return [m[1], json.loads(m[2]), json.loads(m[3]), posti, formule.leggi(json.loads(f[2]), max(posti) + 1)]
+        except (TypeError, ValueError):
+            return None
     if m:
         return [m[1], json.loads(m[2]), json.loads(m[3]), m[1] == "DIF"]
     m = re.fullmatch(r"""\s*AFSimple_Calculate\(\s*["'](SUM|AVG|PRD|MIN|MAX)["']\s*,\s*(?:new\s+Array\s*\(|\[)(.*?)[)\]]\s*\)\s*;?\s*""", js, re.S)
@@ -206,7 +215,7 @@ def leggi(doc):
                     "etichetta": _etichetta(o, p, r, parole), "obbligatorio": bool(flag & OBBLIGATORIO), "posti": []}
                 v = _ereditata(o, "V")
                 if tipo == "Tx":
-                    c.update(_come(js), valore=_testo(v).replace("\r\n", "\n").replace("\r", "\n"), massimo=m.pdf_to_int(_ereditata(o, "MaxLen")), segreto=bool(flag & SEGRETO))
+                    c.update(_come(js), **_limiti(js["V"]), valore=_testo(v).replace("\r\n", "\n").replace("\r", "\n"), massimo=m.pdf_to_int(_ereditata(o, "MaxLen")), segreto=bool(flag & SEGRETO))
                 elif tipo == "Ch":
                     voci = [[_testo(x) for x in _lista(k)[:2]] if m.pdf_is_array(k) else [_testo(k)] * 2 for k in _lista(_ereditata(o, "Opt"))]
                     c.update(voci=voci, libero=bool(flag & TENDINA and flag & LIBERO), piu=bool(flag & PIU and not flag & TENDINA),
@@ -276,7 +285,27 @@ def _scritto(x, come):
     return simbolo + t if davanti else t + simbolo
 
 
+def _limiti(js):
+    """{"limiti": [minimo, massimo]} se il campo accetta solo certi numeri; None da una parte: nessun limite."""
+    m = re.match(r"/\*AnonLimiti:([-\d.]*):([-\d.]*)\*/", js)
+    v = m.groups() if m else ()
+    m = re.fullmatch(r"""\s*AFRange_Validate\(\s*(true|false)\s*,\s*["']?([-\d.]*)["']?\s*,\s*(true|false)\s*,\s*["']?([-\d.]*)["']?\s*\)\s*;?\s*""", js)
+    if m:
+        v = m[1] == "true" and m[2], m[3] == "true" and m[4]
+    v = [float(x) if re.fullmatch(r"-?(\d+\.?\d*|\.\d+)", x or "") else None for x in v]
+    return {"limiti": v} if any(x is not None for x in v) else {}
+
+
 def _conto(calcolo, valori):
+    if calcolo[0] == "FRM":
+        _, nomi, pesi, posti, formula = calcolo
+        v, pieni = [Decimal(0)] * (max(posti) + 1), 0
+        for nome, peso, i in zip(nomi, pesi, posti):
+            x = _numero(valori.get(nome))
+            if x is not None:
+                v[i] += x * Decimal(str(peso))
+                pieni += 1
+        return formule.calcola(formula, v) if pieni else None
     op, nomi, pesi, zero = calcolo
     v, pieni = [], 0
     for nome, peso in zip(nomi, pesi):
@@ -378,6 +407,8 @@ def _scrivi(w, o, c, v):
     if come and v.strip():
         x = _numero(v)
     m.pdf_dict_dels(campo, "RV")
+    if m.pdf_to_num(campo) != w.xref:            # un valore rimasto sul riquadro coprirebbe quello del campo
+        m.pdf_dict_dels(o, "V")
     m.pdf_set_text_field_value(w.annotazione, _scritto(x, come) if x is not None else v)
     if x is None or "event.value=String(event.value)" in js["F"]:       # i moduli di Plico rileggono i numeri come si vedono
         return []

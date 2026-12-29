@@ -10,6 +10,7 @@ from importlib.util import find_spec
 
 import busta
 import compila
+import controlla
 import firme
 import originali
 from modifica import _blocco_pdf, _pagina, _semplice, _serializza_pdf, _trova
@@ -82,6 +83,24 @@ def compilato(id_, blocca=False):
     info = _info(id_)
     with salva_pdf.apri(info["pdf"], info["nome"]) as doc:
         compila.finale(doc, modulo(id_), info.get("risposte") or {}, blocca)
+        return salva_pdf.salva(doc)
+
+
+def controlli(id_, cosa):
+    """Accessibilita' o tipografia (vedi controlla.py), sul documento com'e' ora. Non tiene fermo il lettore per tutto il tempo."""
+    doc = _doc(id_)
+    return controlla.tipografia(doc) if cosa == "tipografia" else controlla.accessibilita(doc, _info(id_)["doc"].permissions)
+
+
+@_serializza_pdf
+def corretto(id_, richiesta):
+    """La copia con titolo, lingua e descrizioni; se c'e' un modulo compilato, con le risposte."""
+    import salva_pdf
+    info = _info(id_)
+    with salva_pdf.apri(info["pdf"], info["nome"]) as doc:
+        controlla.correggi(doc, richiesta)
+        if info.get("risposte"):
+            compila.finale(doc, modulo(id_), info["risposte"], False)
         return salva_pdf.salva(doc)
 
 

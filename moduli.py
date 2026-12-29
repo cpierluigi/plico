@@ -34,6 +34,8 @@ import re
 import time
 import uuid
 
+import formule
+
 file_caricati = {}       # id -> {"nome", "pdf", "caricato"}
 DURATA = 3600
 MAX_PAGINE = 60
@@ -165,7 +167,7 @@ def _campi_esistenti(doc):
                     "tipo": "riquadro" if w.field_flags & FF_MULTILINE else "caselle" if w.field_flags & FF_CASELLE else "testo",
                     "font": fam or "orig:" + risorsa, "grassetto": stile in (1, 3), "corsivo": stile in (2, 3),
                     "dim": dim, "colore": colore, "allinea": int(q) if t == "int" else 0,
-                    **dict(zip(("formato", "decimali"), _formato_letto(doc, w.xref))), "calcolo": _calcolo_letto(doc, w.xref),
+                    **dict(zip(("formato", "decimali"), _formato_letto(doc, w.xref))), "calcolo": _calcolo_letto(doc, w.xref), **_limiti_letti(doc, w.xref),
                     "maxlen": w.text_maxlen or 0, "valore": w.field_value or ""})
                 if base["tipo"] == "riquadro":
                     tipo, passo = doc.xref_get_key(_campo_pdf(doc,w.xref),"AnonPasso")
@@ -1201,7 +1203,7 @@ FF_SOLO_LETTURA = 1
 NUMERICI = ("numero", "euro", "percento")
 CODA_NUMERO = {"numero": "", "euro": " \\u20ac", "percento": "%"}
 LEGABILI = ("testo", "caselle", "spunta", "menu", "lista")
-OPERAZIONI = {"somma": "SUM", "media": "AVG", "prodotto": "PRD", "differenza": "DIF", "minimo": "MIN", "massimo": "MAX"}
+OPERAZIONI = {"somma": "SUM", "media": "AVG", "prodotto": "PRD", "differenza": "DIF", "minimo": "MIN", "massimo": "MAX", "formula": "FRM"}
 
 
 def _decimali(c):
@@ -1280,6 +1282,9 @@ def _controlla_iniziale(c):
     v = str(c.get("valore") or "").strip()
     if c["tipo"] == "testo" and v:
         _valore_formattato(c)
+        a, b = _limiti(c)
+        if a is not None and _numero(v) < a or b is not None and _numero(v) > b:
+            raise ValueError(f"In «{c['nome']}» il testo iniziale è fuori dai limiti che hai messo.")
         if c.get("formato") == "cap" and not re.fullmatch(r"\d{5}", v):
             raise ValueError(f"In «{c['nome']}» il CAP iniziale deve avere 5 cifre.")
 
@@ -1297,10 +1302,25 @@ def _js_calcolo(op, nomi, pesi):
         "r/=v.length;" if op == "AVG" else "")
 
 
+def _js_formula(formula, nomi, pesi, posti):
+    """posti: a quale campo della formula appartiene ogni nome (un riquadro puo' averne piu' d'uno, e si sommano). I vuoti valgono zero."""
+    quanti = max(posti) + 1
+    return ("/*AnonCalcolo:FRM*/(function(){var N=%s,P=%s,v=[],pieni=0,G=%s,F=%s,T=%s;"
+            "for(var i=0;i<N.length;i++){var f=this.getField(N[i]);var s=f?String(f.valueAsString).replace(/[\\s\\u20ac%%]/g,''):'';"
+            "if(s.indexOf(',')>=0||/^-?\\d{1,3}(\\.\\d{3})+$/.test(s)){s=s.replace(/\\./g,'').replace(',','.');}"
+            "if(/^[-+]?(\\d+\\.?\\d*|\\.\\d+)$/.test(s)){T[G[i]]+=parseFloat(s)*P[i];pieni++;}}"
+            "var r=pieni?%s:NaN;event.value=isFinite(r)?String(Math.round(r*1e8)/1e8).replace('.',','):'';}).call(this);") % (
+        json.dumps(nomi), json.dumps(pesi), json.dumps(posti), json.dumps(formula), json.dumps([0] * quanti), formule.js(formule.leggi(formula, quanti)))
+
+
 def _calcolo_letto(doc, xref):
-    m = re.match(r"/\*AnonCalcolo:(\w+)\*/\(function\(\)\{var N=(\[.*?\]),P=\[", _script(doc, xref, "C"), re.S)
+    js = _script(doc, xref, "C")
+    m = re.match(r"/\*AnonCalcolo:(\w+)\*/\(function\(\)\{var N=(\[.*?\]),P=\[", js, re.S)
     op = next((k for k, v in OPERAZIONI.items() if m and v == m[1]), None)
-    return {"op": op, "nomi": json.loads(m[2])} if op else None
+    f = re.search(r'\],F=("(?:[^"\\]|\\.)*"),T=', js) if op == "formula" else None
+    if not op or op == "formula" and not f:
+        return None
+    return {"op": op, "nomi": json.loads(m[2]), **({"formula": json.loads(f[1])} if f else {})}
 
 
 def _collega_calcoli_letti(doc, campi):
@@ -1314,7 +1334,8 @@ def _collega_calcoli_letti(doc, campi):
             chi.setdefault(nome_di.get(x), c["xref"])
     for c in campi:
         if c.get("calcolo"):
-            c["calcolo"] = {"op": c["calcolo"]["op"], "fonti": list(dict.fromkeys(chi[n] for n in c["calcolo"]["nomi"] if n in chi))}
+            nomi = c["calcolo"].pop("nomi")
+            c["calcolo"]["fonti"] = list(dict.fromkeys(chi[n] for n in nomi if n in chi))
     return campi
 
 
@@ -1342,9 +1363,18 @@ def _ordine_calcoli(campi):
         if c["tipo"] != "testo" or k.get("op") not in OPERAZIONI:
             c["calcolo"] = None
             continue
-        c["calcolo"] = {"op": k["op"], "fonti": [f for f in k.get("fonti") or [] if f in per_uid and f != c["uid"]]}
+        fonti = list(dict.fromkeys(k.get("fonti") or []))
+        c["calcolo"] = {"op": k["op"], "fonti": [f for f in fonti if f in per_uid and f != c["uid"]]}
         if not c["calcolo"]["fonti"]:
             raise ValueError(f"«{c['nome']}» è un campo calcolato: scegli quali campi usare, oppure togli il calcolo.")
+        if k["op"] == "formula":
+            c["calcolo"]["formula"] = str(k.get("formula") or "").strip()
+            try:
+                if len(fonti) != len(c["calcolo"]["fonti"]):
+                    raise ValueError("usa un campo che non c’è più")
+                formule.leggi(c["calcolo"]["formula"], len(fonti))
+            except ValueError as e:
+                raise ValueError(f"La formula di «{c['nome']}» {e}.") from None
     for c in campi:
         if c.get("calcolo"):
             visita(c)
@@ -1352,15 +1382,19 @@ def _ordine_calcoli(campi):
 
 
 def _peso(c, op):
-    return .01 if op == "prodotto" and c["tipo"] == "testo" and c.get("formato") == "percento" else 1
+    return .01 if op in ("prodotto", "formula") and c["tipo"] == "testo" and c.get("formato") == "percento" else 1
 
 
 def _calcola_iniziali(calcolati, per_uid):
     """Il risultato con i valori iniziali: il lettore ricalcola solo quando si scrive."""
     from decimal import Decimal
     for c in calcolati:
-        op, v, pieni = c["calcolo"]["op"], [], 0
-        for f in c["calcolo"]["fonti"]:
+        op, v, pieni, t = c["calcolo"]["op"], [], 0, None
+        for f in c["calcolo"]["fonti"] if op == "formula" else ():
+            numeri = [x for x in map(_numero, str(per_uid[f].get("valore") or "").split("\n")) if x is not None]
+            pieni += len(numeri)
+            v.append(sum(numeri, Decimal(0)) * Decimal(str(_peso(per_uid[f], op))))
+        for f in c["calcolo"]["fonti"] if op != "formula" else ():
             s = per_uid[f]
             for riga in str(s.get("valore") or "").split("\n"):
                 x = _numero(riga)
@@ -1370,12 +1404,15 @@ def _calcola_iniziali(calcolati, per_uid):
                 elif op == "differenza":
                     v.append(Decimal(0))
         r = ""
-        if pieni:
+        if op == "formula":
+            t = formule.calcola(formule.leggi(c["calcolo"]["formula"], len(v)), v) if pieni else None
+        elif pieni:
             t = v[0]
             for x in v[1:]:
                 t = {"somma": t + x, "media": t + x, "prodotto": t * x, "differenza": t - x, "minimo": min(t, x), "massimo": max(t, x)}[op]
             if op == "media":
                 t /= len(v)
+        if t is not None:
             r = f"{round(t, 8):f}"
             r = (r.rstrip("0").rstrip(".") if "." in r else r).replace(".", ",")
         if r != str(c.get("valore") or ""):
@@ -1406,15 +1443,18 @@ def _scrivi_calcoli(doc, calcolati, per_uid):
     ordine = []
     for c in calcolati:
         op = c["calcolo"]["op"]
-        nomi, pesi = [], []
-        for f in c["calcolo"]["fonti"]:
+        nomi, pesi, posti = [], [], []
+        for i, f in enumerate(c["calcolo"]["fonti"]):
             s = per_uid[f]
             for x in s.get("_riquadri") or s.get("membri") or [s.get("xref")]:
                 if nome_di.get(x) and nome_di[x] not in nomi:
                     nomi.append(nome_di[x])
                     pesi.append(_peso(s, op))
+                    posti.append(i)
         campo = _campo_pdf(doc, (c.get("_riquadri") or [c["xref"]])[0])
-        js = _js_calcolo(OPERAZIONI[op], nomi, pesi)
+        if op == "formula" and set(posti) != set(range(len(c["calcolo"]["fonti"]))):
+            raise ValueError(f"La formula di «{c['nome']}» usa due volte lo stesso campo: scegline uno solo.")
+        js = _js_formula(c["calcolo"]["formula"], nomi, pesi, posti) if op == "formula" else _js_calcolo(OPERAZIONI[op], nomi, pesi)
         if _script(doc, campo, "C") != js:
             if doc.xref_get_key(campo, "AA")[0] != "dict":
                 doc.xref_set_key(campo, "AA", "<<>>")
@@ -1432,10 +1472,47 @@ def _togli_calcolo(doc, xref):
             doc.xref_set_key(x, "AA/C", "null")
 
 
+def _limiti(c):
+    """(minimo, massimo) di un campo numerico da scrivere: Decimal o None."""
+    if c["tipo"] != "testo" or c.get("formato") not in NUMERICI or c.get("calcolo"):
+        return None, None
+    v = _numero(c.get("minimo")), _numero(c.get("massimo"))
+    if None not in v and v[0] > v[1]:
+        raise ValueError(f"In «{c['nome']}» il numero più piccolo ammesso è maggiore del più grande.")
+    return v
+
+
+def _limiti_letti(doc, xref):
+    m = re.match(r"/\*AnonLimiti:([-\d.]*):([-\d.]*)\*/", _script(doc, xref, "V"))
+    return {k: v.replace(".", ",") for k, v in zip(("minimo", "massimo"), m.groups()) if v} if m else {}
+
+
+def _imposta_limiti(doc, campo, c):
+    a, b = _limiti(c)
+    js = ""
+    if a is not None or b is not None:
+        scritto = lambda x: f"{x:f}".replace(".", ",")
+        testo = f"da {scritto(a)} a {scritto(b)}" if None not in (a, b) else f"da {scritto(a)} in su" if b is None else f"fino a {scritto(b)}"
+        js = ("/*AnonLimiti:%s:%s*/(function(){var s=String(event.value).replace(/[\\s\\u20ac%%]/g,'');if(s===''){return;}"
+              "if(s.indexOf(',')>=0||/^-?\\d{1,3}(\\.\\d{3})+$/.test(s)){s=s.replace(/\\./g,'').replace(',','.');}var n=parseFloat(s);"
+              "if(%s){app.alert('Qui va un numero %s.');event.rc=false;}})();") % (
+            "" if a is None else f"{a:f}", "" if b is None else f"{b:f}", "||".join(([] if a is None else [f"n<{a:f}"]) + ([] if b is None else [f"n>{b:f}"])), testo)
+    ora = _script(doc, campo, "V")
+    if js == ora or not js and "/*AnonLimiti:" not in ora:
+        return
+    t, v = doc.xref_get_key(campo, "AA")
+    x, chiave = (int(v.split()[0]), "V") if t == "xref" else (campo, "AA/V")
+    if t not in ("xref", "dict"):
+        doc.xref_set_key(campo, "AA", "<<>>")
+    doc.xref_set_key(x, chiave, _azione(doc, js) if js else "null")
+
+
 def _rifinisci(doc, xref, c):
-    """Suggerimento e sola lettura: valgono per tutti i tipi di campo."""
+    """Suggerimento, sola lettura e limiti: valgono per tutti i tipi di campo."""
     import pymupdf
     campo = _campo_pdf(doc, xref)
+    if c["tipo"] in ("testo", "riquadro", "caselle"):
+        _imposta_limiti(doc, campo, c)
     aiuto = re.sub(r"\s+", " ", str(c.get("suggerimento") or "")).strip()[:300]
     doc.xref_set_key(campo, "TU", pymupdf.get_pdf_str(aiuto) if aiuto else "null")
     t, ff = doc.xref_get_key(campo, "Ff")

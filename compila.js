@@ -25,9 +25,15 @@ function dataScritta(iso, formato) {
 }
 const eNumero = t => /^\s*[-+]?\s*(\d{1,3}([.,]\d{3})+([.,]\d*)?|\d+([.,]\d*)?|[.,]\d+)\s*[€%]?\s*$/.test(t);
 
+const quanto = t => { let s = t.replace(/[^\d.,+-]/g, ""); if (s.includes(",") && s.lastIndexOf(".") < s.lastIndexOf(",") || /^[-+]?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "").replace(",", "."); return parseFloat(s.replace(/,/g, "")); };
+const it = n => n.toLocaleString("it-IT", { maximumFractionDigits: 8 });
+const entro = ({ limiti: [a, b] }) => b === null ? `da ${it(a)} in su` : a === null ? `fino a ${it(b)}` : `da ${it(a)} a ${it(b)}`;
+const sbagliato = (c, v) => (c.numero !== undefined || c.limiti) && String(v).trim() !== "" && (!eNumero(v) || Boolean(c.limiti) && (c.limiti[0] !== null && quanto(v) < c.limiti[0] || c.limiti[1] !== null && quanto(v) > c.limiti[1]));
+
 // ------------------------------------------------------------ la scheda di un campo
 function aiuto(c) {
   if (c.data) return aNumeri(c.data) ? "" : `Scrivi la data così: ${c.data}`;
+  if (c.limiti) return `Un numero ${entro(c)}`;
   if (c.numero !== undefined) return "Un numero, per esempio 1.250,50";
   if (c.piu) return "Puoi sceglierne più di una";
   return c.massimo ? `Al massimo ${c.massimo} caratter${c.massimo === 1 ? "e" : "i"}` : c.tipo === "righe" ? "Per andare avanti: Ctrl e Invio" : "";
@@ -80,9 +86,9 @@ function scrivi(c, v) {
 }
 corpo.addEventListener("input", () => {
   if (finito()) return;
-  const c = modulo.campi[qui], v = letto(c), nota = $("cp_nota"), male = c.numero !== undefined && v.trim() && !eNumero(v);
+  const c = modulo.campi[qui], v = letto(c), nota = $("cp_nota"), male = c.tipo === "testo" && sbagliato(c, v);
   scrivi(c, v); $("cp_svuota").hidden = !pieno(c);
-  nota.textContent = male ? "Qui va un numero, per esempio 1.250,50" : c.massimo && !c.data ? `${v.length} di ${c.massimo} caratteri` : aiuto(c); nota.classList.toggle("male", Boolean(male));
+  nota.textContent = male ? c.limiti ? `Qui va un numero ${entro(c)}` : "Qui va un numero, per esempio 1.250,50" : c.massimo && !c.data ? `${v.length} di ${c.massimo} caratteri` : aiuto(c); nota.classList.toggle("male", Boolean(male));
 });
 pannello.addEventListener("keydown", e => {
   if (e.key === "Escape") { e.preventDefault(); chiudi(); }
@@ -92,10 +98,10 @@ pannello.addEventListener("keydown", e => {
 // ------------------------------------------------------------ alla fine: che cosa manca, e il salvataggio
 function riepilogo(fuoco) {
   const mancano = modulo.campi.flatMap((c, i) => c.obbligatorio && !pieno(c) ? [i] : []);
-  const sbagliati = modulo.campi.flatMap((c, i) => c.numero !== undefined && pieno(c) && !eNumero(valore(c)) ? [i] : []);
+  const sbagliati = modulo.campi.flatMap((c, i) => c.tipo === "testo" && sbagliato(c, valore(c)) ? [i] : []);
   const elenco = (v, titolo) => v.length ? `<p class="esitoCompila" data-tono="attento">${titolo}</p><ul>${v.map(i => `<li><button type="button" data-vai="${i}">${esc(nome(modulo.campi[i], i))}<small>pagina ${modulo.campi[i].posti[0][0] + 1}</small></button></li>`).join("")}</ul>` : "";
   corpo.innerHTML = `<h3 id="cp_nome" tabindex="-1">Controlla e salva</h3>
-    ${elenco(mancano, mancano.length === 1 ? "Manca un campo obbligatorio" : `Mancano ${mancano.length} campi obbligatori`)}${elenco(sbagliati, "Qui serviva un numero")}
+    ${elenco(mancano, mancano.length === 1 ? "Manca un campo obbligatorio" : `Mancano ${mancano.length} campi obbligatori`)}${elenco(sbagliati, "Qui serviva un numero, o un altro numero")}
     ${mancano.length || sbagliati.length ? "" : `<p class="esitoCompila">${modulo.campi.some(c => c.obbligatorio) ? "I campi obbligatori ci sono tutti." : "Tutto pronto."}</p>`}
     ${modulo.script ? '<p class="nota">Questo modulo ha anche calcoli o controlli fatti in un modo che Plico non esegue: ricontrolla i totali sul foglio.</p>' : ""}
     ${modulo.firme ? `<p class="nota">C’è ${modulo.firme === 1 ? "uno spazio" : `posto per ${modulo.firme} firme`} per la firma: dopo aver salvato puoi metterla con «Modifica».</p>` : ""}
@@ -165,6 +171,7 @@ addEventListener("leggi-foglio", e => { const s = document.createElement("div");
 function apri() {
   if (!modulo) return;
   if (!$("assistente").hidden) $("apriAssistente").click();
+  window.controllaPDF?.chiudi();
   pannello.hidden = false; $("apriCompila").setAttribute("aria-expanded", "true"); leggiPDF.avvisa("");
   requestAnimationFrame(() => mostra(finito() ? 0 : qui));
 }

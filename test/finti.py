@@ -79,6 +79,32 @@ def modulo():
                 (72, 200, "Note: ______________________________")])
 
 
+def da_controllare():
+    """Quasi tutto quello che «Controlla il PDF» deve trovare: struttura senza descrizioni, colori da schermo, immagine sgranata sul bordo."""
+    import pymupdf
+    doc = pymupdf.open()
+    p = doc.new_page(width=595, height=842)
+    p.insert_text((72, 100), "Avviso della biblioteca", fontsize=20, color=(0, 0, 0))
+    p.insert_text((72, 140), "Questa scritta grigia si legge a fatica", fontsize=11, color=(.75, .75, .75))
+    p.draw_rect((72, 160, 300, 190), color=None, fill=(0, 0, 0))
+    p.insert_text((80, 180), "Bianco su nero va benissimo", fontsize=11, color=(1, 1, 1))
+    p.insert_text((200, 836), "troppo vicino al bordo", fontsize=10)
+    p.draw_line((72, 220), (300, 220), color=(0, 0, 0), width=.1)
+    foto = pymupdf.Pixmap(pymupdf.csRGB, (0, 0, 60, 40), False)
+    foto.set_rect(foto.irect, (20, 140, 90))
+    p.insert_image((395, 700, 595, 833), pixmap=foto)
+    p.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(72, 90, 200, 104), "uri": "https://example.org"})
+    x = [doc.get_new_xref() for _ in range(5)]
+    doc.update_object(x[0], f"<</Type/StructTreeRoot/K {x[1]} 0 R/RoleMap<</Titolo/H1>>>>")
+    doc.update_object(x[1], f"<</S/Document/P {x[0]} 0 R/K[{x[2]} 0 R {x[3]} 0 R {x[4]} 0 R]>>")
+    doc.update_object(x[2], f"<</S/Titolo/P {x[1]} 0 R/Pg {p.xref} 0 R>>")
+    doc.update_object(x[3], f"<</S/Figure/P {x[1]} 0 R/Pg {p.xref} 0 R/A<</O/Layout/BBox[395 9 595 142]>>>>")
+    doc.update_object(x[4], f"<</S/H3/P {x[1]} 0 R/Pg {p.xref} 0 R>>")
+    doc.xref_set_key(doc.pdf_catalog(), "StructTreeRoot", f"{x[0]} 0 R")
+    doc.xref_set_key(doc.pdf_catalog(), "MarkInfo", "<</Marked true>>")
+    return doc.tobytes()
+
+
 def compilabile(giro=0):
     """Un modulo con tutti i tipi di campo, su due pagine."""
     import pymupdf

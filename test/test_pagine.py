@@ -24,7 +24,7 @@ class Pagine(unittest.TestCase):
         t = tempfile.TemporaryDirectory(prefix="anonimizzatore_test_", ignore_cleanup_errors=True)
         cls.addClassCleanup(t.cleanup)
         cls.dir = Path(t.name)
-        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("compilabile.pdf", finti.compilabile()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni()), ("disegni.pdf", finti.disegni()), ("avviso.pdf", finti.paragrafi()), ("verbale.pdf", finti.verbale()),
+        for nome, dati in (("lettera.pdf", finti.lettera()), ("modulo.pdf", finti.modulo()), ("compilabile.pdf", finti.compilabile()), ("controllare.pdf", finti.da_controllare()), ("chiuso.pdf", finti.protetto("Perché€1")), ("bloccato.pdf", finti.protetto()), ("firma.png", finti.firma()), ("attestato.pdf", finti.attestato()), ("alunni.xlsx", finti.alunni()), ("disegni.pdf", finti.disegni()), ("avviso.pdf", finti.paragrafi()), ("verbale.pdf", finti.verbale()),
                             ("scansione.pdf", finti.scansione(["Il signor Zanzibarri scrive a", "Perché così è più facile"])[0])):
             (cls.dir / nome).write_bytes(dati)
 
@@ -1087,6 +1087,68 @@ class Pagine(unittest.TestCase):
         self.assertFalse(s.js("compilaPDF.daSalvare()"))
         self.tasto(s, "Escape", 27)
         self.assertTrue(s.js("document.querySelector('#compila').hidden&&!document.querySelector('.campiModulo button')"))
+
+    def test_formule_e_numeri_ammessi(self):
+        """La stessa formula nella pagina, in Python e nello script che finisce nel PDF."""
+        import formule
+        import moduli
+        from decimal import Decimal
+        s = self.apri("/moduli")
+        casi = [("A × B : 4", [10, 6]), ("-A + 2,5 × (B − 1)", [3, 5]), ("A × (1 + 22%)", [200]), ("A : B", [1, 0]), ("A - B - C", [10, 3, 2]), ("a/b/2", [12, 3])]
+        for f, v in casi:
+            atteso = formule.calcola(formule.leggi(f, len(v)), [Decimal(x) for x in v])
+            atteso = "" if atteso is None else f"{atteso.normalize():f}".replace(".", ",")
+            nomi = [f"campo{i}" for i in range(len(v))]
+            script = moduli._js_formula(f, nomi, [1] * len(v), list(range(len(v))))
+            valori = json.dumps({n: str(x) for n, x in zip(nomi, v)})
+            self.assertEqual(s.js(f"(()=>{{const V={valori},event={{value:''}};(function(event){{{script}}}).call({{getField:n=>({{valueAsString:V[n]}})}},event);return event.value}})()"), atteso, f)
+            self.assertEqual(s.js(f"(r=>isFinite(r)?String(Math.round(r*1e8)/1e8).replace('.',','):'')(formulePDF.calcola(formulePDF.leggi({json.dumps(f)},{len(v)}),{v}))"), atteso, f)
+        s.file("#file", self.dir / "modulo.pdf")
+        s.aspetta("doc&&campi.length===3")
+        s.js("campi.forEach((c,i)=>Object.assign(c,{nome:['prezzo','quanti','totale'][i],formato:'numero'}));scelti=new Set([campi[2].uid]);aggiorna()")
+        s.js("(e=>{e.value='formula';e.onchange()})($('p_calcolo'));usaNelCalcolo(campi.slice(0,2),false);modoCalcolo(null);aggiorna()")
+        self.assertIn("A = prezzo · B = quanti", s.js("$('elenco_fonti').textContent"))
+        s.clic("#p_formula")
+        s.scrivi("A × ")
+        self.assertIn("finisce a metà", s.js("$('nota_formula').textContent"))
+        s.scrivi("B × (1 + 22%)")
+        self.tasto(s, "Tab", 9)
+        self.assertEqual(s.js("[campi[2].calcolo.formula,calcola(campi[2],c=>c===campi[0]?'10':'2')]"), ["A × B × (1 + 22%)", "24,4"])
+        s.js("scelti=new Set([campi[0].uid]);aggiorna()")
+        for q, v in (("#p_minimo", "1"), ("#p_massimo", "1.000")):
+            s.clic(q)
+            s.scrivi(v)
+            self.tasto(s, "Tab", 9)
+        self.assertEqual(s.js("[campi[0].minimo,campi[0].massimo,valoreValido(campi[0],'1.001'),valoreValido(campi[0],'999,5')]"), ["1", "1.000", False, True])
+        s.js("eliminaScelti()")                                                          # tolto un campo, la formula lo dice
+        self.assertEqual(s.js("[campi[1].calcolo.formula,campi[1].calcolo.fonti.length]"), ["? × A × (1 + 22%)", 1])
+
+    def test_controlla_il_pdf(self):
+        import pymupdf
+        s = self.apri("/leggi")
+        s.file("#file", self.dir / "controllare.pdf")
+        s.aspetta("document.querySelector('.foglio img')")
+        s.js("controllaPDF.apri()")
+        s.aspetta("document.querySelector('#corpoControlla .esitoCompila')")
+        self.assertEqual(s.js("document.querySelector('#corpoControlla .esitoCompila').textContent"), "3 cose da sistemare, 3 da guardare")
+        s.js("[...document.querySelectorAll('.vociControllo .vaiPunto')].find(b=>b.textContent.includes('grigia')).click()")
+        s.aspetta("document.querySelector('.foglio .segnoControllo')")
+        for campo, testo in (("#ct_titolo", "Avviso"), ("[data-gruppo=figure]", "Un rettangolo verde")):
+            s.clic(campo)
+            s.scrivi(testo)
+        s.js("(e=>{e.value='it-IT';e.dispatchEvent(new Event('input',{bubbles:true}))})(document.querySelector('#ct_lingua'))")
+        s.js("window.uscito=null;const vecchia=URL.createObjectURL;URL.createObjectURL=f=>{window.uscito=f;return vecchia.call(URL,f)}")
+        s.clic("#ct_salva")
+        s.aspetta("window.uscito&&document.querySelector('#ct_nota').textContent.includes('Download')")
+        self.assertEqual(s.js("window.uscito.name"), "controllare_accessibile.pdf")
+        dati = base64.b64decode(s.js("window.uscito.arrayBuffer().then(b=>btoa(Array.from(new Uint8Array(b),c=>String.fromCharCode(c)).join('')))"))
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            self.assertEqual(d.metadata["title"], "Avviso")
+        s.clic("#ct_tipografia")
+        s.aspetta("document.querySelector('#corpoControlla').textContent.includes('sgranata')")
+        self.assertTrue(s.js("document.querySelector('#piedeControlla').hidden"))
+        self.tasto(s, "Escape", 27)
+        self.assertTrue(s.js("document.querySelector('#controlla').hidden&&!document.querySelector('.segnoControllo')"))
 
     def test_timbro(self):
         """Si sceglie o si scrive, si mette, si cambia; nel PDF e' testo vero e riaprendolo si puo' ancora cambiare."""

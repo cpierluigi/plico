@@ -42,6 +42,7 @@
   .rettangolo { position:absolute; border: 2px dashed var(--viola); background: rgba(0,125,116,.1); pointer-events:none; }
   #pannello { width: 330px; flex-shrink: 0; position: sticky; top: 70px; max-height: calc(100vh - 90px); overflow:auto; }
   #pannello label { display:block; font-size:.88rem; font-weight:600; margin: 10px 0 3px; }
+  .limiti { display:flex; align-items:center; gap:8px; } #pannello .limiti input { flex:1; min-width:0; width:0; }
   #pannello input[type=text], #pannello input[type=number], #pannello select { width:100%; font: inherit; padding: 5px 8px; border: 1.5px solid #d6d6e6; border-radius: 8px; }
   #pannello .riga { display:flex; gap:8px; align-items:center; }
   #pannello .riga > * { flex:1; }
@@ -252,7 +253,7 @@
 </style>
 <style>#opzioni-calcolo:not([hidden]){display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;padding:7px 18px;border-bottom:1px solid #dfe3ef}#opzioni-calcolo label{white-space:nowrap;cursor:pointer}</style>
 <link rel="stylesheet" href="/interfaccia.css">
-<script src="/password.js"></script>
+<script src="/formule.js"></script><script src="/password.js"></script>
 <script src="/p7m.js"></script>
 </head>
 <body>
@@ -486,10 +487,16 @@ document.getElementById("spegni").onclick = async () => {
           <div id="riga_decimali" hidden><label for="p_decimali">Cifre dopo la virgola</label><input type="number" id="p_decimali" min="0" max="6" step="1"></div>
           <div id="extra_calcolo" hidden><label for="p_calcolo">Calcolo automatico</label>
             <select id="p_calcolo"><option value="">Nessuno</option><option value="somma">Somma</option><option value="media">Media</option><option value="prodotto">Prodotto</option>
-              <option value="differenza">Differenza (il primo meno gli altri)</option><option value="minimo">Il più piccolo</option><option value="massimo">Il più grande</option></select>
+              <option value="differenza">Differenza (il primo meno gli altri)</option><option value="minimo">Il più piccolo</option><option value="massimo">Il più grande</option><option value="formula">Formula scritta da te</option></select>
             <div id="fonti" hidden><div class="scelte" style="margin-top:6px"><button id="scegli_fonti">Scegli i campi</button></div>
               <p id="elenco_fonti" class="piccolo" style="margin:4px 0"></p>
-              <p class="piccolo" style="margin:4px 0">I campi vuoti non contano. Nel prodotto le percentuali valgono come percentuali: 200 × 22% = 44.</p></div></div>
+              <div id="riga_formula" hidden><label for="p_formula">Formula</label><input type="text" id="p_formula" maxlength="300" spellcheck="false" autocomplete="off" placeholder="A × B × (1 + 22%)" aria-describedby="nota_formula">
+                <p id="nota_formula" class="piccolo" style="margin:4px 0" role="status"></p>
+                <div class="scelte" id="esempi_formula" style="margin-top:6px"></div></div>
+              <p class="piccolo" id="nota_vuoti" style="margin:4px 0">I campi vuoti non contano. Nel prodotto le percentuali valgono come percentuali: 200 × 22% = 44.</p></div></div>
+          <div id="riga_limiti" hidden><label for="p_minimo">Numeri ammessi (vuoto = nessun limite)</label>
+            <div class="limiti">da <input type="text" id="p_minimo" inputmode="decimal" autocomplete="off" aria-label="Il più piccolo ammesso"> a <input type="text" id="p_massimo" inputmode="decimal" autocomplete="off" aria-label="Il più grande ammesso"></div>
+            <p id="nota_limiti" class="piccolo" style="margin:4px 0;color:#a51d35" role="status"></p></div>
           <label>Numero massimo di caratteri (0 = nessun limite)</label><input type="number" id="p_maxlen" min="0" max="9999"></div>
         </div>
         <div id="extra_comuni"><label for="p_aiuto">Suggerimento per chi compila</label><input type="text" id="p_aiuto" maxlength="300" placeholder="Compare passando sul campo">
@@ -626,7 +633,7 @@ function aggiorna() {
             `<div class="prova" style="${stile};top:${(r[3] - y0) * scala - dim * 1.25}px">${scritte ? esc(scritte[nr++] || "") : "Testo di prova del paragrafo, riga dopo riga…"}</div>`;
         }
       } else {
-        interno = `<div class="prova" style="${stile};top:${Math.max(0, ((y1 - y0) * scala - dim * 1.2) / 2)}px">${c.valore ? esc(mostraValore(c, c.valore)) : c.calcolo ? "= " + $("p_calcolo").querySelector(`[value="${c.calcolo.op}"]`).textContent.split(" (")[0] : esc({ numero: mostraValore(c, "1234,5"), euro: mostraValore(c, "1234,5"), percento: mostraValore(c, "22"), cap: "00100", telefono: "06 1234567" }[c.formato] || "Mario Rossi 12/03/2026")}</div>`;
+        interno = `<div class="prova" style="${stile};top:${Math.max(0, ((y1 - y0) * scala - dim * 1.2) / 2)}px">${c.valore ? esc(mostraValore(c, c.valore)) : c.calcolo ? "= " + (esc(c.calcolo.formula || "") || $("p_calcolo").querySelector(`[value="${c.calcolo.op}"]`).textContent.split(" (")[0]) : esc({ numero: mostraValore(c, "1234,5"), euro: mostraValore(c, "1234,5"), percento: mostraValore(c, "22"), cap: "00100", telefono: "06 1234567" }[c.formato] || "Mario Rossi 12/03/2026")}</div>`;
       }
     }
     e.innerHTML = interno + `<span class="etichetta">${esc(c.nome)}</span>` + (c.tipo === "spunta" ? "" : '<div class="maniglia"></div>');
@@ -799,7 +806,7 @@ function incollaCampi(qui = null) {                                 // qui = { n
   for (let i = 0; !qui && i < 40 && occupato(); i++) { dx += 10; dy += 10; }
   dx = Math.max(-tutti[0], Math.min(dx, w - tutti[2])); dy = Math.max(-tutti[1], Math.min(dy, h - tutti[3]));
   const nuovi = inserisciCopie(campiCopiati, () => [dx, dy], n);
-  for (const c of campi) if (c.calcolo && scelti.has(c.uid)) c.calcolo = { ...c.calcolo, fonti: c.calcolo.fonti.map(u => nuovi.get(u) ?? u).filter(u => campi.some(x => x.uid === u)) };
+  for (const c of campi) if (c.calcolo && scelti.has(c.uid)) { const f = c.calcolo.fonti.map(u => nuovi.get(u) ?? u); c.calcolo = conFonti({ ...c.calcolo, fonti: f }, f.filter(u => campi.some(x => x.uid === u))); }
   aggiorna();
   $("esito").textContent = `${quantiCampi(campiCopiati.length)} ${campiCopiati.length > 1 ? "incollati" : "incollato"} a pagina ${n + 1}. Ctrl + Z annulla.`;
 }
@@ -1135,7 +1142,7 @@ function eliminaScelti() {
   if (!scelti.size) return;
   salvaStato();
   campi = campi.filter(c => !scelti.has(c.uid));
-  for (const c of campi) if (c.calcolo?.fonti.some(u => scelti.has(u))) { c.calcolo = { ...c.calcolo, fonti: c.calcolo.fonti.filter(u => !scelti.has(u)) }; c.cambiato = true; }
+  for (const c of campi) if (c.calcolo?.fonti.some(u => scelti.has(u))) { c.calcolo = conFonti(c.calcolo, c.calcolo.fonti.filter(u => !scelti.has(u))); c.cambiato = true; }
   for (const c of campi) if (c.legame && campi.filter(x => x.legame === c.legame).length < 2) { c.legame = null; c.cambiato = true; }
   scelti.clear(); aggiorna();
 }
@@ -1380,13 +1387,24 @@ function mostraValore(c,v){
 }
 function valoreValido(c,v){
   if(!v||c.tipo!=="testo")return true;
-  if(NUMERICI.includes(c.formato))return leggiNumero(v)!==null;
+  if(NUMERICI.includes(c.formato)){
+    const n=leggiNumero(v),a=c.calcolo?null:leggiNumero(c.minimo),b=c.calcolo?null:leggiNumero(c.massimo);
+    return n!==null&&(a===null||n>=a)&&(b===null||n<=b);
+  }
   if(c.formato==="cap")return /^\d{5}$/.test(v);
   if(c.formato==="telefono")return /^\+?[\d ().\/-]{5,24}$/.test(v);
   return true;
 }
 function calcola(c,valoreDi){
   const op=c.calcolo.op,v=[];let pieni=0;
+  if(op==="formula"){
+    for(const uid of c.calcolo.fonti){
+      const f=campi.find(x=>x.uid===uid),n=f?String(valoreDi(f)??"").split("\n").map(leggiNumero).filter(x=>x!==null):[];
+      pieni+=n.length;v.push(n.reduce((a,b)=>a+b,0)*(f?.tipo==="testo"&&f.formato==="percento"?.01:1));
+    }
+    let r=NaN;try{if(pieni)r=formulePDF.calcola(formulePDF.leggi(c.calcolo.formula,v.length),v)}catch{}
+    return isFinite(r)?String(Math.round(r*1e8)/1e8).replace(".",","):"";
+  }
   for(const uid of c.calcolo.fonti){
     const f=campi.find(x=>x.uid===uid);if(!f)continue;
     const peso=op==="prodotto"&&f.tipo==="testo"&&f.formato==="percento"?.01:1;
@@ -1405,6 +1423,7 @@ function modoCalcolo(uid){
   calcolando=uid;document.body.classList.toggle("calcola",uid!==null);
   $("guida").textContent=uid!==null?"Clicca (o racchiudi trascinando) i campi da usare nel calcolo, poi premi «Fine».":guidaIniziale;
 }
+const conFonti=(k,fonti)=>({...k,fonti,...(k.op==="formula"&&{formula:formulePDF.cambia(k.formula,k.fonti,fonti)})});
 const usabile=c=>["testo","caselle","riquadro","paragrafo","menu"].includes(c.tipo)&&c.uid!==calcolando;
 function usaNelCalcolo(lista,alterna){
   const c=campi.find(x=>x.uid===calcolando);if(!c?.calcolo){modoCalcolo(null);aggiorna();return}
@@ -1412,7 +1431,7 @@ function usaNelCalcolo(lista,alterna){
   salvaStato();
   const f=new Set(c.calcolo.fonti);
   for(const u of buoni)alterna&&f.has(u)?f.delete(u):f.add(u);
-  c.calcolo={...c.calcolo,fonti:[...f]};c.cambiato=true;aggiorna();
+  c.calcolo=conFonti(c.calcolo,[...f]);c.cambiato=true;aggiorna();
 }
 $("p_decimali").onchange=()=>cambia(c=>{c.decimali=Math.min(6,Math.max(0,Math.round(+$("p_decimali").value||0)))});
 $("p_calcolo").onchange=()=>{
@@ -1421,11 +1440,28 @@ $("p_calcolo").onchange=()=>{
     if(c.tipo!=="testo")return;
     if(!op){if(c.calcolo){c.calcolo=null;c.soloLettura=false;c.valore=""}return}
     if(!c.calcolo)c.soloLettura=true;
-    c.calcolo={op,fonti:c.calcolo?.fonti||[]};
+    c.calcolo={op,fonti:c.calcolo?.fonti||[],...(op==="formula"&&{formula:c.calcolo?.formula||""})};
     if(!NUMERICI.includes(c.formato)){c.formato="numero";c.decimali=2}
   });
   const c=campi.find(c=>scelti.has(c.uid));
   modoCalcolo(op&&c&&!c.calcolo.fonti.length?c.uid:null);aggiorna();
+};
+const ESEMPI=[["Percentuale","A × 22%"],["Aggiungi l’IVA","A × (1 + 22%)"],["Sconto","A × (1 − 10%)"],["Quantità × prezzo + spese","A × B + C"]];
+$("esempi_formula").innerHTML=ESEMPI.map(([n,f])=>`<button type="button" data-formula="${f}" title="${f}">${n}</button>`).join("");
+function controllaFormula(c){                      // «» se va bene
+  if(c.calcolo?.op!=="formula"||!c.calcolo.fonti.length)return "";
+  try{formulePDF.leggi(c.calcolo.formula,c.calcolo.fonti.length);return ""}catch(e){return "La formula "+e.message+"."}
+}
+function notaFormula(c){
+  const male=c.calcolo.formula?controllaFormula(c):"";
+  $("nota_formula").textContent=male||"Si scrive con le lettere qui sopra e i segni + − × : e le parentesi.";$("nota_formula").style.color=male?"#a51d35":"";
+}
+$("p_formula").oninput=()=>{const c=campi.find(c=>scelti.has(c.uid));if(c?.calcolo)notaFormula({calcolo:{...c.calcolo,formula:$("p_formula").value}})};
+$("p_formula").onchange=()=>cambia(c=>{if(c.calcolo?.op==="formula")c.calcolo={...c.calcolo,formula:$("p_formula").value.trim()}});
+$("esempi_formula").onclick=e=>{const f=e.target.dataset.formula;if(f){$("p_formula").value=f;$("p_formula").onchange();$("p_formula").focus()}};
+for(const k of ["minimo","massimo"])$("p_"+k).onchange=()=>{
+  const v=$("p_"+k).value.trim();if(v&&leggiNumero(v)===null){$("nota_limiti").textContent="Scrivi un numero, per esempio 10 oppure 2,5.";return}
+  cambia(c=>{c[k]=v});
 };
 $("scegli_fonti").onclick=()=>{
   const c=campi.find(c=>scelti.has(c.uid));
@@ -1435,7 +1471,7 @@ $("p_aiuto").onchange=()=>cambia(c=>{c.suggerimento=$("p_aiuto").value.trim().sl
 $("p_lettura").onchange=()=>cambia(c=>{c.soloLettura=$("p_lettura").checked});
 
 // ------------------------------------------------------------ lo stesso campo su piu' pagine
-const COMUNI=["nome","tipo","font","grassetto","corsivo","dim","colore","allinea","formato","decimali","maxlen","obbligatorio","soloLettura","suggerimento",
+const COMUNI=["nome","tipo","font","grassetto","corsivo","dim","colore","allinea","formato","decimali","minimo","massimo","maxlen","obbligatorio","soloLettura","suggerimento",
   "valore","calcolo","opzioni","selezionato","bordo","segno","bordoModificato"];
 function propaga(sel){                             // i campi collegati restano uguali, posizione e misure a parte
   for(const c of sel)if(c.legame)for(const x of campi)
@@ -1586,7 +1622,14 @@ function mostraNuovi(c,sel,uno){
   $("fonti").hidden=!c.calcolo;
   $("scegli_fonti").textContent=calcolando===null?"Scegli i campi":"✓ Fine";
   const nomi=(c.calcolo?.fonti||[]).map(u=>campi.find(x=>x.uid===u)?.nome).filter(Boolean);
-  $("elenco_fonti").textContent=nomi.length?nomi.join(" · "):"Nessun campo scelto.";
+  const formula=c.calcolo?.op==="formula";
+  $("elenco_fonti").textContent=nomi.length?nomi.map((n,i)=>formula?formulePDF.lettera(i)+" = "+n:n).join(" · "):"Nessun campo scelto.";
+  $("riga_formula").hidden=!formula||!nomi.length;
+  $("nota_vuoti").textContent=formula?"I campi vuoti valgono zero. Le percentuali valgono come percentuali: 22% è 0,22.":"I campi vuoti non contano. Nel prodotto le percentuali valgono come percentuali: 200 × 22% = 44.";
+  if(formula){if(document.activeElement!==$("p_formula")||mostraNuovi.uid!==c.uid)$("p_formula").value=c.calcolo.formula||"";notaFormula(c)}
+  $("riga_limiti").hidden=!numero||sel.some(x=>x.calcolo);
+  for(const k of ["minimo","massimo"])$("p_"+k).value=sel.every(x=>(x[k]||"")===(c[k]||""))?c[k]||"":"";
+  const da=leggiNumero(c.minimo),a=leggiNumero(c.massimo);$("nota_limiti").textContent=da!==null&&a!==null&&da>a?"Il primo numero è più grande del secondo.":"";
   $("extra_firma").hidden=!sel.every(firmaMessa);
   if(sel.every(firmaMessa)){$("sfondo").checked=c.immagine.endsWith("p");$("sfondo").disabled=!firme[c.immagine]?.altra;$("cambiaFirma").hidden=!uno}
   $("extra_firma_campo").hidden=!uno||c.tipo!=="firma"||c.modo==="immagine";

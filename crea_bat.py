@@ -372,7 +372,7 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
    - LEGGI IL TESTO: nelle scansioni riconosce le parole e te le mostra in risalto. Trascina sopra
      per sceglierle: poi le copi, le cerchi nel PDF o su Google (escono dal PC solo le parole scelte).
      Il foglio resta uguale. Ci vogliono circa 5 secondi a pagina;
-   - ALTRO: qui trovi penna, forme, link, QR code, ritaglio, estrai, numeri di pagina, filigrana e password;
+   - ALTRO: qui trovi penna, forme, link, timbri, QR code, ritaglio, estrai, numeri di pagina, filigrana e password;
    - TASTO DESTRO sul foglio, su un oggetto o su una miniatura: i comandi adatti a quel punto
      (c'e' anche in «Leggi», in «Moduli» e in «Pagine»);
    - Ctrl + S salva il PDF, Ctrl + P lo stampa con le modifiche fatte;
@@ -415,6 +415,13 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
    - «Vista»: due pagine affiancate o come un libro, carta seppia o scura, pagine girate, lettura comoda,
      informazioni sul PDF;
    - «Leggi le scansioni»: riconosce il testo delle pagine fotografate, per cercarlo e copiarlo;
+   - MODULI DA COMPILARE: se il PDF ha dei campi compare «Compila»: si risponde a un campo alla volta (Invio
+     passa al successivo), i totali si aggiornano, alla fine vedi che cosa manca e salvi nome_compilato.pdf,
+     se vuoi con le risposte bloccate;
+   - CONTROLLA IL PDF (menu «Vista» o tasto destro): «Accessibilita'» dice se il documento si legge bene
+     con una sintesi vocale e salva una copia con titolo, lingua, descrizioni delle figure e nomi dei campi;
+     «Tipografia» guarda abbondanza, caratteri, foto, colori e linee sottili prima della stampa. Sono aiuti
+     pratici, non certificazioni: per una tipografia vale sempre quello che chiede lei;
    - FIRME DIGITALI: se il PDF e' firmato lo dice in alto, e il pulsante «Firme» mostra a nome di chi,
      quando, chi ha rilasciato il certificato e se il documento e' cambiato dopo la firma.
      «Verifica identita'», solo quando lo premi, usa internet: controlla negli elenchi ufficiali europei
@@ -458,7 +465,11 @@ NUMERO DI VERSIONE
    E' accanto al titolo di ogni pagina (per esempio v1.0). «Aggiornamenti» lo confronta con quello
    pubblicato.
 
-CALCOLI NEI MODULI
+CALCOLI E CONTROLLI NEI MODULI
+   Un campo «Numero», «Euro» o «Percentuale» puo' calcolarsi da solo: somma, media, prodotto, differenza,
+   il piu' piccolo, il piu' grande, oppure una FORMULA scritta da te. Scegli i campi e usa le loro lettere:
+   A * B, A * (1 + 22%), (A + B) / 2. I campi vuoti in una formula valgono zero.
+   «Numeri ammessi» fa accettare solo i valori da un minimo a un massimo.
    I totali partono vuoti e li calcola il lettore PDF, se ha JavaScript attivo. Per un documento
    definitivo spunta «Fissa importi e risultati nel PDF»: i valori restano scritti e bloccati.
 

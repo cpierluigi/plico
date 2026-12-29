@@ -1,5 +1,8 @@
 # Novità di Plico
 
+- **Versione 1.24**: in Leggi, dal menu «Vista» o col tasto destro, c’è **Controlla il PDF**. **Accessibilità** guarda se il documento si legge bene con una sintesi vocale: titolo, lingua, struttura, descrizione delle figure, nomi dei campi; quello che si può sistemare lo scrivi lì e salvi una copia corretta. **Tipografia** guarda se è pronto per la stampa: abbondanza, caratteri mancanti, foto poco definite, colori RGB o tinte piatte, linee troppo sottili. Un clic porta al punto del foglio. È un aiuto pratico, non una certificazione.
+- In Moduli un campo si può calcolare con una **formula scritta da te**, per esempio A × B × (1 + 22%): scegli i campi, scrivi la formula o parti da un esempio (percentuale, IVA, sconto).
+- I campi con un numero possono accettare **solo certi valori**, da un minimo a un massimo. Chi compila se ne accorge subito, in Leggi e nei lettori PDF con JavaScript attivo.
 - **Versione 1.23**: in Leggi i **moduli si compilano un campo alla volta**. Se il PDF ha campi da riempire compare «Compila»: a destra c’è la domanda, sul foglio il campo evidenziato, e con Invio passi al successivo. Date col calendario, scelte con un clic, totali che si aggiornano da soli. Alla fine Plico dice che cosa manca e salva una copia, ancora modificabile oppure **con le risposte bloccate**.
 - In Modifica, da «Altro» o col tasto destro, ci sono i **timbri**: approvato, visto, pagato, annullato, urgente e altri, oppure **la tua scritta**, che resta fra «I tuoi timbri». Si può aggiungere la data di oggi e scegliere qualsiasi colore. Con un doppio clic si cambia, anche dopo aver salvato.
 - Stampando da Leggi, o passando a Modifica, le risposte del modulo ci sono già.

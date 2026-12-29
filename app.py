@@ -129,7 +129,7 @@ class Gestore(BaseHTTPRequestHandler):
                   "/modifica": "modifica.html", "/leggi": "leggi.html", "/moduli": "moduli.html"}
         if url.path in ("/favicon.ico", "/logo.png"):
             return self._invia(200, (QUI / "logo.png").read_bytes(), "image/png")
-        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/qr.js", "/timbri.js", "/compila.js", "/trasforma.js", "/appunti.js", "/tasto_destro.js", "/menu_modifica.js", "/menu.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
+        if url.path in ("/passaggio.js", "/bozze.js", "/elenco.js", "/interfaccia.js", "/schermo.js", "/aspetto.js", "/password.js", "/p7m.js", "/firma.js", "/qr.js", "/timbri.js", "/compila.js", "/formule.js", "/controlla.js", "/trasforma.js", "/appunti.js", "/tasto_destro.js", "/menu_modifica.js", "/menu.js", "/collega.js", "/avviso.js", "/leggi.js", "/assistente.js", "/interfaccia.css", "/leggi.css"):
             try:
                 return self._invia(200, (QUI / url.path[1:]).read_bytes(),
                                    ("text/css" if url.path.endswith(".css") else "text/javascript") + "; charset=utf-8")
@@ -490,6 +490,10 @@ class Gestore(BaseHTTPRequestHandler):
             return self._json(200, leggi.modulo(id_))
         if cosa == "rispondi":
             return self._json(200, leggi.rispondi(id_, r.get("valori")))
+        if cosa == "controlla":
+            return self._json(200, leggi.controlli(id_, r.get("cosa")))
+        if cosa == "corretto":
+            return self._file(leggi.corretto(id_, r), "documento.pdf", "application/pdf", {})
         if cosa == "compilato":
             return self._file(leggi.compilato(id_, bool(r.get("blocca"))), "modulo.pdf", "application/pdf", {})
         self._invia(404, "{}")

@@ -1994,6 +1994,60 @@ def leggi_vuoto(dati):
         return compila.leggi(d)["campi"]
 
 
+class Controlli(unittest.TestCase):
+    """«Controlla il PDF» di Leggi (controlla.py)."""
+
+    def guarda(self, dati, cosa="accessibilita"):
+        import leggi
+        r = leggi.carica("avviso.pdf", dati)
+        self.addCleanup(lambda: leggi._chiudi(leggi.file_caricati.pop(r["id"])))
+        e = leggi.controlli(r["id"], cosa)
+        self.assertEqual(e["viste"], e["pagine"])
+        return leggi, r["id"], {v["id"]: v for v in e["voci"]}
+
+    def test_accessibilita(self):
+        leggi, id_, v = self.guarda(finti.da_controllare())
+        self.assertEqual({k: x["tono"] for k, x in v.items()}, {"scansioni": "bene", "titolo": "male", "lingua": "male", "struttura": "bene", "figure": "male", "titoli": "attento", "contrasto": "attento", "ordine": "attento"})
+        self.assertEqual([d[2] for d in v["contrasto"]["dove"]], ["Questa scritta grigia si legge a fatica"])      # e non quella bianca sul nero
+        self.assertEqual((v["figure"]["dove"], v["titoli"]["dove"]), ([[0, [395, 700, 595, 833], ""]], [[0, None, "da titolo 1 a titolo 3"]]))
+        nuovo = leggi.corretto(id_, {"titolo": " Avviso  della biblioteca ", "lingua": "it-IT", "figure": {str(v["figure"]["figure"][0]): "Un rettangolo verde", "3": "non è una figura"}})
+        _, _, v = self.guarda(nuovo)
+        self.assertEqual({k: x["tono"] for k, x in v.items() if x["tono"] != "bene"}, {"titoli": "attento", "contrasto": "attento"})
+        self.assertEqual((v["titolo"]["valore"], v["lingua"]["titolo"]), ("Avviso della biblioteca", "La lingua è indicata: italiano"))
+        self.assertNotIn("non è una figura".encode(), nuovo)
+
+    def test_accessibilita_dei_moduli(self):
+        """Le spiegazioni dei campi si scrivono da qui, e le risposte gia' date restano."""
+        leggi, id_, v = self.guarda(finti.compilabile())
+        c = {x["nome"]: x for x in leggi.modulo(id_)["campi"]}
+        self.assertEqual((v["struttura"]["tono"], v["campi"]["quanti"]), ("male", 7))
+        self.assertNotIn(c["grado"]["id"], v["campi"]["campi"])                        # ha gia' la sua
+        leggi.rispondi(id_, {str(c["f1_01"]["id"]): "Mario Zanzibarri"})
+        _, id2, v = self.guarda(leggi.corretto(id_, {"campi": {str(x): f"Spiegazione {i}" for i, x in enumerate(v["campi"]["campi"])}}))
+        d = {x["nome"]: x for x in leggi.modulo(id2)["campi"]}
+        self.assertEqual((v["campi"]["tono"], d["f1_01"]["valore"], d["f1_01"]["etichetta"]), ("bene", "Mario Zanzibarri", "Spiegazione 0"))
+
+    def test_tipografia(self):
+        _, _, v = self.guarda(finti.da_controllare(), "tipografia")
+        self.assertEqual({k: x["tono"] for k, x in v.items()}, {"caratteri": "male", "sgranate": "male", "rgb": "attento", "nero": "attento", "abbondanza": "male", "margini": "attento", "linee": "attento", "formato": "bene", "quante": "info"})
+        self.assertEqual((v["sgranate"]["dove"][0][2], v["margini"]["dove"][0][2]), ("22 punti per pollice", "troppo vicino al bordo"))
+        self.assertIn("210 × 297 mm", v["formato"]["titolo"])
+
+    def test_pronto_per_la_stampa(self):
+        """Quadricromia, carattere incorporato e 3 mm di abbondanza: niente da dire, tranne l'inchiostro quando e' troppo."""
+        import pymupdf
+        for tinta, atteso in ((.2, {}), (.9, {"inchiostro": "attento"})):
+            with pymupdf.open() as d:
+                p = d.new_page(width=612, height=859)
+                d.xref_set_key(p.xref, "TrimBox", "[8.504 8.504 603.496 850.496]")
+                p.draw_rect((0, 0, 612, 200), color=None, fill=(tinta, tinta, tinta, tinta))
+                p.insert_font("vero", fontfile="C:/Windows/Fonts/arial.ttf")
+                p.insert_text((80, 300), "Testo di solo nero", fontname="vero", fontsize=12, color=(0, 0, 0, 1))
+                _, _, v = self.guarda(d.tobytes(), "tipografia")
+            self.assertEqual({k: x["tono"] for k, x in v.items() if x["tono"] not in ("bene", "info")}, atteso)
+            self.assertIn("210 × 297 mm", v["formato"]["titolo"])
+
+
 class LetturaEConfronto(unittest.TestCase):
     def test_lettura_comoda(self):
         import pymupdf
@@ -2135,6 +2189,56 @@ class Moduli(unittest.TestCase):
         doc, w = self.crea(blocca_calcoli=True)
         self.assertEqual(self.m._numero(w["t"].field_value), self.m._numero("1.350,50"))
         self.assertTrue(all(x.field_flags & 1 for x in w.values()))
+
+    def test_formula(self):
+        import compila
+        import pymupdf
+        a, b, t = self.campi
+        a.update(nome="prezzo", formato="euro", valore="1.250,50")
+        b.update(nome="sconto", formato="percento", valore="10")
+        t.update(nome="netto", formato="euro", calcolo={"op": "formula", "fonti": [a["uid"], b["uid"]], "formula": " a × (1 − B) : 2 + 22% × 100"})
+        salvati = json.loads(json.dumps(self.campi))
+        dati = self.m.crea(self.r["id"], self.campi)[0]
+        letto = {c["nome"]: c for c in self.m.carica("x.pdf", dati)["esistenti"]}
+        self.assertEqual(letto["netto"]["calcolo"], {"op": "formula", "fonti": [letto["prezzo"]["xref"], letto["sconto"]["xref"]], "formula": "a × (1 − B) : 2 + 22% × 100"})
+        with pymupdf.open(stream=dati, filetype="pdf") as d:                             # in Leggi il conto torna uguale
+            m = compila.leggi(d)
+            self.assertEqual((sorted(c["nome"] for c in m["campi"]), m["script"]), (["prezzo", "sconto"], False))
+            compila.applica(d, m, {next(c["id"] for c in m["campi"] if c["nome"] == "prezzo"): "200"})
+            self.assertEqual(next(w.field_value for w in d[0].widgets() if w.field_name == "netto"), "112,00 €")
+        self.campi = salvati
+        _, w = self.crea(blocca_calcoli=True)
+        self.assertEqual(w["netto"].field_value, "584,725")                                # il campo lo mostra «584,73 €»
+        for formula, motivo in (("A × C", "«C» non è fra"), ("A × (B", "manca una parentesi"), ("A B", "manca un segno"), ("", "è vuota"), ("A × this.x", "non capisco"), ("A + ", "finisce")):
+            self.campi = json.loads(json.dumps(salvati))
+            self.campi[2]["calcolo"]["formula"] = formula
+            with self.assertRaisesRegex(ValueError, motivo):
+                self.crea()
+
+    def test_numeri_ammessi(self):
+        import compila
+        import pymupdf
+        a, b, _ = self.campi
+        a.update(nome="voto", formato="numero", decimali=1, minimo="1", massimo="10")
+        b.update(nome="peso", formato="numero", minimo="0,5")
+        salvati = json.loads(json.dumps(self.campi))
+        dati = self.m.crea(self.r["id"], self.campi)[0]
+        r = self.m.carica("x.pdf", dati)
+        letto = {c["nome"]: c for c in r["esistenti"]}
+        self.assertEqual([(letto[k].get("minimo"), letto[k].get("massimo")) for k in ("voto", "peso")], [("1", "10"), ("0,5", None)])
+        with pymupdf.open(stream=dati, filetype="pdf") as d:
+            m = compila.leggi(d)
+            self.assertEqual(({c["nome"]: c.get("limiti") for c in m["campi"] if c.get("limiti")}, m["script"]), ({"voto": [1, 10], "peso": [.5, None]}, False))
+        esistenti = [{**c, "uid": i + 1, "tipo_originale": c["tipo"]} for i, c in enumerate(r["esistenti"])]       # tolti, non restano nel PDF
+        for c in esistenti:
+            c.update(minimo="", massimo="", cambiato=True)
+        letto = self.m.carica("y.pdf", self.m.crea(r["id"], esistenti)[0])["esistenti"]
+        self.assertFalse([c for c in letto if c.get("minimo") or c.get("massimo")])
+        for cambio, motivo in (({"minimo": "20"}, "maggiore"), ({"valore": "11"}, "fuori dai limiti")):
+            self.campi = json.loads(json.dumps(salvati))
+            self.campi[0].update(cambio)
+            with self.assertRaisesRegex(ValueError, motivo):
+                self.crea()
 
     def test_calcolo_in_tondo(self):
         a, b, _ = self.campi

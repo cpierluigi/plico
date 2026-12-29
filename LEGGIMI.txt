@@ -183,6 +183,10 @@ solo se lo colleghi tu a un servizio e solo quando gli chiedi qualcosa:
    - MODULI DA COMPILARE: se il PDF ha dei campi compare «Compila»: si risponde a un campo alla volta (Invio
      passa al successivo), i totali si aggiornano, alla fine vedi che cosa manca e salvi nome_compilato.pdf,
      se vuoi con le risposte bloccate;
+   - CONTROLLA IL PDF (menu «Vista» o tasto destro): «Accessibilita'» dice se il documento si legge bene
+     con una sintesi vocale e salva una copia con titolo, lingua, descrizioni delle figure e nomi dei campi;
+     «Tipografia» guarda abbondanza, caratteri, foto, colori e linee sottili prima della stampa. Sono aiuti
+     pratici, non certificazioni: per una tipografia vale sempre quello che chiede lei;
    - FIRME DIGITALI: se il PDF e' firmato lo dice in alto, e il pulsante «Firme» mostra a nome di chi,
      quando, chi ha rilasciato il certificato e se il documento e' cambiato dopo la firma.
      «Verifica identita'», solo quando lo premi, usa internet: controlla negli elenchi ufficiali europei
@@ -226,7 +230,11 @@ NUMERO DI VERSIONE
    E' accanto al titolo di ogni pagina (per esempio v1.0). «Aggiornamenti» lo confronta con quello
    pubblicato.
 
-CALCOLI NEI MODULI
+CALCOLI E CONTROLLI NEI MODULI
+   Un campo «Numero», «Euro» o «Percentuale» puo' calcolarsi da solo: somma, media, prodotto, differenza,
+   il piu' piccolo, il piu' grande, oppure una FORMULA scritta da te. Scegli i campi e usa le loro lettere:
+   A * B, A * (1 + 22%), (A + B) / 2. I campi vuoti in una formula valgono zero.
+   «Numeri ammessi» fa accettare solo i valori da un minimo a un massimo.
    I totali partono vuoti e li calcola il lettore PDF, se ha JavaScript attivo. Per un documento
    definitivo spunta «Fissa importi e risultati nel PDF»: i valori restano scritti e bloccati.
 
