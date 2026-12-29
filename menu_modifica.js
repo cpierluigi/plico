@@ -60,8 +60,15 @@ function vociFoglio(e,pag,n,x,y){
     ["stampa","Stampa…",stampa,"Ctrl+P"],
     ["scarica","Salva PDF",()=>$("crea").onclick(),"Ctrl+S"]];
 }
+menuD.addEventListener("toggle",e=>{               // chiuso il menu senza scegliere, si continua a scrivere
+  if(e.newState==="closed"&&scrivendo&&document.activeElement===document.body)area.querySelector(".penna")?.focus({preventScroll:true});
+});
 area.addEventListener("contextmenu",e=>{
-  if(e.target.closest(".penna"))return;                // mentre si scrive serve il menu del browser: copia, incolla, correzioni
+  const t=e.target.closest(".penna");
+  if(t){                                             // si sta scrivendo: valgono le lettere, non l'oggetto
+    const stile=k=>()=>$("t_"+k).onclick();
+    menuTesto(e,t,x=>avviso("avviso",x),[null,["grassetto","Grassetto",stile("grassetto")],["corsivo","Corsivo",stile("corsivo")],null,["spunta","Finisci di scrivere",()=>finisciScrittura(),"Esc"]]);return;
+  }
   const pag=e.target.closest(".pagina");if(!pag)return;
   finisciScrittura();if(modo==="lente"){menuLente(e,+pag.dataset.n);return}if(modo&&modo!=="seleziona")impostaModo(null);
   const n=+pag.dataset.n,P=doc.pagine[n],R=pag.getBoundingClientRect();sottoMano(null);

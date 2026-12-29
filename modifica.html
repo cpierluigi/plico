@@ -1057,6 +1057,7 @@ function pennaParagrafo(c){
   const t=document.createElement("div");t.className="penna";t.contentEditable="true";t.spellcheck=false;t.setAttribute("role","textbox");t.setAttribute("aria-multiline","true");t.setAttribute("aria-label","Testo del paragrafo");
   penna_mostra(t,c);
   const metti=x=>{const [a,b]=penna_segno(t)||[c.testo.length,c.testo.length];x=x.replace(/\r\n?/g,"\n").replaceAll("\t"," ");sostituisci(c,a,b,x);componi(c);penna_mostra(t,c);penna_metti(t,[a+x.length,a+x.length]);adattaPenna(c)};
+  t.metti=metti;
   t.addEventListener("beforeinput",e=>{
     if(/^insert(Paragraph|LineBreak)$/.test(e.inputType)){e.preventDefault();metti("\n")}
     else if(/^insertFrom(Paste|Drop|Yank)/.test(e.inputType)){e.preventDefault();metti(e.dataTransfer?.getData("text/plain")||"")}
@@ -1517,7 +1518,7 @@ function scrivi(c,punto){
     k.stopPropagation();
     if(k.key==="Escape"||(k.key==="Enter"&&(c.tipo==="riga"||k.ctrlKey))){k.preventDefault();finisciScrittura()}
   };
-  t.onblur=k=>{if(!$("pannello").contains(k.relatedTarget)&&document.hasFocus())finisciScrittura()};
+  t.onblur=k=>{if(!$("pannello").contains(k.relatedTarget)&&!menuD.contains(k.relatedTarget)&&document.hasFocus())finisciScrittura()};
   t.focus();if(c.tipo==="testo"&&c.testo)t.select();
   if(par){                                         // il cursore va dove si e' cliccato
     const r=punto&&document.caretRangeFromPoint?.(...punto);
@@ -1789,7 +1790,7 @@ function testoScelto(){                            // il testo di quello che e' 
 }
 async function copiaTesto(){
   const t=testoScelto();if(!t){avviso("avviso","Qui non c'è testo da copiare. Se la pagina è una scansione, usa prima «Leggi il testo».");return}
-  try{await navigator.clipboard.writeText(t);avviso("ok","✅ Testo copiato.")}catch(e){avviso("errore","Il browser non mi lascia copiare: riprova.")}
+  try{await navigator.clipboard.writeText(t);appunti=null;avviso("ok","✅ Testo copiato.")}catch(e){avviso("errore","Il browser non mi lascia copiare: riprova.")}
 }
 function nelTelaio(e,n,x,y){                       // nel vuoto fra gli oggetti scelti: si afferra il gruppo, non comincia un riquadro nuovo
   if(!gruppo.size||modo&&modo!=="seleziona"||!modo&&e.target.closest?.(".ogg,.zona")||!elPagina(n)?.querySelector(".telaio"))return false;
@@ -2249,7 +2250,7 @@ async function testoLente(){
 }
 async function copiaLente(){
   const t=await testoLente();if(!t){avviso("avviso","Prima scegli delle parole: trascina il mouse sul testo.");return}
-  try{await navigator.clipboard.writeText(t);avviso("ok","✅ Testo copiato.")}catch(e){avviso("errore","Il browser non mi lascia copiare: riprova.")}
+  try{await navigator.clipboard.writeText(t);appunti=null;avviso("ok","✅ Testo copiato.")}catch(e){avviso("errore","Il browser non mi lascia copiare: riprova.")}
 }
 async function cercaLente(){const t=(await testoLente()).replace(/\s+/g," ").trim().slice(0,200);if(!t)return;$("ce_testo").value=t;$("cerca").hidden=false;const n=lente.n;lente=null;mostraLente(n);ricerca()}
 async function cercaWeb(){const t=(await testoLente()).replace(/\s+/g," ").trim().slice(0,400);if(t)open("https://www.google.com/search?q="+encodeURIComponent(t),"_blank","noopener,noreferrer")}

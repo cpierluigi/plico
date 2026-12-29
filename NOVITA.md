@@ -1,5 +1,6 @@
 # Novità di Plico
 
+- **Versione 1.24.1**: in Modifica, mentre scrivi in un testo, **Taglia, Copia e Incolla** funzionano anche col tasto destro e con i pulsanti in alto, sulle parole che hai selezionato. Prima andavano solo da tastiera. Il menu c’è anche nei riquadri di Moduli.
 - **Versione 1.24**: in Leggi, dal menu «Vista» o col tasto destro, c’è **Controlla il PDF**. **Accessibilità** guarda se il documento si legge bene con una sintesi vocale: titolo, lingua, struttura, descrizione delle figure, nomi dei campi; quello che si può sistemare lo scrivi lì e salvi una copia corretta. **Tipografia** guarda se è pronto per la stampa: abbondanza, caratteri mancanti, foto poco definite, colori RGB o tinte piatte, linee troppo sottili. Un clic porta al punto del foglio. È un aiuto pratico, non una certificazione.
 - In Moduli un campo si può calcolare con una **formula scritta da te**, per esempio A × B × (1 + 22%): scegli i campi, scrivi la formula o parti da un esempio (percentuale, IVA, sconto).
 - I campi con un numero possono accettare **solo certi valori**, da un minimo a un massimo. Chi compila se ne accorge subito, in Leggi e nei lettori PDF con JavaScript attivo.

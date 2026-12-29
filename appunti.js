@@ -241,7 +241,13 @@ function stampa(){
   });
 }
 
-for(const [b,fai] of [["btnTaglia",taglia],["btnCopia",copia],["btnIncolla",()=>incollaDalMenu()],["duplica",duplica]])$(b).onclick=fai;
-for(const [n,fai] of [["taglia",taglia],["copia",copia],["duplica",duplica]]){
-  document.querySelectorAll(`[data-${n}]`).forEach(b=>b.onclick=fai);
+// mentre si scrive i pulsanti valgono per le lettere scelte; la tastiera deve restare nel testo
+const cheScrive=()=>scrivendo?area.querySelector(".penna"):null;
+function pulsante(b,cosa,fai){
+  b.addEventListener("mousedown",e=>{if(cheScrive())e.preventDefault()});
+  b.onclick=async()=>{const t=cheScrive();if(!t)return fai();const no=await suTesto(t,cosa);if(no)avviso("avviso",no)};
 }
+for(const [b,cosa,fai] of [["btnTaglia","taglia",taglia],["btnCopia","copia",copia],["btnIncolla","incolla",()=>incollaDalMenu()]])pulsante($(b),cosa,fai);
+for(const [cosa,fai] of [["taglia",taglia],["copia",copia]])document.querySelectorAll(`[data-${cosa}]`).forEach(b=>pulsante(b,cosa,fai));
+for(const b of [$("duplica"),...document.querySelectorAll("[data-duplica]")])b.onclick=duplica;
+for(const k of ["copy","cut"])document.addEventListener(k,()=>{if(scrivendo){appunti=null;bottoni()}});      // le lettere copiate prendono il posto dell'oggetto di prima

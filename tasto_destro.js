@@ -83,6 +83,34 @@ function apriMenu(e,voci){
   menuD.style.top=Math.max(4,Math.min(e.clientY,innerHeight-menuD.offsetHeight-6))+"px";
   menuD.querySelector("button:enabled")?.focus({preventScroll:true});
 }
+
+// ------------------------------------------------------------ mentre si scrive: taglia, copia e incolla le lettere scelte
+function segnoTesto(t){                            // che cosa e' selezionato in t, e come rimetterlo dopo che il menu ha preso la tastiera
+  if("selectionStart" in t){const a=t.selectionStart,b=t.selectionEnd;return {pieno:b>a,rimetti(){t.focus({preventScroll:true});t.setSelectionRange(a,b)}}}
+  const s=getSelection(),r=s.rangeCount&&t.contains(s.anchorNode)?s.getRangeAt(0).cloneRange():null;
+  return {pieno:!!r&&!r.collapsed,rimetti(){t.focus({preventScroll:true});if(r){s.removeAllRanges();s.addRange(r)}}};
+}
+function tuttoTesto(t){t.focus({preventScroll:true});if(t.select)t.select();else getSelection().selectAllChildren(t)}
+async function suTesto(t,cosa,segno=segnoTesto(t)){      // restituisce la spiegazione se non si puo'
+  segno.rimetti();
+  if(cosa==="taglia"&&!segno.pieno)return "Prima seleziona le parole da tagliare.";
+  if(cosa!=="incolla"){
+    if(!segno.pieno)tuttoTesto(t);                 // senza una selezione si copia tutto il testo
+    const ok=document.execCommand(cosa==="taglia"?"cut":"copy");if(!segno.pieno)segno.rimetti();
+    return ok?"":"Il browser non mi lascia usare gli appunti: premi Ctrl + "+(cosa==="taglia"?"X.":"C.");
+  }
+  let x;try{x=await navigator.clipboard.readText()}catch(_){return "Il browser non mi lascia leggere gli appunti: premi Ctrl + V."}
+  if(!x)return "Negli appunti non c’è testo da incollare.";
+  if(!t.isConnected)return "Il testo si è chiuso: fai doppio clic e incolla di nuovo.";
+  segno.rimetti();if(t.metti)t.metti(x);else document.execCommand("insertText",false,t.tagName==="INPUT"?x.replace(/\s*[\r\n]+\s*/g," "):x.replace(/\r\n?/g,"\n"));
+  return "";
+}
+function menuTesto(e,t,dillo,altre=[]){
+  const segno=segnoTesto(t),fai=cosa=>async()=>{const no=await suTesto(t,cosa,segno);if(no)dillo(no)},vuoto=!("value" in t?t.value:t.textContent);
+  apriMenu(e,[{righe:[["taglia","Taglia",fai("taglia"),"Ctrl+X",!segno.pieno],["copia","Copia",fai("copia"),"Ctrl+C",vuoto],["incolla","Incolla",fai("incolla"),"Ctrl+V"]]},null,
+    ["tutte","Seleziona tutto il testo",()=>tuttoTesto(t),"Ctrl+A",vuoto],...altre.map(v=>v&&[v[0],v[1],()=>{segno.rimetti();v[2]()},...v.slice(3)])]);
+}
+
 menuD.oncontextmenu=e=>e.preventDefault();
 menuD.onscroll=chiudiSotto;
 menuD.onkeydown=e=>{

@@ -1301,6 +1301,47 @@ class Pagine(unittest.TestCase):
             self.assertGreater(a.pixel(310, 60)[0], 250)                                  # l'immagine tagliata non e' piu' a pagina 1
             self.assertLess(b.pixel(30, 210)[0], 200)
 
+    def test_taglia_e_copia_mentre_si_scrive(self):
+        """Col mouse, senza tastiera: le parole scelte, dal tasto destro e dai pulsanti in alto."""
+        s = self.apri("/modifica")
+        s.fai("Browser.grantPermissions", permissions=["clipboardReadWrite", "clipboardSanitizedWrite"])
+        s.file("#file", self.dir / "avviso.pdf")
+        s.aspetta("doc&&doc.pagine.length")
+
+        def premi(nome, bottone="menuD"):
+            s.punto(*s.js(f"(b=>(r=>[r.x+r.width/2,r.y+r.height/2])(b.getBoundingClientRect()))({f'[...menuD.querySelectorAll(`button`)].find(b=>b.children[1].textContent==={nome!r})' if bottone == 'menuD' else f'$({bottone!r})'})"))
+
+        def scelte(da, a):                                                                  # sulle lettere da-a, il punto dove cliccare
+            return s.js(f"(()=>{{const t=area.querySelector('.penna');if(t.value!==undefined){{t.focus();t.setSelectionRange({da},{a});const r=t.getBoundingClientRect();return [r.x+12,r.y+r.height/2]}}"
+                        f"penna_metti(t,[{da},{a}]);const r=getSelection().getRangeAt(0).getClientRects()[0];return [r.x+r.width/2,r.y+r.height/2]}})()")
+        testo = "area.querySelector('.penna')?.value??area.querySelector('.penna')?.textContent"
+        appunti = "navigator.clipboard.readText()"
+        for tipo in ("paragrafo", "riga", "testo"):
+            s.js("finisciScrittura();0")
+            s.js("scrivi({n:0,tipo:'paragrafo'}&&prendi(0,'paragrafo',0));0" if tipo == "paragrafo" else "scrivi(prendi(0,'riga',doc.pagine[0].righe.length-1));0" if tipo == "riga"
+                 else "incollaTesto('Uno due tre',{n:0,x:60,y:300});scrivi(trova(scelto));0")
+            prima = s.js(testo)
+            self.destro(s, *scelte(0, 3))
+            premi("Copia")
+            s.aspetta("!menuD.matches(':popover-open')")
+            self.assertEqual((s.js(appunti), s.js(testo), s.js("!!scrivendo")), (prima[:3], prima, True), tipo)
+            self.destro(s, *scelte(0, 3))
+            premi("Taglia")
+            s.aspetta(f"({testo}).length==={len(prima) - 3}")
+            self.assertEqual((s.js(appunti), s.js(testo)), (prima[:3], prima[3:]), tipo)
+            premi("", "btnIncolla")                                                          # dove si e' tagliato
+            s.aspetta(f"({testo})==={json.dumps(prima)}")
+            scelte(1, 3)
+            premi("", "btnCopia")
+            s.aspetta(f"{appunti}.then(t=>t==={json.dumps(prima[1:3])})")
+            premi("", "btnTaglia")
+            s.aspetta(f"({testo})==={json.dumps(prima[0] + prima[3:])}")
+            self.assertEqual(s.js("trova(scrivendo).testo.length"), len(prima) - 2)
+            self.destro(s, *scelte(0, 2))
+            self.tasto(s, "Escape", 27)                                                      # chiuso il menu si continua a scrivere
+            s.aspetta("document.activeElement.classList.contains('penna')")
+        self.assertFalse(s.js("!!appunti"))
+
     def test_incolla_da_altri_programmi(self):
         s = self.apri("/modifica")
         s.file("#file", self.dir / "avviso.pdf")
